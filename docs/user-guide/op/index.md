@@ -140,7 +140,7 @@ Two more duties belong to no single call:
 
 1. **Roofline.**
     - `eval_roofline()` evaluates the record of the last call.
-    - A subclass whose FLOPs do not run on fp32 CUDA cores overrides `roof_key()`.
+    - A subclass whose FLOPs are matrix multiplications sets `contraction_dtype_from`.
     - See [Call records and tuning § Roofline](records.md#roofline).
 1. **Tuning and enumeration.**
     - `request_tune()` is the only way into tuned mode: it puts the op and its sub-ops in
@@ -192,7 +192,7 @@ The base class's members fall into three layers by who uses them:
 | 5 | `forward` | The computation, the one method every op writes; the base class runs it inside `_execute`, which, with a compile boundary, the generated `_call_boundary` reaches directly or through the custom op | [Construction and calls § Call entry points](lifecycle.md#entry) |
 | 6 | `kernel_for(interface, call)`, `call_spec(interface, call)`, `key_for(interface, call)` | • `kernel_for` gets the entry that serves this call; its `call` is a function returning the call spec<br>• `call_spec` returns the call spec the plan holds, for a `forward` that reads it<br>• `key_for` returns only the selected implementation's key and builds no entry; tests use it to check the selection | [Construction and calls § Kernel cache](lifecycle.md#kernel) |
 | 7 | `delegate_types`, `delegate_for(stage, identity, ...)` | Declare and hold sub-ops | [Composite ops](composite.md) |
-| 8 | `roof_key()`, `eval_roofline_read_bytes()`, `roofline_data_terms()` | The parts of the roofline a subclass may override | [Call records and tuning § Roofline](records.md#roofline) |
+| 8 | `contraction_dtype_from`, `roof_key()`, `eval_roofline_read_bytes()`, `roofline_data_terms()` | The parts of the roofline a subclass may set or override | [Call records and tuning § Roofline](records.md#roofline) |
 
 **Implementation:**
 

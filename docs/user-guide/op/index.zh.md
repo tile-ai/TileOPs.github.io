@@ -107,7 +107,7 @@ op 实例构造一次，调用多次：
 
 1. **roofline。**
     - `eval_roofline()` 对最近一次调用的记录求值。
-    - FLOPs 不在 fp32 CUDA core 上计算的子类覆盖 `roof_key()`。
+    - FLOPs 来自矩阵乘的子类设置 `contraction_dtype_from`。
     - 见[调用记录与调优 § roofline](records.md#roofline)。
 1. **调优与枚举。**
     - `request_tune()` 是进入调优模式的唯一方式：它把 op 及其子 op 置为调优模式，并向已构造的 kernel 发出调优请求，包括 target 构造的 kernel；之后构造的 kernel 也按该模式调优；target 的 kernel 没有定义 `request_tune()` 时发出警告。
@@ -152,7 +152,7 @@ op 实例构造一次，调用多次：
 | 5 | `forward` | 计算本体，每个 op 都只写这一个方法；基类在 `_execute` 中运行它，有编译边界时由生成的 `_call_boundary` 直接或经 custom op 进入 `_execute` | [构造与调用 § 调用入口](lifecycle.md#entry) |
 | 6 | `kernel_for(interface, call)`、`call_spec(interface, call)`、`key_for(interface, call)` | • `kernel_for` 取得服务这次调用的 entry，`call` 是返回 call spec 的函数<br>• `call_spec` 返回 plan 保存的 call spec，供需要读取它的 `forward` 使用<br>• `key_for` 只返回选中实现的 key，不构造 entry；测试用它检查选择结果 | [构造与调用 § kernel 缓存](lifecycle.md#kernel) |
 | 7 | `delegate_types`、`delegate_for(stage, identity, ...)` | 声明并持有子 op | [组合 op](composite.md) |
-| 8 | `roof_key()`、`eval_roofline_read_bytes()`、`roofline_data_terms()` | roofline 中可由子类覆盖的部分 | [调用记录与调优 § roofline](records.md#roofline) |
+| 8 | `contraction_dtype_from`、`roof_key()`、`eval_roofline_read_bytes()`、`roofline_data_terms()` | roofline 中可由子类设置或覆盖的部分 | [调用记录与调优 § roofline](records.md#roofline) |
 
 **内部实现：**
 

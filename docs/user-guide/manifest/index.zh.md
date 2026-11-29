@@ -37,15 +37,15 @@ TileOPs 的组件分为四层：
 | --- | --- | --- | --- |
 | 1 | spec | `src/tileops/manifest/spec/<family>.yaml` | 签名、workload 行、roofline 公式 |
 | 2 | kernel 接口与实现 | `src/tileops/_kernels/`；kernel 接口与 call spec 通常放在 family 的 `call_spec.py` 中，只有一个 kernel 文件的 family 写在该文件里 | kernel 接口规定 call spec 的类型与 `forward` 的参数；实现是 `Kernel` 的子类，并继承相应的 kernel 接口。默认的 `entry_for(call)` 直接用 call spec 构造实现，不能准确表示构造参数时再覆写它 |
-| 3 | Op 类 | `src/tileops/_ops/`，并由 `tileops.<family>` 导出 | 与 `params` 一致的 `__init__`，赋值 manifest 参数后调用 `super().__init__(target=target)`；`kernel_types`（键到实现类）与 `interfaces`（调用位置到 kernel 接口）；计算本体 `forward`，在其中构造 call spec，并通过 `kernel_for` 取得要调用的 entry；Google 风格的 docstring，文档站的 API 参考由它生成 |
+| 3 | Op 类 | `src/tileops/_ops/`，并由 `tileops.<family>` 导出 | 与 `params` 一致的 `__init__`，赋值 manifest 参数后调用 `super().__init__(target=target)`，仅在 manifest 声明了参数时编写；`kernel_types`（键到实现类）与 `interfaces`（调用位置到 kernel 接口）；计算本体 `forward`，在其中构造 call spec，并通过 `kernel_for` 取得要调用的 entry；Google 风格的 docstring，文档站的 API 参考由它生成 |
 | 4 | 参考实现 | `workloads/` | 以该 op 命名的 workload 类，或 family 共用的参数化 workload 类上的 `ref_program`，以及 workload 行无法确定的输入构造 |
 | 5 | 正确性测试 | `tests/ops/` | 数值容差，以及覆盖 kernel 各分支所需的形状 |
-| 6 | benchmark 函数 | `benchmarks/ops/` 中该 op 所属模块的 benchmark 文件，没有合适的文件时再新增 | 以 `bench.cases(Op)` 参数化测试函数，并选择对比实现，例如 torch 参考实现与其他库的 kernel；该 op 还需要在 `benchmarks/_cases/` 中有一个 case 注册项 |
+| 6 | benchmark 函数 | `benchmarks/ops/` 中该 op 所属模块的 benchmark 文件，没有合适的文件时再新增 | 以 `bench.cases(Op)` 参数化测试函数，并选择对比实现，例如 torch 参考实现与其他库的 kernel；该 op 还需要在 `workloads/calls/` 中登记调用 workload |
 
 以下几项只在需要时编写：
 
 - 内联公式无法表达代价时，在 `tileops._perf.formulas` 中编写 roofline `func`；
-- op 的 FLOPs 属于矩阵乘收缩、最优实现应使用 tensor core 时，覆写 `roof_key()`。它表示最优实现应当使用的计算单元，与当前 kernel 实际使用的单元无关；
+- op 的 FLOPs 属于矩阵乘收缩时，设置 `contraction_dtype_from`，按该 dtype 的 tensor core 计价：这是最优实现使用的计算单元，与当前 kernel 无关；
 - 同一个 kernel 接口有多个实现时，在各实现上声明它服务哪些调用（`refusal`）与能在哪些设备上运行（`devices`、`supported_archs`）；实现之间的适用范围有重叠时，用 `preferred_over` 声明哪个优先，兜底的实现声明 `general = True`，见[如何为 op 新增 kernel](../dispatch/writing.md#rule)；
 - 外部 backend 不修改 op，而是调用 `tileops.backend.register_kernel_builder`，为 op 注册一个 target 的 builder，由这个 target 接管 op 的全部调用。参数 `op` 是 manifest 中的 op 名，见 [backend 如何接入 TileOPs](../dispatch/backends.md#target)；
 - 组合 op 在类上声明 `delegate_types`，与 spec 的 `composition` 对应；组合 op 也运行自己的 kernel 时，才声明 `kernel_types` 与 `interfaces`；

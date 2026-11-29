@@ -114,7 +114,7 @@ for i in range(n_repeat):
 | --- | --- | --- |
 | 被测闭包中包含 `Tensor.backward` 或 `torch.autograd.grad` | 反向的 kernel 由 autograd 引擎的线程发出，无法对应到迭代号，整个用例报错，不产出数字 | 单个融合节点用 `backward_of(out)` 直接驱动；多节点链改用 `torch.autograd.set_multithreading_enabled(False)` |
 | 进程中有其他线程在使用 GPU，或被测闭包自身使用了 CUPTI 的 `CUSTOM0` external id | 那些 kernel 无法对应到迭代号，或迭代号被闭包覆盖，同样报错 | 由被计时的调用自己启动它的工作；external id 改用 `CUSTOM1` / `CUSTOM2` |
-| op 依靠 `copy_` 回写才产出结果，例如原地 elementwise 与 MoE 的写回 | 计时会采集这次拷贝，但默认不计入 `device_busy_ms`，而是另记在 `uncounted_copy_ms` 中，读数因此偏小 | 在该 op 位于 `benchmarks/_cases/` 的 case 注册项中设置 `count_copies=True`，这个用例中所有实现的读数都会计入拷贝 |
+| op 依靠 `copy_` 回写才产出结果，例如原地 elementwise 与 MoE 的写回 | 计时会采集这次拷贝，但默认不计入 `device_busy_ms`，而是另记在 `uncounted_copy_ms` 中，读数因此偏小 | 在该 op 位于 `benchmarks/_cases.py` 的 case 注册项中设置 `count_copies=True`，这个用例中所有实现的读数都会计入拷贝 |
 | 某个实现原地写入自己的输入，或在调用之间保留状态 | 之后的迭代从不同的数据开始；共享的 `case.inputs` 被改写时，`compare()` 在计时前报错 | 为被改写的参数准备私有副本，并在 `reset` 中恢复，写法见 [`bench.Implementation`](user-guide/benchmark/writing.md#implementation)；`reset` 在清空 L2 之前执行，不计入读数 |
 | 一次调用发出多个 kernel | kernel 之间的空隙计入 `latency_ms`，用它与融合实现比较时，空隙算在多 kernel 的一方 | 结论只依据 `device_busy_ms`；`latency_ms` 只在两行的 `n_kernels` 相同时可比 |
 | 单次调用超过 10 ms | 迭代次数停在下限 10，墙钟时间远超 100 ms 的预算，10 个样本给出的 p10/p90 很粗 | 接受更长的墙钟时间，或显式指定迭代次数并写明样本量 |

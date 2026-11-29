@@ -618,12 +618,13 @@ The three messages below are measured output. Each has one cause and one fix.
 **No builder registered for the op:**
 
 ```
-OpNotAvailableError: target 'torch_cpu' registers no kernel builder for SoftmaxFwdOp;
+OpNotServedError: target 'torch_cpu' registers no kernel builder for SoftmaxFwdOp;
 targets that do: []. There is no fall back to the in-tree implementation: those kernels
 do not run on this target's devices.
 ```
 
-Write and register a builder for that op.
+`OpNotServedError` is an `OpNotAvailableError` whose `target` names the target. Write and
+register a builder for that op.
 
 **An unregistered target was named:**
 
@@ -748,7 +749,9 @@ with `builtin`. Three kinds of marker decide which tests run:
 | `sm<NN>`, such as `sm90` | The test needs that CUDA architecture | skipped on another device, and counted as a skip |
 
 In the JUnit report, each test that called `check()` carries an `op` and a
-`checked_outputs` property.
+`checked_outputs` property. A test whose call raises `OpNotServedError` for the run's
+target is reported unvalidated, as a listed skip, not a failure. A
+backend can therefore run the suite while it serves only some ops.
 
 A backend's claim about an op is that the op passes the tests that ran on that device. It
 does not cover every dtype, shape and output of the op. The claim needs all three of:

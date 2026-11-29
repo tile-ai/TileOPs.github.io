@@ -85,6 +85,6 @@ class MoEExpertMLPFwdOp(Op):
 
 - **选定的 target 没有为组合 op 注册 builder 时：**
     - 组合 op 不声明自己的 kernel，则运行自己的组合；
-    - 组合 op 也声明自己的 kernel，则调用报 `OpNotAvailableError`。
+    - 组合 op 也声明自己的 kernel，则调用报 `OpNotServedError`。
 - **子 op 的 target：** 基类构造的子 op 继承组合 op 的 `target`；通过 `given` 注入的子 op 保持自己的 `target`。每个子 op 各自选择服务的 target。
 - **撤销：** 组合 op 的 target 选择在调用中被撤销时，基类对持有的子 op 递归撤销，见[构造与调用 § 失败与撤销](lifecycle.md#failure)。
