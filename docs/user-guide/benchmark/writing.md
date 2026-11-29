@@ -22,8 +22,8 @@ interfaces are defined in
 | `bench.Runner` | class | Checks, times, and records the TileOPs implementation and the implementations being compared with it. |
 | `bench.Implementation` | class | Describes an implementation that needs private arguments or state restoration, or cannot be compared numerically. |
 
-To write a benchmark, you usually add a test function in `benchmarks/ops/`, register a
-case for the op in `benchmarks/_cases/`, and choose the implementations to compare. The
+To write a benchmark, you usually add a test function in `benchmarks/ops/`, register the
+op's call workload in `workloads/calls/`, and choose the implementations to compare. The
 next three sections walk through these steps.
 
 ## Example {#example}
@@ -75,20 +75,20 @@ calls both `bench.cases` and `bench.Runner`.
 
 ## Registering a case {#register}
 
-To turn a manifest call into a workload, `bench.cases()` looks up the op's entry in
-[`benchmarks/_cases/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/_cases).
-Each manifest op has one entry in the module for its family. For most ops, the entry is
-just one line. Here is an excerpt from `_cases/gemm.py`:
+`bench.cases()` builds each case's workload from the op's factory in
+[`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls): each family module maps an op name to a function from a
+manifest call to a workload. A new op adds one line to its family's module; without it,
+pytest fails while collecting the cases. From `workloads/calls/gemm.py`:
 
 ```python
-ENTRIES = {
-    "BMMFwdOp": Entry(BMMWorkload.from_call),
-    "GEMMFwdOp": Entry(GEMMWorkload.from_call),
+WORKLOADS = {
+    "BMMFwdOp": BMMWorkload.from_call,
+    "GEMMFwdOp": GEMMWorkload.from_call,
 }
 ```
 
-The first argument to `Entry` builds the workload from a manifest call. You only need
-the other arguments in specific cases:
+By default the benchmark calls the op on the workload's `gen_inputs()`. An op that needs
+more adds an `Entry` to `ENTRIES` in [`benchmarks/_cases.py`](https://github.com/tile-ai/TileOPs/blob/main/benchmarks/_cases.py):
 
 | Argument | Default | When to set it |
 | --- | --- | --- |
@@ -98,8 +98,7 @@ the other arguments in specific cases:
 
 Because `count_copies` belongs to the entry, every implementation in a case follows
 the same timing policy. A custom `binder` changes how `Runner` calls the op, while the
-benchmark file still passes the original `op`. If an op has no entry, pytest fails when
-it collects the cases.
+benchmark file still passes the original `op`.
 
 ## Passing implementations {#implementation}
 
@@ -275,7 +274,7 @@ The information used by a benchmark comes from several layers:
 | --- | --- |
 | manifest | Defines the op signature, side effects, model workloads, and roofline. |
 | workload (`workloads/`) | Defines the input data distribution, reference, and numerical check. |
-| case entry (`benchmarks/_cases/`) | Builds a case from a workload and defines its copy policy and how the TileOPs implementation is called. |
+| call workload (`workloads/calls/`) and case entry (`benchmarks/_cases.py`) | Builds a case's workload from a manifest call; an entry, where needed, sets the copy policy and how the TileOPs implementation is called. |
 | `bench.Runner` | Handles checking, timing order, roofline computation, and reporting. |
 | tests (`tests/`) | Cover kernel branches, edge cases, and numerical regressions. |
 

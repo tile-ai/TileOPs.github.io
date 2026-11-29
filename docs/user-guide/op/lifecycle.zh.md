@@ -12,7 +12,7 @@
 
 子类的构造函数按直接父类分两种写法：
 
-- **直接继承 `Op`：** 先把 manifest 参数赋给同名属性，再调用 `super().__init__(target=target)`。
+- **直接继承 `Op`：** 先把 manifest 参数赋给同名属性，再调用 `super().__init__(target=target)`。没有 manifest 参数的 op 不写构造函数。
 - **经过 family 基类：** 按 family 基类的签名传递参数，例如归约类传 `dim`、`keepdim`；由 family 基类赋值这些参数，最终调用 `Op.__init__`。
 
 两种写法都要在 `Op.__init__` 运行之前确定 manifest 参数的取值。
@@ -135,7 +135,7 @@ backend 通过 target 接管整个 op，接入方法见 [backend 如何接入 Ti
     - 基类调用 builder 时，按 `signature.inputs` 的顺序传入参数：出现的输入传 `TensorSpec`，未传入的可选输入传 `None`。
     - 实例上的 manifest 参数以关键字传入，见 [backend 如何接入 TileOPs § 替换整个 op](../dispatch/backends.md#target)。
 - **选定的 target 没有为 op 注册 builder：**
-    - 声明了自己 kernel 的 op 报 `OpNotAvailableError`，不退回 in-tree 实现；
+    - 声明了自己 kernel 的 op 报 `OpNotServedError`，不退回 in-tree 实现；
     - 不声明 kernel 的组合 op 运行自己的组合。
 - `serving_target` 返回选定的结果，选定之前为 `None`。
 

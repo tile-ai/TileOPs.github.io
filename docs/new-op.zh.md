@@ -11,7 +11,7 @@ spec 最先编写，因为后面五个文件的内容都由 spec 决定，最后
 | 3 | [`src/tileops/_ops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_ops)`<family>/__init__.py` 与 [`src/tileops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops)`<family>.py` | 校验器：family 的 `__all__` 与 manifest 一致 | op 名，由所属 family 导出，并出现在公开路径 `tileops.<family>.<Op>` 上 |
 | 4 | [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels)`<family>/…` | —— | kernel 类，继承 `Kernel` |
 | 5 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<名字>.py` | 契约测试，逐个运行每个 workload 行 | 与参考实现 `ref_program` 的数值比对 |
-| 6 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<名字>.py` | 校验器的 `bench` 级 | benchmark，以及该 op 在 `benchmarks/_cases/` 中的 case 注册项 |
+| 6 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<名字>.py` | 校验器的 `bench` 级 | benchmark，以及该 op 在 `workloads/calls/` 中的调用 workload |
 
 下文以最简单的矩阵乘 `GEMMFwdOp` 为例，依次说明这六处。
 
@@ -62,6 +62,7 @@ op 类继承 [`Op`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_op
 
 ```python
 class GEMMFwdOp(Op):
+    contraction_dtype_from = "T"                      # FLOPs priced on T's tensor cores
     kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
         "gemm_tma": GEMMTMAKernel,
         "gemm_cp_async": GEMMCpAsyncKernel,
@@ -90,18 +91,15 @@ class GEMMFwdOp(Op):
             )
 
         return self.kernel_for("gemm", call)(a, b)
-
-    def roof_key(self):                               # FLOPs priced on tensor cores
-        return tensor_core_roof(self.last_call.indices["T"])
 ```
 
 | # | 成员 | 编写依据 |
 | --- | --- | --- |
-| 1 | `__init__` | `signature.params` 的名字、顺序与默认值，再加上仅限关键字的 `target`；先把每个 manifest 参数赋给同名属性，再调用 `super().__init__(target=target)` |
+| 1 | `__init__` | `signature.params` 的名字、顺序与默认值，再加上仅限关键字的 `target`；先把每个 manifest 参数赋给同名属性，再调用 `super().__init__(target=target)`；没有参数的 op 不写 |
 | 2 | `kernel_types` | 能服务这个 op 的 Kernel 类，各对应一个 key |
 | 3 | `interfaces` | op 发出的每一个 kernel 调用各占一条，从 `kernel_for` 使用的名字映射到服务这个调用的各实现所继承的 `KernelInterface` 类 |
 | 4 | `forward` | 参数按 `signature.inputs` 的顺序，有 manifest `default` 的输入以它为默认值，排在没有 `default` 的输入之后；方法体把输入转为连续张量，写出构造 call spec 的函数，取得 kernel，再调用它 |
-| 5 | `roof_key` | 可选。表示 op 的 FLOPs 按哪个硬件单元的峰值计算，默认是 CUDA core 上的 fp32，只在使用其他单元时编写 |
+| 5 | `contraction_dtype_from` | 可选。FLOPs 属于矩阵乘收缩的 op 用它指明收缩所用 dtype 来自哪个输入或 dtype 索引，roofline 据此按该 dtype 的 tensor core 峰值计价，而不是 fp32 CUDA core |
 
 `_infer_output_shapes` 与 `eval_roofline` 都依照 spec 生成，不需要编写。
 
@@ -196,7 +194,7 @@ out = kernel(q, k, v)                       # seq_len 从张量形状里读
 
 ## 第四步：写测试
 
-测试放在 [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops) 中，比对对象是 workload（或测试类）定义的参考实现 `ref_program`。测试自行选择形状，以覆盖 kernel 的各个分支。用例按运行时机分为三类：
+测试放在 [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops) 中，比对对象是 workload 定义的参考实现 `ref_program`。测试自行选择形状，以覆盖 kernel 的各个分支。用例按运行时机分为三类：
 
 - `smoke` 用例在每个 PR 中运行；
 - `full` 用例在修改了其测试文件的 PR 和 nightly 中运行；
@@ -204,7 +202,7 @@ out = kernel(q, k, v)                       # seq_len 从张量形状里读
 
 workload 行不属于单元测试的覆盖范围，因为契约测试已经用 op 运行过每一行。
 
-测试骨架使用 [`tests/workload_test_base.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/workload_test_base.py) 中的 `TestBase`，用例写在 `PARAMS` 中。
+测试把用例写在 `FixtureBase` 子类的 `PARAMS` 中，构造 op 与 workload，再调用 [`tests/workload_test_base.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/workload_test_base.py) 中的 `check(workload, op, *workload.gen_inputs())`。
 
 op 有可选输入时，传入与不传入各至少需要一条用例，因为两种情况通常走不同的 kernel。
 
@@ -227,7 +225,7 @@ def test_gemm_bench(case) -> None:
     bench.Runner(op, case).compare({"torch-cublas": case.reference})
 ```
 
-`bench.cases()` 依靠该 op 在 [`benchmarks/_cases/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/_cases) 中的注册项构造 case，注册项说明如何由 manifest 调用构造 workload。新 op 需要在所属 family 的模块里添加一项，否则 pytest 在收集用例时就会报错。
+`bench.cases()` 依靠该 op 在 [`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls) 中的工厂函数构造 case 的 workload，它说明如何由 manifest 调用构造 workload。新 op 需要在所属 family 的模块里加一行，否则 pytest 在收集用例时就会报错。
 
 benchmark 至少还需要记录一个非 TileOPs 的实现，否则这一行没有比较对象。对比实现需要转换输入时，转换代码保留在它自己的计时区间内。需要私有参数的对比实现如何传入、各实现按什么顺序校验和计时，见[编写 benchmark](user-guide/benchmark/writing.md)；报出的各个数字的含义见 [benchmark 的计时方法](timing.md)。
 

@@ -492,12 +492,12 @@ target 确定之前，op 层不查询与特定硬件绑定的信息，例如 CUD
 **未为该 op 注册 builder：**
 
 ```
-OpNotAvailableError: target 'torch_cpu' registers no kernel builder for SoftmaxFwdOp;
+OpNotServedError: target 'torch_cpu' registers no kernel builder for SoftmaxFwdOp;
 targets that do: []. There is no fall back to the in-tree implementation: those kernels
 do not run on this target's devices.
 ```
 
-处理方式是为该 op 编写并注册一个 builder。
+`OpNotServedError` 是 `OpNotAvailableError` 的子类，`target` 属性给出该 target。处理方式是为该 op 编写并注册一个 builder。
 
 **指定了未注册的 target：**
 
@@ -599,7 +599,7 @@ pytest tests/ops --tileops-target=<t> --tileops-device=<d> --junitxml=<report>
 | `cuda_only(<reason>)` | 测试本身需要 CUDA：重放 CUDA graph、在 op 之外构建 CUDA kernel，或与只能在 CUDA 上运行的参考实现比对 | `--tileops-device` 不是 `cuda` 时去掉 |
 | `sm<NN>`，如 `sm90` | 测试需要该 CUDA 架构 | 设备不符时跳过，计入 skip 数 |
 
-JUnit 中每个调用了 `check()` 的测试带 `op` 与 `checked_outputs` 两个属性。
+JUnit 中每个调用了 `check()` 的测试带 `op` 与 `checked_outputs` 两个属性。测试中的调用针对 run 的 target 抛出 `OpNotServedError` 时，该测试报告为 unvalidated：列出并计为 skip，不算失败。因此只服务部分 op 的 backend 也能运行整套测试。
 
 backend 对一个 op 的结论是「通过了这台设备上实际运行的测试」，不代表覆盖了这个 op 全部的 dtype、形状与输出。结论成立需要三个条件：
 

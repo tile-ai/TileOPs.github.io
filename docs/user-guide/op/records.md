@@ -49,9 +49,10 @@ When using a record:
       [Roofline](../../design/roofline.md).
 - **`roof_key()`**
     - Names the compute unit that prices those FLOPs; the base default is `"cuda_core.fp32"`.
-    - A subclass whose FLOPs are matrix multiplications overrides it, usually returning the
-      `tensor_core_roof` of the input dtype read from `self.last_call`; see the design
-      document [Roofline § 1.4](../../design/roofline.md#14-compute-roof).
+    - A subclass whose FLOPs are matrix multiplications sets `contraction_dtype_from` to the
+      input or dtype index of their dtype, and the base prices them on that dtype's tensor
+      cores. A subclass whose unit depends on its state overrides `roof_key()`. See the
+      design document [Roofline § 1.4](../../design/roofline.md#14-compute-roof).
 
 A subclass may also override two methods:
 

@@ -42,7 +42,7 @@
     - 公式的语法与计时口径见设计文档 [Roofline](../../design/roofline.md)。
 - **`roof_key()`**
     - 给出为这些 FLOPs 定价的计算单元，基类默认值为 `"cuda_core.fp32"`。
-    - FLOPs 来自矩阵乘的子类覆盖它，通常返回从 `self.last_call` 读取的输入 dtype 对应的 `tensor_core_roof`，见设计文档 [Roofline § 1.4](../../design/roofline.md#14-compute-roof)。
+    - FLOPs 来自矩阵乘的子类把 `contraction_dtype_from` 设为收缩所用 dtype 所在的输入或 dtype 索引，基类按该 dtype 的 tensor core 计价；计算单元随实例状态变化的子类覆写 `roof_key()`。见设计文档 [Roofline § 1.4](../../design/roofline.md#14-compute-roof)。
 
 子类还可以覆盖两个方法：
 

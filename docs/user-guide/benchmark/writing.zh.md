@@ -21,7 +21,7 @@ bench.Runner(op, case).compare(implementations)
 | `bench.Runner` | 类 | 校验、计时并记录 TileOPs 实现与对比实现 |
 | `bench.Implementation` | 类 | 描述一个需要私有参数、需要恢复状态，或在数值上不可比的对比实现 |
 
-写一个 benchmark 通常分三步：在 `benchmarks/ops/` 中写测试函数，在 `benchmarks/_cases/` 中为 op 注册 case，再决定与哪些实现比较。下面三节依次说明。
+写一个 benchmark 通常分三步：在 `benchmarks/ops/` 中写测试函数，在 `workloads/calls/` 中登记 op 的调用 workload，再决定与哪些实现比较。下面三节依次说明。
 
 ## 示例 {#example}
 
@@ -66,16 +66,16 @@ python -m pytest benchmarks/ops/bench_bmm.py --tileops-verify
 
 ## 注册 case {#register}
 
-`bench.cases()` 需要知道如何把 manifest 中的一次调用变成 workload，这由 [`benchmarks/_cases/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/_cases) 中的注册项提供。每个 manifest op 有一个注册项，按 family 放在对应的模块里。多数 op 的注册项只有一行，例如 `_cases/gemm.py` 中的：
+`bench.cases()` 用 op 在 [`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls) 中的工厂函数构造每个 case 的 workload：每个 family 模块把 op 名映射到一个由 manifest 调用构造 workload 的函数。新 op 在所属 family 的模块里加一行；漏了这一行，pytest 在收集用例时就会报错。例如 `workloads/calls/gemm.py` 中的：
 
 ```python
-ENTRIES = {
-    "BMMFwdOp": Entry(BMMWorkload.from_call),
-    "GEMMFwdOp": Entry(GEMMWorkload.from_call),
+WORKLOADS = {
+    "BMMFwdOp": BMMWorkload.from_call,
+    "GEMMFwdOp": GEMMWorkload.from_call,
 }
 ```
 
-`Entry` 的第一个参数由 manifest 调用构造 workload，其余参数只在需要时填写：
+benchmark 默认以 workload 的 `gen_inputs()` 调用 op。需要更多设置的 op 在 [`benchmarks/_cases.py`](https://github.com/tile-ai/TileOPs/blob/main/benchmarks/_cases.py) 的 `ENTRIES` 中添加一个 `Entry`：
 
 | 参数 | 默认 | 何时需要填写 |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ ENTRIES = {
 | `count_copies` | `False` | op 依靠 `run` 内的 D2D copy 产出结果，例如原地 elementwise 与 MoE 的写回，见 [benchmark 的计时方法](../../timing.md#when-to-change) |
 | `binder` | 以 `case.inputs` 直接调用 op | op 需要截取返回值、写入私有输出缓冲或恢复状态，例如 MoE 的 op 把结果写进预先分配的输出 |
 
-`count_copies` 写在注册项里，所以同一个 case 的所有实现都按相同的口径计时。`binder` 决定 `Runner` 如何调用 op；无论是否自定义 binder，benchmark 文件传给 `Runner` 的都是原始的 `op`。新增 op 时如果漏了注册项，pytest 在收集用例时就会报错。
+`count_copies` 写在注册项里，所以同一个 case 的所有实现都按相同的口径计时。`binder` 决定 `Runner` 如何调用 op；无论是否自定义 binder，benchmark 文件传给 `Runner` 的都是原始的 `op`。
 
 ## 传入对比实现 {#implementation}
 
@@ -215,7 +215,7 @@ benchmark 用到的信息分布在几个层次中，各层负责的内容如下�
 | --- | --- |
 | manifest | op 签名、副作用、模型 workload、roofline |
 | workload（`workloads/`） | 输入数据的分布、reference、数值校验方式 |
-| case 注册项（`benchmarks/_cases/`） | 由 workload 构造 case、case 的计时口径、TileOPs 实现的调用方式 |
+| 调用 workload（`workloads/calls/`）与 case 注册项（`benchmarks/_cases.py`） | 由 manifest 调用构造 case 的 workload；需要时由注册项给出计时口径与 TileOPs 实现的调用方式 |
 | `bench.Runner` | 校验、计时顺序、roofline 计算与报告 |
 | 测试（`tests/`） | kernel 分支、边界条件与数值回归 |
 

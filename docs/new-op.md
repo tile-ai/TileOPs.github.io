@@ -14,7 +14,7 @@ the other five places are written from it.**{ .keystone }
 | 3 | [`src/tileops/_ops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_ops)`<family>/__init__.py` and [`src/tileops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops)`<family>.py` | the validator: the family's `__all__` agrees with the manifest | the op's name, exported by its family and on the public path `tileops.<family>.<Op>` |
 | 4 | [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels)`<family>/…` | — | the kernel classes, subclassing `Kernel` |
 | 5 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<name>.py` | the contract tests, which run every workload row | the numerical comparison against the reference `ref_program` |
-| 6 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<name>.py` | the validator's `bench` level | the benchmark, and the op's case entry in `benchmarks/_cases/` |
+| 6 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<name>.py` | the validator's `bench` level | the benchmark, and the op's call workload in `workloads/calls/` |
 
 The steps below take `GEMMFwdOp`, the simplest matmul, through all six places.
 
@@ -75,6 +75,7 @@ subclasses `Op` imports `Op`, `Kernel`, `KernelInterface`, `CallSpec` and `Entry
 
 ```python
 class GEMMFwdOp(Op):
+    contraction_dtype_from = "T"                      # FLOPs priced on T's tensor cores
     kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
         "gemm_tma": GEMMTMAKernel,
         "gemm_cp_async": GEMMCpAsyncKernel,
@@ -103,18 +104,15 @@ class GEMMFwdOp(Op):
             )
 
         return self.kernel_for("gemm", call)(a, b)
-
-    def roof_key(self):                               # FLOPs priced on tensor cores
-        return tensor_core_roof(self.last_call.indices["T"])
 ```
 
 | # | Member | Written from |
 | --- | --- | --- |
-| 1 | `__init__` | the names, order and defaults in `signature.params`, then the keyword-only `target`; it assigns each manifest parameter to the attribute of the same name, then calls `super().__init__(target=target)` |
+| 1 | `__init__` | the names, order and defaults in `signature.params`, then the keyword-only `target`; it assigns each manifest parameter to the attribute of the same name, then calls `super().__init__(target=target)`; an op without params writes none |
 | 2 | `kernel_types` | the Kernel classes that can serve the op, each under a key |
 | 3 | `interfaces` | one entry per kernel call the op makes, mapping the name `kernel_for` uses to the `KernelInterface` class that the implementations serving that call inherit |
 | 4 | `forward` | the parameters: the order of `signature.inputs`, an input with a manifest `default` taking it as its default and following the inputs without one; the body: making the inputs contiguous, writing the function that builds the call spec, fetching the kernel and calling it |
-| 5 | `roof_key` | optional: the hardware unit whose peak prices the op's FLOPs; the default is fp32 on CUDA cores, and the member is written only when the op uses another unit |
+| 5 | `contraction_dtype_from` | optional: for an op whose FLOPs are matmul contractions, the input or dtype index whose dtype they run in; the roofline then prices them on that dtype's tensor cores instead of fp32 CUDA cores |
 
 `_infer_output_shapes` and `eval_roofline` are generated from the spec and are not
 written by hand.
@@ -274,7 +272,7 @@ speed.
 ## Step 4: write the test
 
 Tests live in [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops) and compare against `ref_program`, the reference
-implementation the workload (or the test class) defines. Each test chooses its own
+implementation the workload defines. Each test chooses its own
 shapes to cover the kernel's branches. Cases fall into three groups by when they run:
 
 - cases marked `smoke` run on every PR;
@@ -284,8 +282,9 @@ shapes to cover the kernel's branches. Cases fall into three groups by when they
 The workload rows are not part of unit-test coverage, because the contract tests
 already run each row through the op.
 
-The test scaffolding is `TestBase` from
-[`tests/workload_test_base.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/workload_test_base.py), with the cases in `PARAMS`.
+A test lists its cases in the `PARAMS` of a `FixtureBase` subclass, builds the op and the
+workload, and calls `check(workload, op, *workload.gen_inputs())` from
+[`tests/workload_test_base.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/workload_test_base.py).
 
 When the op has an optional input, it needs at least one case with the input passed
 and one without, because the two often run different kernels.
@@ -319,10 +318,10 @@ def test_gemm_bench(case) -> None:
     bench.Runner(op, case).compare({"torch-cublas": case.reference})
 ```
 
-`bench.cases()` builds a case through the op's entry in
-[`benchmarks/_cases/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/_cases),
-which says how a manifest call becomes a workload. A new op adds its entry to its
-family's module there; without one, pytest fails while collecting the cases.
+`bench.cases()` builds each case's workload through the op's factory in
+[`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls), which says how a manifest call becomes a workload. A new
+op adds one line to its family's module there; without it, pytest fails while collecting
+the cases.
 
 A benchmark also records at least one non-TileOPs implementation; without one, the row
 has nothing to compare against. Where an implementation needs its input converted, the

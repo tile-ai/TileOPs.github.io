@@ -14,7 +14,8 @@ construction to each call:
 A subclass's constructor is written one of two ways, by its direct parent class:
 
 - **Inheriting `Op` directly:** assign the manifest parameters to attributes of the same name,
-  then call `super().__init__(target=target)`.
+  then call `super().__init__(target=target)`. An op without manifest parameters writes no
+  constructor.
 - **Through a family base class:** pass arguments by the family base's signature, for example
   `dim` and `keepdim` for a reduction. The family base assigns them and ends by calling
   `Op.__init__`.
@@ -194,7 +195,7 @@ Once selected:
     - The manifest parameters on the instance are passed by keyword; see
       [How a backend joins TileOPs § Replace a whole op](../dispatch/backends.md#target).
 - **The selected target registered no builder for the op:**
-    - an op that declares kernels of its own raises `OpNotAvailableError` and does not fall
+    - an op that declares kernels of its own raises `OpNotServedError` and does not fall
       back to the in-tree implementation;
     - a composite op that declares no kernel runs its own composition.
 - `serving_target` returns the selection, and `None` before one is made.

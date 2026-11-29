@@ -105,7 +105,7 @@ expert count of the call, so one instance serves several expert counts.
 
 - **When the selected target registered no builder for the composite op:**
     - a composite op that declares no kernel of its own runs its own composition;
-    - a composite op that also declares kernels of its own raises `OpNotAvailableError` on the
+    - a composite op that also declares kernels of its own raises `OpNotServedError` on the
       call.
 - **The sub-ops' targets:** a sub-op the base class builds inherits the composite op's
   `target`; a sub-op injected through `given` keeps its own `target`. Each sub-op selects the
