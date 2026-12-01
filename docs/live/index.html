@@ -77,7 +77,9 @@ button{font:inherit;color:inherit}
 .seg button{font-weight:600;font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--text-3);background:transparent;border:0;padding:4px 11px;cursor:pointer;white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line-strong)}
 .seg button[aria-pressed="true"]{background:var(--violet-soft);color:var(--violet)}
-.theme{margin-left:auto}
+/* the way to put a round on the page: the one link in the bar that leaves the site, so it stands out */
+.add{margin-left:auto;flex:none;font-weight:700;font-size:12.5px;color:var(--ink);background:var(--hot-soft);border:1px solid var(--hot);border-radius:8px;padding:4px 11px;white-space:nowrap}
+.add:hover,.add:focus-visible{text-decoration:none;box-shadow:0 0 0 2px var(--hot-soft)}
 
 .app{flex:1;min-height:0;display:grid;grid-template-columns:252px minmax(0,1fr) 392px;gap:14px;padding-block:14px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -180,6 +182,7 @@ button{font:inherit;color:inherit}
 <header class="top"><div class="top-in">
   <a class="brand" href="../" title="TileOPs documentation"><b>TileOPs</b><span>Live Rounds</span></a>
   <div class="flts" id="flt-top" aria-label="Filters"></div>
+  <a class="add" href="https://github.com/tile-ai/TileOPs.github.io/tree/traces#publish-a-round" target="_blank" rel="noopener" title="How to put a round of your own on this page">Publish a round ↗</a>
   <div class="seg theme" role="group" aria-label="Theme">
     <button type="button" data-t="">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button>
   </div>
