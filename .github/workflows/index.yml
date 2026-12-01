@@ -26,8 +26,10 @@ jobs:
           python-version: '3.12'
       - run: pip install jsonschema
       # A trace that does not fit is left out of the index; the index of the others is still committed.
+      # The format is topa's: the schema comes from topa's main, so this branch keeps no copy of it.
+      - run: curl -fsSL -o "$RUNNER_TEMP/schema.json" https://raw.githubusercontent.com/tile-ai/topa/main/src/topa/schemas/published-trace.v2.schema.json
       - id: index
-        run: python index.py
+        run: python index.py "$RUNNER_TEMP/schema.json"
         continue-on-error: true
       - name: Commit the index
         run: |

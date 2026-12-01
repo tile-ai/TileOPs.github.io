@@ -11,8 +11,7 @@ shows on the page about 5 minutes after the push.
 | --- | --- |
 | `rounds/<round>-<base commit, 9 characters>.json` | one published trace, as `topa trace publish` writes it |
 | `index.json` | the list of the trace files the page reads; the `Index` workflow writes it |
-| `published-trace.v2.schema.json` | the format of a trace, copied from topa |
-| `index.py` | checks each trace against the format and its name, and writes `index.json` |
+| `index.py` | checks each trace against [topa's format](https://github.com/tile-ai/topa/blob/main/src/topa/schemas/published-trace.v2.schema.json) and its name, and writes `index.json` |
 
 ## Add a round
 

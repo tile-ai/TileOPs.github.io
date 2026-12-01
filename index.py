@@ -1,4 +1,5 @@
-"""Write index.json: the trace files under rounds/ that fit the published trace's schema and have their own name.
+"""index.py <schema>: write index.json, the trace files under rounds/ that fit topa's published trace schema
+and have their own name.
 
 The Live Rounds page of the site reads index.json, then each file it lists. A file that does not fit is
 left out of the index and reported, so one bad file does not break the page.
@@ -12,16 +13,15 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
 ROOT = Path(__file__).parent
-SCHEMA = Draft202012Validator(json.loads((ROOT / "published-trace.v2.schema.json").read_text(encoding="utf-8")))
 
 
-def problems(path: Path) -> list[str]:
+def problems(path: Path, schema: Draft202012Validator) -> list[str]:
     try:
         trace = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as error:
         return [f"not JSON: {error}"]
     # The most specific error: for an entry, the field that does not fit, not the whole entry.
-    error = best_match(SCHEMA.iter_errors(trace))
+    error = best_match(schema.iter_errors(trace))
     if error:
         return [f"{'.'.join(map(str, error.absolute_path)) or '.'}: {error.message[:200]}"]
     if not trace["base_commit"]:
@@ -31,9 +31,10 @@ def problems(path: Path) -> list[str]:
 
 
 def main() -> int:
+    schema = Draft202012Validator(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")))
     names, bad = [], 0
     for path in sorted((ROOT / "rounds").glob("*.json")):
-        found = problems(path)
+        found = problems(path, schema)
         if found:
             bad += 1
             print(f"::error file={path.relative_to(ROOT)}::" + "; ".join(found))
