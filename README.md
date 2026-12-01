@@ -2,8 +2,8 @@
 
 This branch holds the data of the [Live Rounds](https://tile-ai.github.io/TileOPs.github.io/live/)
 page: one published trace for each round that [topa](https://github.com/tile-ai/topa) ran.
-The page lists `rounds/` and reads each file when it opens, so a push here needs no deploy of
-the site. A new round shows on the page about 5 minutes after the push.
+Each deploy of the site collects the files under `rounds/` into the page. The site deploys
+each day at 04:30 Beijing time, and when you start a deploy by hand.
 
 ## Add a round
 
@@ -18,8 +18,15 @@ gh api -X PUT "repos/tile-ai/TileOPs.github.io/contents/rounds/$name" \
 
 The last command makes the commit, so you do not need a clone of this branch.
 
-The page leaves out a file that is not a published trace of
-[topa's format](https://github.com/tile-ai/topa/blob/main/src/topa/schemas/published-trace.v2.schema.json).
+The round shows on the page after the next deploy. To start one now:
+
+```bash
+gh workflow run render-benchmarks.yml -R tile-ai/TileOPs.github.io
+```
+
+The deploy takes about 3 minutes. It leaves out a file that is not a published trace of
+[topa's format](https://github.com/tile-ai/topa/blob/main/src/topa/schemas/published-trace.v2.schema.json),
+or whose name is not its own, and its log gives the reason.
 
 ## What a published trace holds
 
