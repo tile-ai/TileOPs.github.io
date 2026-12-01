@@ -2,18 +2,12 @@
 
 This branch holds the data of the [Live Rounds](https://tile-ai.github.io/TileOPs.github.io/live/)
 page: one published trace for each round that [topa](https://github.com/tile-ai/topa) ran.
-The page reads this branch when it opens, so a push here needs no deploy of the site. A new round
-shows on the page about 5 minutes after the push.
-
-## Layout
-
-| Path | Holds |
-| --- | --- |
-| `rounds/<round>-<base commit, 9 characters>.json` | one published trace, as `topa trace publish` writes it |
-| `index.json` | the list of the trace files the page reads; the `Index` workflow writes it |
-| `index.py` | checks each trace against [topa's format](https://github.com/tile-ai/topa/blob/main/src/topa/schemas/published-trace.v2.schema.json) and its name, and writes `index.json` |
+The page lists `rounds/` and reads each file when it opens, so a push here needs no deploy of
+the site. A new round shows on the page about 5 minutes after the push.
 
 ## Add a round
+
+One round is one file, `rounds/<round>-<base commit, 9 characters>.json`, and one commit.
 
 ```bash
 topa round trace <round> -o trace.json        # the full trace; it stays on your machine
@@ -22,11 +16,10 @@ gh api -X PUT "repos/tile-ai/TileOPs.github.io/contents/rounds/$name" \
   -f branch=traces -f message="Add ${name%.json}" -f content="$(base64 -w0 "$name")"
 ```
 
-The last command makes one commit on this branch, so you do not need a clone of it. The `Index`
-workflow then checks the traces and commits `index.json`.
+The last command makes the commit, so you do not need a clone of this branch.
 
-A trace that does not fit the format, or whose file name is not its own, is left out of
-`index.json`, and the workflow run fails with the reason.
+The page leaves out a file that is not a published trace of
+[topa's format](https://github.com/tile-ai/topa/blob/main/src/topa/schemas/published-trace.v2.schema.json).
 
 ## What a published trace holds
 
