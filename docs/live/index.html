@@ -228,21 +228,10 @@ button{font:inherit;color:inherit}
 /* The data: topa's published traces (schema 2), one file a round, on the `traces` branch of this site's repository.
    `index.json` on that branch lists the files. A push to the branch shows here with no deploy of the site;
    the file host keeps a copy for 5 minutes. A file that does not load, or of another schema, is left out. */
-/* The rounds are the files under rounds/ on the `traces` branch of this repository. GitHub's API lists them, and gives one
-   network address 60 lists an hour. So the page keeps a list for 5 minutes, and uses the kept list when GitHub refuses a new one. */
-const LIST='https://api.github.com/repos/tile-ai/TileOPs.github.io/contents/rounds?ref=traces';
-const RAW='https://raw.githubusercontent.com/tile-ai/TileOPs.github.io/traces/';
-const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status); return r.json()});
-function listed(){
-  let kept=null; try{kept=JSON.parse(localStorage.getItem('rounds'))}catch(e){}
-  if(kept&&Date.now()-kept.at<3e5)return Promise.resolve(kept.names);
-  return get(LIST).then(files=>{const names=files.filter(f=>f.type==='file'&&f.name.endsWith('.json')).map(f=>f.path);
-    try{localStorage.setItem('rounds',JSON.stringify({at:Date.now(),names}))}catch(e){} return names},
-    e=>{if(kept)return kept.names; throw e});
-}
-listed().then(names=>Promise.allSettled(names.map(n=>get(RAW+n))))
-  .then(found=>found.filter(f=>f.status==='fulfilled'&&f.value.schema===2).map(f=>f.value))
-  .then(start,e=>{document.getElementById('chart').textContent='The list of the rounds did not load ('+e.message+'). GitHub gives one network address 60 lists an hour; try again later.'});
+/* The rounds are in rounds.json beside this page: each deploy of the site collects them from the `traces` branch. */
+fetch('rounds.json').then(r=>{if(r.status===404)return []; if(!r.ok)throw new Error('HTTP '+r.status); return r.json()})
+  .then(runs=>runs.filter(r=>r&&r.schema===2))
+  .then(start,e=>{document.getElementById('chart').textContent='The rounds did not load ('+e.message+'). Reload the page.'});
 function start(RUNS){
 const NOISE=0.01;
 const GROUP={REQ:'plan',HIR:'plan',FLOOR:'plan',OP:'build',IMPL:'build',CLEAN:'check',REVIEW:'check',FINAL:'check',PR:'ship',CI:'ship'};

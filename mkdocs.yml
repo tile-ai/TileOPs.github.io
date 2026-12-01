@@ -96,8 +96,8 @@ nav:
     - Trace: api/trace.md
   - Benchmarks:
     - benchmarks/index.md
-  # A page of its own, outside the theme: it draws the rounds topa publishes, and reads
-  # them from this repository's `traces` branch when it opens.
+  # A page of its own, outside the theme: it draws the rounds topa publishes, which
+  # scripts/render_rounds.py collects from this repository's `traces` branch at each deploy.
   - Live Rounds: live/index.html
   - Performance Guides:
     - performance-guides/index.md

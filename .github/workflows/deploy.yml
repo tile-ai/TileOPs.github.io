@@ -43,4 +43,6 @@ jobs:
       # push deploy never serves a stale page. Falls back to the placeholder if
       # the snapshot is unavailable.
       - run: bash scripts/render_bench.sh
+      # Collect the rounds on the `traces` branch into the one file the Live Rounds page reads.
+      - run: python scripts/render_rounds.py
       - run: mkdocs gh-deploy --force

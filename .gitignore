@@ -9,3 +9,4 @@ tests/.golden-tmp/
 TileOPs
 docs/benchmarks/*.md
 !docs/benchmarks/index.md
+docs/live/rounds.json
