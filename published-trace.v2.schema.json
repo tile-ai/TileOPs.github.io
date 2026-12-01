@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Case": {
+      "additionalProperties": false,
+      "description": "One benchmark case in one measurement; only a measured case has a time.\n\nEvery time is in microseconds. The DRAM floor is the least time the case's memory traffic takes\non the measured hardware: the bytes the benchmark counts, over the hardware's HBM bandwidth.",
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "measured",
+            "failed",
+            "unavailable",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "time_us": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time Us"
+        },
+        "dram_floor_us": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dram Floor Us"
+        },
+        "comparators": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Comparator"
+          },
+          "title": "Comparators",
+          "type": "object"
+        }
+      },
+      "required": [
+        "case_id",
+        "status",
+        "time_us",
+        "dram_floor_us",
+        "comparators"
+      ],
+      "title": "Case",
+      "type": "object"
+    },
+    "Comparator": {
+      "additionalProperties": false,
+      "description": "Another implementation's time on a case, taken in the same benchmark run.",
+      "properties": {
+        "time_us": {
+          "title": "Time Us",
+          "type": "number"
+        },
+        "no_ratio": {
+          "title": "No Ratio",
+          "type": "boolean"
+        },
+        "unverified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unverified"
+        }
+      },
+      "required": [
+        "time_us",
+        "no_ratio",
+        "unverified"
+      ],
+      "title": "Comparator",
+      "type": "object"
+    },
+    "Measure": {
+      "additionalProperties": false,
+      "description": "A measurement in a trace; `base` says that it timed the round's base commit.",
+      "properties": {
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "type": {
+          "const": "measure",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "commit": {
+          "title": "Commit",
+          "type": "string"
+        },
+        "base": {
+          "title": "Base",
+          "type": "boolean"
+        },
+        "busy_card": {
+          "title": "Busy Card",
+          "type": "boolean"
+        },
+        "cases": {
+          "items": {
+            "$ref": "#/$defs/Case"
+          },
+          "title": "Cases",
+          "type": "array"
+        }
+      },
+      "required": [
+        "timestamp",
+        "type",
+        "title",
+        "commit",
+        "base",
+        "busy_card",
+        "cases"
+      ],
+      "title": "Measure",
+      "type": "object"
+    },
+    "PublishedPhase": {
+      "additionalProperties": false,
+      "properties": {
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "type": {
+          "const": "phase",
+          "title": "Type",
+          "type": "string"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "timestamp",
+        "type",
+        "to"
+      ],
+      "title": "PublishedPhase",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What leaves the machine, for the perf dashboard: the phases and the measurements.\n\nIt holds none of the agent's text except a measurement's title, and counts the session it leaves out.",
+  "properties": {
+    "schema": {
+      "const": 2,
+      "title": "Schema",
+      "type": "integer"
+    },
+    "round": {
+      "title": "Round",
+      "type": "string"
+    },
+    "op": {
+      "title": "Op",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Source"
+    },
+    "method": {
+      "title": "Method",
+      "type": "string"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model"
+    },
+    "effort": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Effort"
+    },
+    "gpu": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Gpu"
+    },
+    "base_commit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Base Commit"
+    },
+    "pr": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Pr"
+    },
+    "tokens": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Tokens"
+    },
+    "think_count": {
+      "title": "Think Count",
+      "type": "integer"
+    },
+    "tool_count": {
+      "title": "Tool Count",
+      "type": "integer"
+    },
+    "entries": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "measure": "#/$defs/Measure",
+            "phase": "#/$defs/PublishedPhase"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/PublishedPhase"
+          },
+          {
+            "$ref": "#/$defs/Measure"
+          }
+        ]
+      },
+      "title": "Entries",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema",
+    "round",
+    "op",
+    "source",
+    "method",
+    "model",
+    "effort",
+    "gpu",
+    "base_commit",
+    "pr",
+    "tokens",
+    "think_count",
+    "tool_count",
+    "entries"
+  ],
+  "title": "PublishedTrace",
+  "type": "object"
+}

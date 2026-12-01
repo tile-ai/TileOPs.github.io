@@ -1,0 +1,1369 @@
+{
+  "schema": 2,
+  "round": "causalconv1dupdatefwd-r1",
+  "op": "CausalConv1dUpdateFwdOp",
+  "source": "https://github.com/tile-ai/TileOPs/wiki/Perf-Tracker-2026-11-24",
+  "method": "foundry",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "gpu": "NVIDIA H200",
+  "base_commit": "cba1671dec860a346d435b438df68640206a4cac",
+  "pr": "https://github.com/tile-ai/TileOPs/pull/3150",
+  "tokens": 324189,
+  "think_count": 295,
+  "tool_count": 418,
+  "entries": [
+    {
+      "timestamp": "2026-11-24T06:31:38+08:00",
+      "type": "phase",
+      "to": "REQ"
+    },
+    {
+      "timestamp": "2026-11-24T06:35:11+08:00",
+      "type": "measure",
+      "title": "base",
+      "commit": "cba1671dec860a346d435b438df68640206a4cac",
+      "base": true,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mamba2-2.7b-decode-b1-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.984,
+          "dram_floor_us": 0.02912,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.168,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b64-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 3.456,
+          "dram_floor_us": 1.15808,
+          "comparators": {
+            "vllm": {
+              "time_us": 5.216,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b256-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 8.384,
+          "dram_floor_us": 4.59872,
+          "comparators": {
+            "vllm": {
+              "time_us": 13.44,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-next-decode-b64-float16-float16",
+          "status": "measured",
+          "time_us": 3.488,
+          "dram_floor_us": 1.76128,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.656,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 6.6235,
+          "dram_floor_us": 2.2016533333333332,
+          "comparators": {
+            "vllm": {
+              "time_us": 7.904,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-spec-verify-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 8.64,
+          "dram_floor_us": 4.659360833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 15.072,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2140.1,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 5.567,
+          "dram_floor_us": 1.7613333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.624,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.584,
+          "dram_floor_us": 3.727520833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.864,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2116.07,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-dec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 22.559,
+          "dram_floor_us": 5.478453333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 10.336,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 14.976,
+          "dram_floor_us": 7.936160833333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 22.24,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            },
+            "torch-ref": {
+              "time_us": 2189.36,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-dec-pool-bfloat16-float32",
+          "status": "measured",
+          "time_us": 19.2,
+          "dram_floor_us": 5.324853333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 18.5595,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-spec-bfloat16-float32",
+          "status": "measured",
+          "time_us": 17.44,
+          "dram_floor_us": 11.223200833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 30.944,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2091.57,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T06:49:34+08:00",
+      "type": "phase",
+      "to": "HIR"
+    },
+    {
+      "timestamp": "2026-11-24T06:54:06+08:00",
+      "type": "phase",
+      "to": "FLOOR"
+    },
+    {
+      "timestamp": "2026-11-24T06:56:52+08:00",
+      "type": "measure",
+      "title": "staged decode (rollback kernel, first=0)",
+      "commit": "14a6954656bbecdfda087388bc3b9553f2618469",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mamba2-2.7b-decode-b1-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.632,
+          "dram_floor_us": 0.02912,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.168,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b64-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 2.976,
+          "dram_floor_us": 1.15808,
+          "comparators": {
+            "vllm": {
+              "time_us": 5.217,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b256-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.136,
+          "dram_floor_us": 4.59872,
+          "comparators": {
+            "vllm": {
+              "time_us": 13.472,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-next-decode-b64-float16-float16",
+          "status": "measured",
+          "time_us": 3.616,
+          "dram_floor_us": 1.76128,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.656,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 4.64,
+          "dram_floor_us": 2.2016533333333332,
+          "comparators": {
+            "vllm": {
+              "time_us": 7.936,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-spec-verify-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 8.64,
+          "dram_floor_us": 4.659360833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 15.104,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2134.58,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 3.84,
+          "dram_floor_us": 1.7613333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.624,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.584,
+          "dram_floor_us": 3.727520833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.96,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2106.52,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-dec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.776,
+          "dram_floor_us": 5.478453333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 10.336,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 14.975,
+          "dram_floor_us": 7.936160833333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 22.272,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            },
+            "torch-ref": {
+              "time_us": 2180.58,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-dec-pool-bfloat16-float32",
+          "status": "measured",
+          "time_us": 9.808,
+          "dram_floor_us": 5.324853333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 18.56,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-spec-bfloat16-float32",
+          "status": "measured",
+          "time_us": 17.408,
+          "dram_floor_us": 11.223200833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 31.136,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2078.38,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T07:34:35+08:00",
+      "type": "measure",
+      "title": "staged decode, vector rows and filters",
+      "commit": "2b554966df8f433535093f4f4b1e657f37eec2c5",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mamba2-2.7b-decode-b1-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.631,
+          "dram_floor_us": 0.02912,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.168,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b64-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 2.817,
+          "dram_floor_us": 1.15808,
+          "comparators": {
+            "vllm": {
+              "time_us": 5.248,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b256-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 6.56,
+          "dram_floor_us": 4.59872,
+          "comparators": {
+            "vllm": {
+              "time_us": 13.488,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-next-decode-b64-float16-float16",
+          "status": "measured",
+          "time_us": 3.232,
+          "dram_floor_us": 1.76128,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.624,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 4.544,
+          "dram_floor_us": 2.2016533333333332,
+          "comparators": {
+            "vllm": {
+              "time_us": 7.904,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-spec-verify-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 8.576,
+          "dram_floor_us": 4.659360833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 15.071,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2136.3,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 3.52,
+          "dram_floor_us": 1.7613333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.624,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.488,
+          "dram_floor_us": 3.727520833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.864,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2110.47,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-dec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.616,
+          "dram_floor_us": 5.478453333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 10.304,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 14.336,
+          "dram_floor_us": 7.936160833333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 22.2405,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            },
+            "torch-ref": {
+              "time_us": 2179.04,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-dec-pool-bfloat16-float32",
+          "status": "measured",
+          "time_us": 7.9835,
+          "dram_floor_us": 5.324853333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 18.592,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-spec-bfloat16-float32",
+          "status": "measured",
+          "time_us": 16.4315,
+          "dram_floor_us": 11.223200833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 31.04,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2079.3,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T07:56:42+08:00",
+      "type": "measure",
+      "title": "staged decode, 16-byte filter vectors",
+      "commit": "f6faa7022cd4978db19851c2e51d0aeed42a372c",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mamba2-2.7b-decode-b1-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.6,
+          "dram_floor_us": 0.02912,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.168,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b64-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 2.817,
+          "dram_floor_us": 1.15808,
+          "comparators": {
+            "vllm": {
+              "time_us": 5.216,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b256-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 6.5755,
+          "dram_floor_us": 4.59872,
+          "comparators": {
+            "vllm": {
+              "time_us": 13.44,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-next-decode-b64-float16-float16",
+          "status": "measured",
+          "time_us": 3.232,
+          "dram_floor_us": 1.76128,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.624,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 4.545,
+          "dram_floor_us": 2.2016533333333332,
+          "comparators": {
+            "vllm": {
+              "time_us": 7.873,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-spec-verify-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 8.64,
+          "dram_floor_us": 4.659360833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 15.0235,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2134.21,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 3.52,
+          "dram_floor_us": 1.7613333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.624,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.584,
+          "dram_floor_us": 3.727520833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.96,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2112.14,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-dec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.648,
+          "dram_floor_us": 5.478453333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 10.336,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 14.912,
+          "dram_floor_us": 7.936160833333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 22.304,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            },
+            "torch-ref": {
+              "time_us": 2179.78,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-dec-pool-bfloat16-float32",
+          "status": "measured",
+          "time_us": 8.0,
+          "dram_floor_us": 5.324853333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 18.56,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-spec-bfloat16-float32",
+          "status": "measured",
+          "time_us": 17.4395,
+          "dram_floor_us": 11.223200833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 31.008,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2074.2,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T08:03:31+08:00",
+      "type": "phase",
+      "to": "IMPL"
+    },
+    {
+      "timestamp": "2026-11-24T08:13:09+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-24T08:13:13+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-24T08:18:36+08:00",
+      "type": "measure",
+      "title": "register fallback restored for long states",
+      "commit": "3bb7f92b92f5cb459e0f48da79168b875fa6c150",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mamba2-2.7b-decode-b1-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.6,
+          "dram_floor_us": 0.02912,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.167,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b64-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 2.816,
+          "dram_floor_us": 1.15808,
+          "comparators": {
+            "vllm": {
+              "time_us": 5.248,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b256-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 6.5915,
+          "dram_floor_us": 4.59872,
+          "comparators": {
+            "vllm": {
+              "time_us": 13.472,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-next-decode-b64-float16-float16",
+          "status": "measured",
+          "time_us": 3.232,
+          "dram_floor_us": 1.76128,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.656,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 4.544,
+          "dram_floor_us": 2.2016533333333332,
+          "comparators": {
+            "vllm": {
+              "time_us": 7.904,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-spec-verify-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 8.64,
+          "dram_floor_us": 4.659360833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 14.976,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2134.33,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 3.52,
+          "dram_floor_us": 1.7613333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.592,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.584,
+          "dram_floor_us": 3.727520833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.96,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2109.91,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-dec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.648,
+          "dram_floor_us": 5.478453333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 10.336,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 14.944,
+          "dram_floor_us": 7.936160833333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 22.24,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            },
+            "torch-ref": {
+              "time_us": 2181.91,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-dec-pool-bfloat16-float32",
+          "status": "measured",
+          "time_us": 7.984,
+          "dram_floor_us": 5.324853333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 18.528,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-spec-bfloat16-float32",
+          "status": "measured",
+          "time_us": 17.36,
+          "dram_floor_us": 11.223200833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 31.072,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2077.04,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T08:27:20+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-24T08:41:00+08:00",
+      "type": "measure",
+      "title": "final review fixes",
+      "commit": "ebdbf8c14a5e46c15568c5ffdeb79ec0feee5ebb",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mamba2-2.7b-decode-b1-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.631,
+          "dram_floor_us": 0.02912,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.168,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b64-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 2.816,
+          "dram_floor_us": 1.15808,
+          "comparators": {
+            "vllm": {
+              "time_us": 5.217,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b256-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 6.56,
+          "dram_floor_us": 4.59872,
+          "comparators": {
+            "vllm": {
+              "time_us": 13.535,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-next-decode-b64-float16-float16",
+          "status": "measured",
+          "time_us": 3.232,
+          "dram_floor_us": 1.76128,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.624,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 4.544,
+          "dram_floor_us": 2.2016533333333332,
+          "comparators": {
+            "vllm": {
+              "time_us": 7.936,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-spec-verify-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 8.671,
+          "dram_floor_us": 4.659360833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 15.04,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2133.97,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 3.488,
+          "dram_floor_us": 1.7613333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.655,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.552,
+          "dram_floor_us": 3.727520833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.9435,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2111.58,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-dec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.648,
+          "dram_floor_us": 5.478453333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 10.335,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 15.0075,
+          "dram_floor_us": 7.936160833333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 22.272,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            },
+            "torch-ref": {
+              "time_us": 2182.56,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-dec-pool-bfloat16-float32",
+          "status": "measured",
+          "time_us": 7.968,
+          "dram_floor_us": 5.324853333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 18.623,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-spec-bfloat16-float32",
+          "status": "measured",
+          "time_us": 17.376,
+          "dram_floor_us": 11.223200833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 31.056,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2076.41,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T08:53:40+08:00",
+      "type": "measure",
+      "title": "final candidate",
+      "commit": "45215f633601f7eafffc77dfd4e61cb149931d63",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mamba2-2.7b-decode-b1-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.632,
+          "dram_floor_us": 0.02912,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.168,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b64-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 2.816,
+          "dram_floor_us": 1.15808,
+          "comparators": {
+            "vllm": {
+              "time_us": 5.216,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mamba2-2.7b-decode-b256-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 6.56,
+          "dram_floor_us": 4.59872,
+          "comparators": {
+            "vllm": {
+              "time_us": 13.504,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-next-decode-b64-float16-float16",
+          "status": "measured",
+          "time_us": 3.232,
+          "dram_floor_us": 1.76128,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.64,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 4.544,
+          "dram_floor_us": 2.2016533333333332,
+          "comparators": {
+            "vllm": {
+              "time_us": 7.92,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-27b-spec-verify-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 8.6235,
+          "dram_floor_us": 4.659360833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 15.071,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2136.56,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-dec-pool-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 3.52,
+          "dram_floor_us": 1.7613333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 6.623,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.6-35b-a3b-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.583,
+          "dram_floor_us": 3.727520833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.896,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2111.47,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-dec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 7.616,
+          "dram_floor_us": 5.478453333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 10.368,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            }
+          }
+        },
+        {
+          "case_id": "qwen3.8-flash-ple-spec-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 14.9435,
+          "dram_floor_us": 7.936160833333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 22.368,
+              "no_ratio": true,
+              "unverified": "noncomparable: vLLM convolves adjacent taps only"
+            },
+            "torch-ref": {
+              "time_us": 2181.94,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-dec-pool-bfloat16-float32",
+          "status": "measured",
+          "time_us": 8.0,
+          "dram_floor_us": 5.324853333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 18.5915,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-spec-bfloat16-float32",
+          "status": "measured",
+          "time_us": 17.408,
+          "dram_floor_us": 11.223200833333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 31.104,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 2074.58,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T08:53:45+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-24T08:54:40+08:00",
+      "type": "phase",
+      "to": "CI"
+    },
+    {
+      "timestamp": "2026-11-24T09:04:17+08:00",
+      "type": "phase",
+      "to": "DONE"
+    }
+  ]
+}

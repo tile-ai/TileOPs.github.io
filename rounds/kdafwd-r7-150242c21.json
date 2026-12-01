@@ -1,0 +1,1675 @@
+{
+  "schema": 2,
+  "round": "kdafwd-r7",
+  "op": "KDAFwdOp",
+  "source": "https://github.com/tile-ai/TileOPs/wiki/Perf-Tracker-2026-11-23",
+  "method": "foundry",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "gpu": "NVIDIA H200",
+  "base_commit": "150242c217cf1fb7a6a54d2861dc2729d704e9b1",
+  "pr": "https://github.com/tile-ai/TileOPs/pull/3144",
+  "tokens": 406636,
+  "think_count": 460,
+  "tool_count": 560,
+  "entries": [
+    {
+      "timestamp": "2026-11-23T21:35:03+08:00",
+      "type": "phase",
+      "to": "REQ"
+    },
+    {
+      "timestamp": "2026-11-23T22:21:39+08:00",
+      "type": "measure",
+      "title": "base",
+      "commit": "150242c217cf1fb7a6a54d2861dc2729d704e9b1",
+      "base": true,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "kda-tp1-4x1024-bfloat16",
+          "status": "measured",
+          "time_us": 252.034,
+          "dram_floor_us": 36.75479,
+          "comparators": {
+            "fla": {
+              "time_us": 626.566,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-4x1024-float16",
+          "status": "measured",
+          "time_us": 614.118,
+          "dram_floor_us": 36.75479,
+          "comparators": {
+            "fla": {
+              "time_us": 618.167,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-4x8192-bfloat16",
+          "status": "measured",
+          "time_us": 1776.37,
+          "dram_floor_us": 281.80480833333337,
+          "comparators": {
+            "fla": {
+              "time_us": 4595.88,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b1-bfloat16",
+          "status": "measured",
+          "time_us": 3.904,
+          "dram_floor_us": 0.8823599999999999,
+          "comparators": {
+            "fla": {
+              "time_us": 4.7675,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b64-bfloat16",
+          "status": "measured",
+          "time_us": 74.849,
+          "dram_floor_us": 56.471039999999995,
+          "comparators": {
+            "fla": {
+              "time_us": 70.673,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-raw-gate-4096-bfloat16",
+          "status": "measured",
+          "time_us": 501.414,
+          "dram_floor_us": 35.447493333333334,
+          "comparators": {
+            "fla": {
+              "time_us": 646.66,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-raw-gate-decode-b8-bfloat16",
+          "status": "measured",
+          "time_us": 11.104,
+          "dram_floor_us": 7.06232,
+          "comparators": {
+            "fla": {
+              "time_us": 12.64,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-bounded-packed-bfloat16",
+          "status": "measured",
+          "time_us": 48.1915,
+          "dram_floor_us": 0.49195999999999995,
+          "comparators": {
+            "fla": {
+              "time_us": 70.784,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp1-s1024-bfloat16",
+          "status": "measured",
+          "time_us": 146.61,
+          "dram_floor_us": 9.192133333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 203.135,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp1-s16384-bfloat16",
+          "status": "measured",
+          "time_us": 1865.17,
+          "dram_floor_us": 140.46893333333335,
+          "comparators": {
+            "fla": {
+              "time_us": 2440.92,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp2-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 293.924,
+          "dram_floor_us": 17.723746666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 388.961,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp2-s32768-bfloat16",
+          "status": "measured",
+          "time_us": 2071.15,
+          "dram_floor_us": 140.24875999999998,
+          "comparators": {
+            "fla": {
+              "time_us": 2854.27,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp4-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 197.091,
+          "dram_floor_us": 8.861873333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 272.514,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp4-s65536-bfloat16",
+          "status": "measured",
+          "time_us": 2673.24,
+          "dram_floor_us": 140.13867333333334,
+          "comparators": {
+            "fla": {
+              "time_us": 3975.49,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 145.81,
+          "dram_floor_us": 4.430936666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 204.226,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-s131072-bfloat16",
+          "status": "measured",
+          "time_us": 3671.7,
+          "dram_floor_us": 140.08363,
+          "comparators": {
+            "fla": {
+              "time_us": 5655.36,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp1-mixed8k-bfloat16",
+          "status": "measured",
+          "time_us": 1026.38,
+          "dram_floor_us": 70.89155666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 1373.13,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-4x8192-bfloat16",
+          "status": "measured",
+          "time_us": 552.359,
+          "dram_floor_us": 35.22604666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 1081.59,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-cont256-bfloat16",
+          "status": "measured",
+          "time_us": 48.5755,
+          "dram_floor_us": 0.38315,
+          "comparators": {
+            "fla": {
+              "time_us": 78.847,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-cont4096-bfloat16",
+          "status": "measured",
+          "time_us": 146.304,
+          "dram_floor_us": 4.48555,
+          "comparators": {
+            "fla": {
+              "time_us": 214.993,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-b32-s256-bfloat16",
+          "status": "measured",
+          "time_us": 140.673,
+          "dram_floor_us": 10.499843333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 207.359,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp1-s1024-bfloat16",
+          "status": "measured",
+          "time_us": 358.819,
+          "dram_floor_us": 27.5764,
+          "comparators": {
+            "fla": {
+              "time_us": 446.02,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp1-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 1309.58,
+          "dram_floor_us": 106.34248,
+          "comparators": {
+            "fla": {
+              "time_us": 1514.86,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp1-s16384-bfloat16",
+          "status": "measured",
+          "time_us": 5093.31,
+          "dram_floor_us": 421.4068,
+          "comparators": {
+            "fla": {
+              "time_us": 5877.43,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp2-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 720.04,
+          "dram_floor_us": 53.17124,
+          "comparators": {
+            "fla": {
+              "time_us": 816.744,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp2-s32768-bfloat16",
+          "status": "measured",
+          "time_us": 5410.36,
+          "dram_floor_us": 420.74628,
+          "comparators": {
+            "fla": {
+              "time_us": 6132.31,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp4-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 402.339,
+          "dram_floor_us": 26.58562,
+          "comparators": {
+            "fla": {
+              "time_us": 494.5,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp4-s65536-bfloat16",
+          "status": "measured",
+          "time_us": 5793.97,
+          "dram_floor_us": 420.41602,
+          "comparators": {
+            "fla": {
+              "time_us": 6712.93,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 244.227,
+          "dram_floor_us": 13.29281,
+          "comparators": {
+            "fla": {
+              "time_us": 308.389,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-s131072-bfloat16",
+          "status": "measured",
+          "time_us": 6666.73,
+          "dram_floor_us": 420.25089,
+          "comparators": {
+            "fla": {
+              "time_us": 8485.73,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp1-mixed8k-bfloat16",
+          "status": "measured",
+          "time_us": 2594.92,
+          "dram_floor_us": 212.67464999999999,
+          "comparators": {
+            "fla": {
+              "time_us": 3056.73,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-4x8192-bfloat16",
+          "status": "measured",
+          "time_us": 1397.95,
+          "dram_floor_us": 105.67810666666666,
+          "comparators": {
+            "fla": {
+              "time_us": 1621.9,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-cont256-bfloat16",
+          "status": "measured",
+          "time_us": 48.0315,
+          "dram_floor_us": 1.14945,
+          "comparators": {
+            "fla": {
+              "time_us": 77.953,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-cont4096-bfloat16",
+          "status": "measured",
+          "time_us": 245.25,
+          "dram_floor_us": 13.45665,
+          "comparators": {
+            "fla": {
+              "time_us": 316.419,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-b32-s256-bfloat16",
+          "status": "measured",
+          "time_us": 361.798,
+          "dram_floor_us": 31.49953,
+          "comparators": {
+            "fla": {
+              "time_us": 492.483,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-dec-pool-bfloat16",
+          "status": "measured",
+          "time_us": 135.073,
+          "dram_floor_us": 112.94213333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 174.162,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 135.954,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-kimi": {
+              "time_us": 148.946,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-pf-pool-bfloat16",
+          "status": "measured",
+          "time_us": 583.702,
+          "dram_floor_us": 75.2571825,
+          "comparators": {
+            "fla": {
+              "time_us": 1285.58,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 1673.71,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-kimi": {
+              "time_us": 563.51,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-spec-bfloat16",
+          "status": "unavailable",
+          "time_us": null,
+          "dram_floor_us": null,
+          "comparators": {}
+        },
+        {
+          "case_id": "kda-tp1-4096-bfloat16",
+          "status": "measured",
+          "time_us": 275.443,
+          "dram_floor_us": 35.444053333333336,
+          "comparators": {
+            "fla": {
+              "time_us": 638.567,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-16384-bfloat16",
+          "status": "measured",
+          "time_us": 1026.14,
+          "dram_floor_us": 140.4654933333333,
+          "comparators": {
+            "fla": {
+              "time_us": 2431.26,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-65536-bfloat16",
+          "status": "measured",
+          "time_us": 4029.49,
+          "dram_floor_us": 560.5512533333333,
+          "comparators": {
+            "fla": {
+              "time_us": 9563.74,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp2-4096-bfloat16",
+          "status": "measured",
+          "time_us": 171.586,
+          "dram_floor_us": 17.722026666666668,
+          "comparators": {
+            "fla": {
+              "time_us": 384.069,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp2-16384-bfloat16",
+          "status": "measured",
+          "time_us": 637.206,
+          "dram_floor_us": 70.23274666666666,
+          "comparators": {
+            "fla": {
+              "time_us": 1444.59,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp2-65536-bfloat16",
+          "status": "measured",
+          "time_us": 2478.04,
+          "dram_floor_us": 280.27562666666665,
+          "comparators": {
+            "fla": {
+              "time_us": 5648.88,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp4-4096-bfloat16",
+          "status": "measured",
+          "time_us": 129.824,
+          "dram_floor_us": 8.861013333333334,
+          "comparators": {
+            "fla": {
+              "time_us": 269.603,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp4-16384-bfloat16",
+          "status": "measured",
+          "time_us": 481.637,
+          "dram_floor_us": 35.11637333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 1018.76,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp4-65536-bfloat16",
+          "status": "measured",
+          "time_us": 1857.68,
+          "dram_floor_us": 140.13781333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 3971.04,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-4096-bfloat16",
+          "status": "measured",
+          "time_us": 98.4975,
+          "dram_floor_us": 4.430506666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 202.947,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-16384-bfloat16",
+          "status": "measured",
+          "time_us": 383.267,
+          "dram_floor_us": 17.558186666666664,
+          "comparators": {
+            "fla": {
+              "time_us": 744.824,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-65536-bfloat16",
+          "status": "measured",
+          "time_us": 1451.28,
+          "dram_floor_us": 70.06890666666666,
+          "comparators": {
+            "fla": {
+              "time_us": 2851.27,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-1024-7168-bfloat16",
+          "status": "measured",
+          "time_us": 600.181,
+          "dram_floor_us": 70.88811666666668,
+          "comparators": {
+            "fla": {
+              "time_us": 1353.96,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-16x8192-bfloat16",
+          "status": "measured",
+          "time_us": 7053.36,
+          "dram_floor_us": 1127.2192566666668,
+          "comparators": {
+            "fla": {
+              "time_us": 17992.0,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-1024-7168-bfloat16",
+          "status": "measured",
+          "time_us": 191.906,
+          "dram_floor_us": 8.861023333333334,
+          "comparators": {
+            "fla": {
+              "time_us": 432.229,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-16x8192-bfloat16",
+          "status": "measured",
+          "time_us": 974.057,
+          "dram_floor_us": 140.90245666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 3654.62,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b8-bfloat16",
+          "status": "measured",
+          "time_us": 10.7685,
+          "dram_floor_us": 7.058879999999999,
+          "comparators": {
+            "fla": {
+              "time_us": 12.416,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b32-bfloat16",
+          "status": "measured",
+          "time_us": 39.2165,
+          "dram_floor_us": 28.235519999999998,
+          "comparators": {
+            "fla": {
+              "time_us": 36.689,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b128-bfloat16",
+          "status": "measured",
+          "time_us": 142.561,
+          "dram_floor_us": 112.94207999999999,
+          "comparators": {
+            "fla": {
+              "time_us": 135.026,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b256-bfloat16",
+          "status": "measured",
+          "time_us": 279.139,
+          "dram_floor_us": 225.88415999999998,
+          "comparators": {
+            "fla": {
+              "time_us": 276.419,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-decode-b32-bfloat16",
+          "status": "measured",
+          "time_us": 6.976,
+          "dram_floor_us": 3.5294399999999997,
+          "comparators": {
+            "fla": {
+              "time_us": 7.4885,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-decode-b256-bfloat16",
+          "status": "measured",
+          "time_us": 38.976,
+          "dram_floor_us": 28.235519999999998,
+          "comparators": {
+            "fla": {
+              "time_us": 36.6245,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-23T22:22:01+08:00",
+      "type": "phase",
+      "to": "HIR"
+    },
+    {
+      "timestamp": "2026-11-23T22:22:04+08:00",
+      "type": "phase",
+      "to": "FLOOR"
+    },
+    {
+      "timestamp": "2026-11-23T23:03:20+08:00",
+      "type": "phase",
+      "to": "IMPL"
+    },
+    {
+      "timestamp": "2026-11-23T23:44:31+08:00",
+      "type": "measure",
+      "title": "c3 walk sequence-major past one wave + c5 key-major decode in memory order",
+      "commit": "de39b03f2e7ab3dd9037ff38cdc8486f51f80c5a",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "kda-tp1-4x1024-bfloat16",
+          "status": "measured",
+          "time_us": 250.641,
+          "dram_floor_us": 36.75479,
+          "comparators": {
+            "fla": {
+              "time_us": 625.864,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-4x1024-float16",
+          "status": "measured",
+          "time_us": 612.772,
+          "dram_floor_us": 36.75479,
+          "comparators": {
+            "fla": {
+              "time_us": 616.773,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-4x8192-bfloat16",
+          "status": "measured",
+          "time_us": 1774.7,
+          "dram_floor_us": 281.80480833333337,
+          "comparators": {
+            "fla": {
+              "time_us": 4599.58,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b1-bfloat16",
+          "status": "measured",
+          "time_us": 2.975,
+          "dram_floor_us": 0.8823599999999999,
+          "comparators": {
+            "fla": {
+              "time_us": 4.704,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b64-bfloat16",
+          "status": "measured",
+          "time_us": 71.5205,
+          "dram_floor_us": 56.471039999999995,
+          "comparators": {
+            "fla": {
+              "time_us": 69.4075,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-raw-gate-4096-bfloat16",
+          "status": "measured",
+          "time_us": 501.796,
+          "dram_floor_us": 35.447493333333334,
+          "comparators": {
+            "fla": {
+              "time_us": 646.053,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-raw-gate-decode-b8-bfloat16",
+          "status": "measured",
+          "time_us": 10.816,
+          "dram_floor_us": 7.06232,
+          "comparators": {
+            "fla": {
+              "time_us": 12.704,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-bounded-packed-bfloat16",
+          "status": "measured",
+          "time_us": 48.3525,
+          "dram_floor_us": 0.49195999999999995,
+          "comparators": {
+            "fla": {
+              "time_us": 71.8075,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp1-s1024-bfloat16",
+          "status": "measured",
+          "time_us": 146.034,
+          "dram_floor_us": 9.192133333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 202.481,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp1-s16384-bfloat16",
+          "status": "measured",
+          "time_us": 1866.06,
+          "dram_floor_us": 140.46893333333335,
+          "comparators": {
+            "fla": {
+              "time_us": 2438.34,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp2-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 294.322,
+          "dram_floor_us": 17.723746666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 388.292,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp2-s32768-bfloat16",
+          "status": "measured",
+          "time_us": 2072.83,
+          "dram_floor_us": 140.24875999999998,
+          "comparators": {
+            "fla": {
+              "time_us": 2849.16,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp4-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 196.674,
+          "dram_floor_us": 8.861873333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 272.387,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp4-s65536-bfloat16",
+          "status": "measured",
+          "time_us": 2674.17,
+          "dram_floor_us": 140.13867333333334,
+          "comparators": {
+            "fla": {
+              "time_us": 3980.39,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 146.08,
+          "dram_floor_us": 4.430936666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 204.002,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-s131072-bfloat16",
+          "status": "measured",
+          "time_us": 3675.71,
+          "dram_floor_us": 140.08363,
+          "comparators": {
+            "fla": {
+              "time_us": 5657.73,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp1-mixed8k-bfloat16",
+          "status": "measured",
+          "time_us": 1026.02,
+          "dram_floor_us": 70.89155666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 1368.03,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-4x8192-bfloat16",
+          "status": "measured",
+          "time_us": 552.102,
+          "dram_floor_us": 35.22604666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 1080.81,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-cont256-bfloat16",
+          "status": "measured",
+          "time_us": 48.6425,
+          "dram_floor_us": 0.38315,
+          "comparators": {
+            "fla": {
+              "time_us": 78.658,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-cont4096-bfloat16",
+          "status": "measured",
+          "time_us": 146.626,
+          "dram_floor_us": 4.48555,
+          "comparators": {
+            "fla": {
+              "time_us": 214.69,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kl48-tp8-b32-s256-bfloat16",
+          "status": "measured",
+          "time_us": 140.769,
+          "dram_floor_us": 10.499843333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 207.362,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp1-s1024-bfloat16",
+          "status": "measured",
+          "time_us": 358.659,
+          "dram_floor_us": 27.5764,
+          "comparators": {
+            "fla": {
+              "time_us": 445.186,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp1-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 1312.14,
+          "dram_floor_us": 106.34248,
+          "comparators": {
+            "fla": {
+              "time_us": 1514.49,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp1-s16384-bfloat16",
+          "status": "measured",
+          "time_us": 5097.37,
+          "dram_floor_us": 421.4068,
+          "comparators": {
+            "fla": {
+              "time_us": 5872.2,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp2-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 720.151,
+          "dram_floor_us": 53.17124,
+          "comparators": {
+            "fla": {
+              "time_us": 816.248,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp2-s32768-bfloat16",
+          "status": "measured",
+          "time_us": 5407.15,
+          "dram_floor_us": 420.74628,
+          "comparators": {
+            "fla": {
+              "time_us": 6134.01,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp4-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 402.307,
+          "dram_floor_us": 26.58562,
+          "comparators": {
+            "fla": {
+              "time_us": 494.244,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp4-s65536-bfloat16",
+          "status": "measured",
+          "time_us": 5795.11,
+          "dram_floor_us": 420.41602,
+          "comparators": {
+            "fla": {
+              "time_us": 6710.43,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-s4096-bfloat16",
+          "status": "measured",
+          "time_us": 244.642,
+          "dram_floor_us": 13.29281,
+          "comparators": {
+            "fla": {
+              "time_us": 308.275,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-s131072-bfloat16",
+          "status": "measured",
+          "time_us": 6665.52,
+          "dram_floor_us": 420.25089,
+          "comparators": {
+            "fla": {
+              "time_us": 8476.52,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp1-mixed8k-bfloat16",
+          "status": "measured",
+          "time_us": 2590.37,
+          "dram_floor_us": 212.67464999999999,
+          "comparators": {
+            "fla": {
+              "time_us": 3059.05,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-4x8192-bfloat16",
+          "status": "measured",
+          "time_us": 1399.52,
+          "dram_floor_us": 105.67810666666666,
+          "comparators": {
+            "fla": {
+              "time_us": 1621.18,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-cont256-bfloat16",
+          "status": "measured",
+          "time_us": 47.84,
+          "dram_floor_us": 1.14945,
+          "comparators": {
+            "fla": {
+              "time_us": 77.698,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-cont4096-bfloat16",
+          "status": "measured",
+          "time_us": 245.252,
+          "dram_floor_us": 13.45665,
+          "comparators": {
+            "fla": {
+              "time_us": 315.716,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kimi-k3-tp8-b32-s256-bfloat16",
+          "status": "measured",
+          "time_us": 360.643,
+          "dram_floor_us": 31.49953,
+          "comparators": {
+            "fla": {
+              "time_us": 493.621,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-dec-pool-bfloat16",
+          "status": "measured",
+          "time_us": 135.201,
+          "dram_floor_us": 112.94213333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 175.074,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 138.961,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-kimi": {
+              "time_us": 147.282,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-pf-pool-bfloat16",
+          "status": "measured",
+          "time_us": 547.829,
+          "dram_floor_us": 75.2571825,
+          "comparators": {
+            "fla": {
+              "time_us": 1284.54,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 1672.17,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-kimi": {
+              "time_us": 563.876,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "glm-5.3-flash-spec-bfloat16",
+          "status": "unavailable",
+          "time_us": null,
+          "dram_floor_us": null,
+          "comparators": {}
+        },
+        {
+          "case_id": "kda-tp1-4096-bfloat16",
+          "status": "measured",
+          "time_us": 274.546,
+          "dram_floor_us": 35.444053333333336,
+          "comparators": {
+            "fla": {
+              "time_us": 640.373,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-16384-bfloat16",
+          "status": "measured",
+          "time_us": 1026.38,
+          "dram_floor_us": 140.4654933333333,
+          "comparators": {
+            "fla": {
+              "time_us": 2432.53,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-65536-bfloat16",
+          "status": "measured",
+          "time_us": 4031.29,
+          "dram_floor_us": 560.5512533333333,
+          "comparators": {
+            "fla": {
+              "time_us": 9552.54,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp2-4096-bfloat16",
+          "status": "measured",
+          "time_us": 174.034,
+          "dram_floor_us": 17.722026666666668,
+          "comparators": {
+            "fla": {
+              "time_us": 384.227,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp2-16384-bfloat16",
+          "status": "measured",
+          "time_us": 636.454,
+          "dram_floor_us": 70.23274666666666,
+          "comparators": {
+            "fla": {
+              "time_us": 1445.42,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp2-65536-bfloat16",
+          "status": "measured",
+          "time_us": 2479.3,
+          "dram_floor_us": 280.27562666666665,
+          "comparators": {
+            "fla": {
+              "time_us": 5637.46,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp4-4096-bfloat16",
+          "status": "measured",
+          "time_us": 131.841,
+          "dram_floor_us": 8.861013333333334,
+          "comparators": {
+            "fla": {
+              "time_us": 270.516,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp4-16384-bfloat16",
+          "status": "measured",
+          "time_us": 485.22,
+          "dram_floor_us": 35.11637333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 1019.56,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp4-65536-bfloat16",
+          "status": "measured",
+          "time_us": 1857.38,
+          "dram_floor_us": 140.13781333333333,
+          "comparators": {
+            "fla": {
+              "time_us": 3971.14,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-4096-bfloat16",
+          "status": "measured",
+          "time_us": 99.233,
+          "dram_floor_us": 4.430506666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 202.691,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-16384-bfloat16",
+          "status": "measured",
+          "time_us": 383.333,
+          "dram_floor_us": 17.558186666666664,
+          "comparators": {
+            "fla": {
+              "time_us": 743.078,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-65536-bfloat16",
+          "status": "measured",
+          "time_us": 1453.93,
+          "dram_floor_us": 70.06890666666666,
+          "comparators": {
+            "fla": {
+              "time_us": 2853.93,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-1024-7168-bfloat16",
+          "status": "measured",
+          "time_us": 600.23,
+          "dram_floor_us": 70.88811666666668,
+          "comparators": {
+            "fla": {
+              "time_us": 1352.36,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-16x8192-bfloat16",
+          "status": "measured",
+          "time_us": 7053.82,
+          "dram_floor_us": 1127.2192566666668,
+          "comparators": {
+            "fla": {
+              "time_us": 17972.5,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-1024-7168-bfloat16",
+          "status": "measured",
+          "time_us": 192.258,
+          "dram_floor_us": 8.861023333333334,
+          "comparators": {
+            "fla": {
+              "time_us": 431.701,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-16x8192-bfloat16",
+          "status": "measured",
+          "time_us": 974.584,
+          "dram_floor_us": 140.90245666666667,
+          "comparators": {
+            "fla": {
+              "time_us": 3653.92,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b8-bfloat16",
+          "status": "measured",
+          "time_us": 9.728,
+          "dram_floor_us": 7.058879999999999,
+          "comparators": {
+            "fla": {
+              "time_us": 12.2565,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b32-bfloat16",
+          "status": "measured",
+          "time_us": 35.8885,
+          "dram_floor_us": 28.235519999999998,
+          "comparators": {
+            "fla": {
+              "time_us": 36.673,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b128-bfloat16",
+          "status": "measured",
+          "time_us": 137.905,
+          "dram_floor_us": 112.94207999999999,
+          "comparators": {
+            "fla": {
+              "time_us": 134.625,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp1-decode-b256-bfloat16",
+          "status": "measured",
+          "time_us": 269.186,
+          "dram_floor_us": 225.88415999999998,
+          "comparators": {
+            "fla": {
+              "time_us": 283.187,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-decode-b32-bfloat16",
+          "status": "measured",
+          "time_us": 6.176,
+          "dram_floor_us": 3.5294399999999997,
+          "comparators": {
+            "fla": {
+              "time_us": 7.52,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "kda-tp8-decode-b256-bfloat16",
+          "status": "measured",
+          "time_us": 35.84,
+          "dram_floor_us": 28.235519999999998,
+          "comparators": {
+            "fla": {
+              "time_us": 36.672,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T00:18:51+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-24T00:18:55+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-24T00:49:00+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-24T01:17:18+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-24T01:19:09+08:00",
+      "type": "phase",
+      "to": "CI"
+    },
+    {
+      "timestamp": "2026-11-24T01:37:59+08:00",
+      "type": "phase",
+      "to": "DONE"
+    }
+  ]
+}

@@ -1,0 +1,883 @@
+{
+  "schema": 2,
+  "round": "moegroupedgemmmxfp4fwd-r6",
+  "op": "MoEGroupedGEMMMXFP4FwdOp",
+  "source": "https://github.com/tile-ai/TileOPs/wiki/Perf-Tracker-2026-11-23",
+  "method": "foundry",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "gpu": "NVIDIA H200",
+  "base_commit": "9223a2fbd2b60e1a8be02bd8bdc0a352badd907c",
+  "pr": "https://github.com/tile-ai/TileOPs/pull/3138",
+  "tokens": 218936,
+  "think_count": 281,
+  "tool_count": 383,
+  "entries": [
+    {
+      "timestamp": "2026-11-23T17:54:42+08:00",
+      "type": "phase",
+      "to": "REQ"
+    },
+    {
+      "timestamp": "2026-11-23T18:03:41+08:00",
+      "type": "measure",
+      "title": "base",
+      "commit": "9223a2fbd2b60e1a8be02bd8bdc0a352badd907c",
+      "base": true,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "dsv4-dec-b64-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 112.945,
+          "dram_floor_us": 52.15618666666667,
+          "comparators": {
+            "torch": {
+              "time_us": 17559.9,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 113.185,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 438.851,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 121.473,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b64-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 75.36,
+          "dram_floor_us": 26.13272,
+          "comparators": {
+            "torch": {
+              "time_us": 8869.07,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 62.593,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 230.05,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 64.897,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b256-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 151.793,
+          "dram_floor_us": 60.0764,
+          "comparators": {
+            "torch": {
+              "time_us": 18644.9,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 140.737,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 1710.51,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 143.713,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b256-up-float32",
+          "status": "measured",
+          "time_us": 192.626,
+          "dram_floor_us": 70.56728,
+          "comparators": {
+            "torch": {
+              "time_us": 18585.0,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 143.681,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b256-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 99.617,
+          "dram_floor_us": 30.256666666666668,
+          "comparators": {
+            "torch": {
+              "time_us": 9424.98,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 77.1685,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 890.952,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 78.481,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-4k-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 203.394,
+          "dram_floor_us": 69.93578666666666,
+          "comparators": {
+            "torch": {
+              "time_us": 21337.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 5843.29,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 599.845,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 306.979,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 156.481,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-4k-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 110.705,
+          "dram_floor_us": 38.46485333333333,
+          "comparators": {
+            "torch": {
+              "time_us": 11447.0,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3655.0,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 323.939,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 169.314,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 83.2965,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-32k-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 1110.07,
+          "dram_floor_us": 122.51818666666667,
+          "comparators": {
+            "torch": {
+              "time_us": 41648.3,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 25530.8,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 3491.6,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 1821.9,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 707.766,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-32k-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 590.213,
+          "dram_floor_us": 82.24085333333333,
+          "comparators": {
+            "torch": {
+              "time_us": 22341.3,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 14262.6,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 1851.47,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 993.673,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 358.467,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-23T18:25:48+08:00",
+      "type": "measure",
+      "title": "bind task guards",
+      "commit": "d830b0d575000f1c86075f536441b24563ddd3d4",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "dsv4-dec-b64-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 105.696,
+          "dram_floor_us": 52.15618666666667,
+          "comparators": {
+            "torch": {
+              "time_us": 17560.5,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 113.282,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 439.204,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 121.377,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b64-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 62.625,
+          "dram_floor_us": 26.13272,
+          "comparators": {
+            "torch": {
+              "time_us": 8862.72,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 62.7365,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 230.178,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 64.8325,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b256-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 127.986,
+          "dram_floor_us": 60.0764,
+          "comparators": {
+            "torch": {
+              "time_us": 18639.7,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 140.769,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 1710.86,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 143.889,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b256-up-float32",
+          "status": "measured",
+          "time_us": 186.562,
+          "dram_floor_us": 70.56728,
+          "comparators": {
+            "torch": {
+              "time_us": 18571.5,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 143.633,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b256-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 76.321,
+          "dram_floor_us": 30.256666666666668,
+          "comparators": {
+            "torch": {
+              "time_us": 9418.13,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 77.472,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 890.888,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 78.561,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-4k-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 203.041,
+          "dram_floor_us": 69.93578666666666,
+          "comparators": {
+            "torch": {
+              "time_us": 21300.1,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 5841.48,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 599.621,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 307.554,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 156.145,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-4k-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 110.306,
+          "dram_floor_us": 38.46485333333333,
+          "comparators": {
+            "torch": {
+              "time_us": 11441.3,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3657.02,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 323.987,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 169.409,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 83.233,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-32k-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 1110.91,
+          "dram_floor_us": 122.51818666666667,
+          "comparators": {
+            "torch": {
+              "time_us": 41641.0,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 25537.0,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 3487.58,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 1822.13,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 713.542,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-32k-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 589.973,
+          "dram_floor_us": 82.24085333333333,
+          "comparators": {
+            "torch": {
+              "time_us": 22335.7,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 14266.7,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 1850.82,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 995.208,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 358.915,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-23T18:33:07+08:00",
+      "type": "phase",
+      "to": "HIR"
+    },
+    {
+      "timestamp": "2026-11-23T18:33:27+08:00",
+      "type": "phase",
+      "to": "FLOOR"
+    },
+    {
+      "timestamp": "2026-11-23T18:33:42+08:00",
+      "type": "phase",
+      "to": "IMPL"
+    },
+    {
+      "timestamp": "2026-11-23T19:33:59+08:00",
+      "type": "measure",
+      "title": "bind task guards, no safe-memory check",
+      "commit": "061afe2debc36c74ace5b7dde30e0e15dc8c6908",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "dsv4-dec-b64-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 104.673,
+          "dram_floor_us": 52.15618666666667,
+          "comparators": {
+            "torch": {
+              "time_us": 17571.6,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 112.912,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 440.13,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 121.792,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b64-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 60.7365,
+          "dram_floor_us": 26.13272,
+          "comparators": {
+            "torch": {
+              "time_us": 8860.07,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 62.657,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 230.211,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 64.9445,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b256-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 127.441,
+          "dram_floor_us": 60.0764,
+          "comparators": {
+            "torch": {
+              "time_us": 18653.8,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 140.801,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 1710.97,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 143.649,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b256-up-float32",
+          "status": "measured",
+          "time_us": 187.154,
+          "dram_floor_us": 70.56728,
+          "comparators": {
+            "torch": {
+              "time_us": 18572.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 143.778,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-dec-b256-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 76.2565,
+          "dram_floor_us": 30.256666666666668,
+          "comparators": {
+            "torch": {
+              "time_us": 9419.84,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 77.377,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 891.128,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 78.6245,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-4k-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 202.946,
+          "dram_floor_us": 69.93578666666666,
+          "comparators": {
+            "torch": {
+              "time_us": 21317.9,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 5837.46,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 600.229,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 307.555,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 156.305,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-4k-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 110.593,
+          "dram_floor_us": 38.46485333333333,
+          "comparators": {
+            "torch": {
+              "time_us": 11443.0,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3649.28,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 323.843,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 169.474,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 83.233,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-32k-up-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 1111.11,
+          "dram_floor_us": 122.51818666666667,
+          "comparators": {
+            "torch": {
+              "time_us": 41632.3,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 25527.6,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 3494.35,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 1823.02,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 709.046,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        },
+        {
+          "case_id": "dsv4-ep8-32k-down-float8_e8m0fnu",
+          "status": "measured",
+          "time_us": 589.606,
+          "dram_floor_us": 82.24085333333333,
+          "comparators": {
+            "torch": {
+              "time_us": 22337.3,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 14252.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 1852.54,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm-triton": {
+              "time_us": 995.432,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "moe-grouped-gemm-fp8": {
+              "time_us": 358.371,
+              "no_ratio": true,
+              "unverified": "noncomparable: FP8 weights under 128 x 128 float32 scales, not MXFP4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-23T19:54:24+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-23T19:58:55+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-23T20:03:48+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-23T20:12:02+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-23T20:28:37+08:00",
+      "type": "phase",
+      "to": "CI"
+    },
+    {
+      "timestamp": "2026-11-23T21:34:42+08:00",
+      "type": "phase",
+      "to": "DONE"
+    }
+  ]
+}

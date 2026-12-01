@@ -1,0 +1,501 @@
+{
+  "schema": 2,
+  "round": "toppmaskfwd-r4",
+  "op": "TopPMaskFwdOp",
+  "source": "https://github.com/tile-ai/TileOPs/wiki/Perf-Tracker-2026-11-25",
+  "method": "foundry",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "gpu": "NVIDIA H200",
+  "base_commit": "2d8208fa733be7d1cde44c4e04a4f41237a36b71",
+  "pr": "https://github.com/tile-ai/TileOPs/pull/3166",
+  "tokens": 270512,
+  "think_count": 265,
+  "tool_count": 372,
+  "entries": [
+    {
+      "timestamp": "2026-11-25T06:59:11+08:00",
+      "type": "phase",
+      "to": "REQ"
+    },
+    {
+      "timestamp": "2026-11-25T07:04:02+08:00",
+      "type": "measure",
+      "title": "base",
+      "commit": "2d8208fa733be7d1cde44c4e04a4f41237a36b71",
+      "base": true,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "llama-8b-b1-bfloat16",
+          "status": "measured",
+          "time_us": 9.152,
+          "dram_floor_us": 0.10688083333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 108.926,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 64.64,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 8.384,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-b1-float32",
+          "status": "measured",
+          "time_us": 13.408,
+          "dram_floor_us": 0.21376083333333334,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 113.504,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 66.176,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 6.4475,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-b64-bfloat16",
+          "status": "measured",
+          "time_us": 41.184,
+          "dram_floor_us": 6.840373333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 1333.7,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 867.762,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 378.242,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-b256-float16",
+          "status": "measured",
+          "time_us": 223.328,
+          "dram_floor_us": 27.361493333333332,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 4700.07,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3462.1,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 1524.21,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-b256-bfloat16",
+          "status": "measured",
+          "time_us": 197.6,
+          "dram_floor_us": 27.361493333333332,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 4633.77,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3424.9,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 1417.6,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-b128-bfloat16",
+          "status": "measured",
+          "time_us": 120.241,
+          "dram_floor_us": 16.206613333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 3481.37,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2675.27,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 868.754,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "gpt-oss-120b-b64-bfloat16",
+          "status": "measured",
+          "time_us": 70.624,
+          "dram_floor_us": 10.724746666666666,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 2047.91,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1329.8,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 679.378,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "deepseek-v3-b17-bfloat16",
+          "status": "measured",
+          "time_us": 20.032,
+          "dram_floor_us": 1.8314808333333332,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 571.011,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 288.544,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 116.96,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama2-7b-b100-float16",
+          "status": "measured",
+          "time_us": 34.656,
+          "dram_floor_us": 2.66675,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 576.112,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 400.0,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 127.904,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-25T08:56:32+08:00",
+      "type": "measure",
+      "title": "fold on every thread, one add a bin, 16-byte clear, ballot pick",
+      "commit": "784c458cb610e1519f16a3243f61fcd6394f79f9",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "llama-8b-b1-bfloat16",
+          "status": "measured",
+          "time_us": 8.4325,
+          "dram_floor_us": 0.10688083333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 109.155,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 64.6395,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 8.256,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-b1-float32",
+          "status": "measured",
+          "time_us": 12.0,
+          "dram_floor_us": 0.21376083333333334,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 113.73,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 66.1125,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 6.432,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-b64-bfloat16",
+          "status": "measured",
+          "time_us": 40.48,
+          "dram_floor_us": 6.840373333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 1332.68,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 867.81,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 377.92,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-b256-float16",
+          "status": "measured",
+          "time_us": 223.233,
+          "dram_floor_us": 27.361493333333332,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 4701.49,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3461.43,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 1524.6,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-b256-bfloat16",
+          "status": "measured",
+          "time_us": 197.473,
+          "dram_floor_us": 27.361493333333332,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 4633.59,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3423.47,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 1417.06,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-b128-bfloat16",
+          "status": "measured",
+          "time_us": 120.224,
+          "dram_floor_us": 16.206613333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 3480.7,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2673.54,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 868.275,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "gpt-oss-120b-b64-bfloat16",
+          "status": "measured",
+          "time_us": 68.192,
+          "dram_floor_us": 10.724746666666666,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 2049.53,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1330.21,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 678.98,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "deepseek-v3-b17-bfloat16",
+          "status": "measured",
+          "time_us": 19.169,
+          "dram_floor_us": 1.8314808333333332,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 570.627,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 288.435,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 116.768,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        },
+        {
+          "case_id": "llama2-7b-b100-float16",
+          "status": "measured",
+          "time_us": 34.624,
+          "dram_floor_us": 2.66675,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 576.049,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 399.424,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 127.985,
+              "no_ratio": true,
+              "unverified": "noncomparable: vendor approximates the mask boundary beyond the workload contract"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-25T09:00:58+08:00",
+      "type": "phase",
+      "to": "HIR"
+    },
+    {
+      "timestamp": "2026-11-25T09:01:26+08:00",
+      "type": "phase",
+      "to": "FLOOR"
+    },
+    {
+      "timestamp": "2026-11-25T09:01:29+08:00",
+      "type": "phase",
+      "to": "IMPL"
+    },
+    {
+      "timestamp": "2026-11-25T09:01:31+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-25T09:04:17+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-25T09:04:19+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-25T09:04:20+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-25T09:06:01+08:00",
+      "type": "phase",
+      "to": "CI"
+    },
+    {
+      "timestamp": "2026-11-25T09:13:33+08:00",
+      "type": "phase",
+      "to": "DONE"
+    }
+  ]
+}

@@ -1,0 +1,759 @@
+{
+  "schema": 2,
+  "round": "longropefwd-r8",
+  "op": "LongRoPEFwdOp",
+  "source": "https://github.com/tile-ai/TileOPs/wiki/Perf-Tracker-2026-11-22",
+  "method": "foundry",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "gpu": "NVIDIA H200",
+  "base_commit": "48545fbfcc687d8d78b81b8837dff1bdecb89d30",
+  "pr": "https://github.com/tile-ai/TileOPs/pull/3123",
+  "tokens": 356350,
+  "think_count": 351,
+  "tool_count": 482,
+  "entries": [
+    {
+      "timestamp": "2026-11-22T17:39:29+08:00",
+      "type": "phase",
+      "to": "REQ"
+    },
+    {
+      "timestamp": "2026-11-22T18:09:55+08:00",
+      "type": "measure",
+      "title": "base",
+      "commit": "48545fbfcc687d8d78b81b8837dff1bdecb89d30",
+      "base": true,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "phi3-mini-128k-decode-bfloat16-int64-int64-bfloat16",
+          "status": "measured",
+          "time_us": 2.465,
+          "dram_floor_us": 0.3304533333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 59.136,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.504,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-128k-prefill-bfloat16-int64-bfloat16",
+          "status": "measured",
+          "time_us": 25.824,
+          "dram_floor_us": 21.082146666666667,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 520.272,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 39.3925,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 66.608,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-128k-decode-f32-float32-int64-int32-float32",
+          "status": "measured",
+          "time_us": 2.72,
+          "dram_floor_us": 0.66064,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 38.912,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.56,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.824,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-4k-prefill-float16-int32-float16",
+          "status": "measured",
+          "time_us": 13.472,
+          "dram_floor_us": 10.552786666666666,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 284.033,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 16.7675,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 32.544,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-22T18:10:08+08:00",
+      "type": "phase",
+      "to": "HIR"
+    },
+    {
+      "timestamp": "2026-11-22T18:11:08+08:00",
+      "type": "phase",
+      "to": "FLOOR"
+    },
+    {
+      "timestamp": "2026-11-22T18:19:32+08:00",
+      "type": "phase",
+      "to": "IMPL"
+    },
+    {
+      "timestamp": "2026-11-22T18:59:22+08:00",
+      "type": "measure",
+      "title": "c2: a wide call spreads tokens over one block an SM, whole heads a block",
+      "commit": "c0e085291e0a13306235dcb18eb52668f038801f",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "phi3-mini-128k-decode-bfloat16-int64-int64-bfloat16",
+          "status": "measured",
+          "time_us": 2.304,
+          "dram_floor_us": 0.3304533333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 59.043,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.504,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-128k-prefill-bfloat16-int64-bfloat16",
+          "status": "measured",
+          "time_us": 25.6,
+          "dram_floor_us": 21.082146666666667,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 519.873,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 39.1685,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 66.656,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-128k-decode-f32-float32-int64-int32-float32",
+          "status": "measured",
+          "time_us": 2.4,
+          "dram_floor_us": 0.66064,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 38.944,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.56,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.824,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-4k-prefill-float16-int32-float16",
+          "status": "measured",
+          "time_us": 13.503,
+          "dram_floor_us": 10.552786666666666,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 284.159,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 16.736,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 32.577,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-22T19:06:15+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-22T19:42:25+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-22T19:48:46+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-22T20:28:36+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-22T20:30:31+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-22T21:26:47+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-22T21:27:20+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-22T22:02:07+08:00",
+      "type": "measure",
+      "title": "base 13d4f548e",
+      "commit": "13d4f548e3960edfe20a8408462d6edd60bee9ce",
+      "base": true,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "phi3-mini-128k-decode-bfloat16-int64-int64-bfloat16",
+          "status": "measured",
+          "time_us": 2.496,
+          "dram_floor_us": 0.3304533333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 58.979,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.536,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-128k-prefill-bfloat16-int64-bfloat16",
+          "status": "measured",
+          "time_us": 25.664,
+          "dram_floor_us": 21.082146666666667,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 520.002,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 39.168,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 66.6245,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-128k-decode-f32-float32-int64-int32-float32",
+          "status": "measured",
+          "time_us": 2.72,
+          "dram_floor_us": 0.66064,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 38.978,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.56,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.824,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-4k-prefill-float16-int32-float16",
+          "status": "measured",
+          "time_us": 13.472,
+          "dram_floor_us": 10.552786666666666,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 283.888,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 16.7045,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 32.5925,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-22T22:02:35+08:00",
+      "type": "measure",
+      "title": "candidate d5c0602, rebased",
+      "commit": "d5c0602869aaad124f9a70bec829bb80b6d10c94",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "phi3-mini-128k-decode-bfloat16-int64-int64-bfloat16",
+          "status": "measured",
+          "time_us": 2.304,
+          "dram_floor_us": 0.3304533333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 59.0685,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.504,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-128k-prefill-bfloat16-int64-bfloat16",
+          "status": "measured",
+          "time_us": 25.6,
+          "dram_floor_us": 21.082146666666667,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 519.971,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 39.136,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 66.561,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-128k-decode-f32-float32-int64-int32-float32",
+          "status": "measured",
+          "time_us": 2.4,
+          "dram_floor_us": 0.66064,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 38.9465,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.591,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.825,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-4k-prefill-float16-int32-float16",
+          "status": "measured",
+          "time_us": 13.472,
+          "dram_floor_us": 10.552786666666666,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 283.841,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 16.704,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 32.6405,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-22T22:03:01+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-22T22:07:36+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-22T22:51:19+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-22T23:02:23+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-22T23:03:03+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-22T23:03:15+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-22T23:37:34+08:00",
+      "type": "measure",
+      "title": "base d7675c3db",
+      "commit": "d7675c3dbe3254472adbdac7889c0ef5e3e4208f",
+      "base": true,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "phi3-mini-128k-decode-bfloat16-int64-int64-bfloat16",
+          "status": "measured",
+          "time_us": 2.465,
+          "dram_floor_us": 0.3304533333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 59.1195,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.536,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-128k-prefill-bfloat16-int64-bfloat16",
+          "status": "measured",
+          "time_us": 25.6,
+          "dram_floor_us": 21.082146666666667,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 520.209,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 39.232,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 66.592,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-128k-decode-f32-float32-int64-int32-float32",
+          "status": "measured",
+          "time_us": 2.72,
+          "dram_floor_us": 0.66064,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 38.974,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.56,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.856,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-4k-prefill-float16-int32-float16",
+          "status": "measured",
+          "time_us": 13.503,
+          "dram_floor_us": 10.552786666666666,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 283.984,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 16.703,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 32.544,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-22T23:37:58+08:00",
+      "type": "measure",
+      "title": "candidate fab14e2",
+      "commit": "fab14e291fed4e6d4c5d7545c591fabe4d8fbcc7",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "phi3-mini-128k-decode-bfloat16-int64-int64-bfloat16",
+          "status": "measured",
+          "time_us": 2.304,
+          "dram_floor_us": 0.3304533333333333,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 59.0725,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.504,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-128k-prefill-bfloat16-int64-bfloat16",
+          "status": "measured",
+          "time_us": 25.632,
+          "dram_floor_us": 21.082146666666667,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 519.875,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 39.088,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 66.6565,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-128k-decode-f32-float32-int64-int32-float32",
+          "status": "measured",
+          "time_us": 2.4,
+          "dram_floor_us": 0.66064,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 38.944,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 2.592,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 5.793,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "phi3-mini-4k-prefill-float16-int32-float16",
+          "status": "measured",
+          "time_us": 13.472,
+          "dram_floor_us": 10.552786666666666,
+          "comparators": {
+            "torch-ref": {
+              "time_us": 284.016,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 16.704,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "vllm": {
+              "time_us": 32.608,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-22T23:38:03+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-22T23:40:50+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-22T23:40:50+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-22T23:41:19+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-22T23:45:36+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-22T23:45:36+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-22T23:45:36+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-22T23:57:21+08:00",
+      "type": "phase",
+      "to": "CI"
+    },
+    {
+      "timestamp": "2026-11-23T00:19:48+08:00",
+      "type": "phase",
+      "to": "DONE"
+    }
+  ]
+}

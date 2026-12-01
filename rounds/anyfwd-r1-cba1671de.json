@@ -1,0 +1,1402 @@
+{
+  "schema": 2,
+  "round": "anyfwd-r1",
+  "op": "AnyFwdOp",
+  "source": "https://github.com/tile-ai/TileOPs/wiki/Perf-Tracker-2026-11-24",
+  "method": "foundry",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "gpu": "NVIDIA H200",
+  "base_commit": "cba1671dec860a346d435b438df68640206a4cac",
+  "pr": "https://github.com/tile-ai/TileOPs/pull/3154",
+  "tokens": 210835,
+  "think_count": 258,
+  "tool_count": 389,
+  "entries": [
+    {
+      "timestamp": "2026-11-24T09:22:58+08:00",
+      "type": "phase",
+      "to": "REQ"
+    },
+    {
+      "timestamp": "2026-11-24T09:25:46+08:00",
+      "type": "measure",
+      "title": "base",
+      "commit": "cba1671dec860a346d435b438df68640206a4cac",
+      "base": true,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mask-validation-4k-bool",
+          "status": "measured",
+          "time_us": 1.632,
+          "dram_floor_us": 0.027313333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 1.872,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 17.76,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.664,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float16",
+          "status": "measured",
+          "time_us": 1.665,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.44,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.193,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.696,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-bfloat16",
+          "status": "measured",
+          "time_us": 1.695,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.535,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.1925,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.696,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float32",
+          "status": "measured",
+          "time_us": 1.76,
+          "dram_floor_us": 0.10923333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.536,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.416,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.76,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-bool",
+          "status": "measured",
+          "time_us": 2.111,
+          "dram_floor_us": 0.21846000000000002,
+          "comparators": {
+            "flaggems": {
+              "time_us": 6.272,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 10.336,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.136,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int32",
+          "status": "measured",
+          "time_us": 3.04,
+          "dram_floor_us": 0.87382,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.184,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.512,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.713,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int64",
+          "status": "measured",
+          "time_us": 4.16,
+          "dram_floor_us": 1.7476333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.505,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.8805,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 5.119,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-bool",
+          "status": "measured",
+          "time_us": 2.208,
+          "dram_floor_us": 0.43693333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 11.616,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 18.496,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.358,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex64",
+          "status": "measured",
+          "time_us": 5.728,
+          "dram_floor_us": 3.49528,
+          "comparators": {
+            "flaggems": {
+              "time_us": 19.808,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 22.592,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 11.9525,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex128",
+          "status": "measured",
+          "time_us": 9.248,
+          "dram_floor_us": 6.9905333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 22.208,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 25.024,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 14.4,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mlp-intermediate-bool",
+          "status": "measured",
+          "time_us": 6.848,
+          "dram_floor_us": 4.697173333333333,
+          "comparators": {
+            "flaggems": {
+              "time_us": 10.368,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 29.5365,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 12.512,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T09:32:02+08:00",
+      "type": "measure",
+      "title": "syncthreads_or block fold",
+      "commit": "07ca142c3e04ba572370c2e860a45c0ecfe378ef",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mask-validation-4k-bool",
+          "status": "measured",
+          "time_us": 1.504,
+          "dram_floor_us": 0.027313333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 1.888,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 17.76,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.664,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float16",
+          "status": "measured",
+          "time_us": 1.568,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.4235,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.16,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.696,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-bfloat16",
+          "status": "measured",
+          "time_us": 1.536,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.4715,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.16,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.695,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float32",
+          "status": "measured",
+          "time_us": 1.632,
+          "dram_floor_us": 0.10923333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.536,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.384,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.76,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-bool",
+          "status": "measured",
+          "time_us": 1.824,
+          "dram_floor_us": 0.21846000000000002,
+          "comparators": {
+            "flaggems": {
+              "time_us": 6.24,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 10.336,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.136,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int32",
+          "status": "measured",
+          "time_us": 2.688,
+          "dram_floor_us": 0.87382,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.184,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.511,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.712,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int64",
+          "status": "measured",
+          "time_us": 3.808,
+          "dram_floor_us": 1.7476333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.536,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.864,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 5.1195,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-bool",
+          "status": "measured",
+          "time_us": 2.112,
+          "dram_floor_us": 0.43693333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 11.616,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 18.528,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.329,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex64",
+          "status": "measured",
+          "time_us": 5.472,
+          "dram_floor_us": 3.49528,
+          "comparators": {
+            "flaggems": {
+              "time_us": 19.856,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 22.4655,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 11.9355,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex128",
+          "status": "measured",
+          "time_us": 9.024,
+          "dram_floor_us": 6.9905333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 22.24,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 24.928,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 14.4,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mlp-intermediate-bool",
+          "status": "measured",
+          "time_us": 6.72,
+          "dram_floor_us": 4.697173333333333,
+          "comparators": {
+            "flaggems": {
+              "time_us": 10.4,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 29.504,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 12.544,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T09:56:03+08:00",
+      "type": "phase",
+      "to": "HIR"
+    },
+    {
+      "timestamp": "2026-11-24T09:56:05+08:00",
+      "type": "phase",
+      "to": "FLOOR"
+    },
+    {
+      "timestamp": "2026-11-24T09:56:07+08:00",
+      "type": "phase",
+      "to": "IMPL"
+    },
+    {
+      "timestamp": "2026-11-24T10:30:23+08:00",
+      "type": "measure",
+      "title": "barrier-or block fold with pairwise vector fold",
+      "commit": "bc8b47285cda017e6a75aef142f6c85ac7744ac3",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mask-validation-4k-bool",
+          "status": "measured",
+          "time_us": 1.504,
+          "dram_floor_us": 0.027313333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 1.857,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 17.792,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.664,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float16",
+          "status": "measured",
+          "time_us": 1.5675,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.44,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.1285,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.696,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-bfloat16",
+          "status": "measured",
+          "time_us": 1.536,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.456,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.16,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.695,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float32",
+          "status": "measured",
+          "time_us": 1.632,
+          "dram_floor_us": 0.10923333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.535,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.384,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.76,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-bool",
+          "status": "measured",
+          "time_us": 1.824,
+          "dram_floor_us": 0.21846000000000002,
+          "comparators": {
+            "flaggems": {
+              "time_us": 6.273,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 10.336,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.136,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int32",
+          "status": "measured",
+          "time_us": 2.688,
+          "dram_floor_us": 0.87382,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.184,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.512,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.712,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int64",
+          "status": "measured",
+          "time_us": 3.808,
+          "dram_floor_us": 1.7476333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.536,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.896,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 5.12,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-bool",
+          "status": "measured",
+          "time_us": 2.112,
+          "dram_floor_us": 0.43693333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 11.616,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 18.497,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.36,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex64",
+          "status": "measured",
+          "time_us": 5.44,
+          "dram_floor_us": 3.49528,
+          "comparators": {
+            "flaggems": {
+              "time_us": 19.776,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 22.432,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 11.904,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex128",
+          "status": "measured",
+          "time_us": 9.024,
+          "dram_floor_us": 6.9905333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 22.24,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 24.928,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 14.4,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mlp-intermediate-bool",
+          "status": "measured",
+          "time_us": 6.688,
+          "dram_floor_us": 4.697173333333333,
+          "comparators": {
+            "flaggems": {
+              "time_us": 10.368,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 29.504,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 12.512,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T10:32:24+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-24T10:32:41+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-24T10:38:25+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-24T10:47:55+08:00",
+      "type": "measure",
+      "title": "final-review cleanup, programs identical to bc8b472",
+      "commit": "2893cb7f7a7758cfedfe5b27616175ef0211c5df",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mask-validation-4k-bool",
+          "status": "measured",
+          "time_us": 1.505,
+          "dram_floor_us": 0.027313333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 1.888,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 17.761,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.664,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float16",
+          "status": "measured",
+          "time_us": 1.568,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.44,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.129,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.696,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-bfloat16",
+          "status": "measured",
+          "time_us": 1.536,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.472,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.1595,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.696,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float32",
+          "status": "measured",
+          "time_us": 1.632,
+          "dram_floor_us": 0.10923333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.536,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.369,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.76,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-bool",
+          "status": "measured",
+          "time_us": 1.824,
+          "dram_floor_us": 0.21846000000000002,
+          "comparators": {
+            "flaggems": {
+              "time_us": 6.272,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 10.336,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.136,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int32",
+          "status": "measured",
+          "time_us": 2.688,
+          "dram_floor_us": 0.87382,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.152,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.544,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.712,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int64",
+          "status": "measured",
+          "time_us": 3.808,
+          "dram_floor_us": 1.7476333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.536,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.864,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 5.12,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-bool",
+          "status": "measured",
+          "time_us": 2.112,
+          "dram_floor_us": 0.43693333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 11.616,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 18.5285,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.3595,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex64",
+          "status": "measured",
+          "time_us": 5.472,
+          "dram_floor_us": 3.49528,
+          "comparators": {
+            "flaggems": {
+              "time_us": 19.84,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 22.4325,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 11.872,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex128",
+          "status": "measured",
+          "time_us": 9.024,
+          "dram_floor_us": 6.9905333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 22.272,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 24.9295,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 14.4,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mlp-intermediate-bool",
+          "status": "measured",
+          "time_us": 6.688,
+          "dram_floor_us": 4.697173333333333,
+          "comparators": {
+            "flaggems": {
+              "time_us": 10.368,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 29.472,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 12.512,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T10:48:10+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-24T10:49:32+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-24T11:03:54+08:00",
+      "type": "measure",
+      "title": "rebased onto #3152",
+      "commit": "ba7e60271e627bae6b2cf3e8d4a6f28b5c63e92b",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "mask-validation-4k-bool",
+          "status": "measured",
+          "time_us": 1.5355,
+          "dram_floor_us": 0.027313333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 1.888,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 17.793,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.664,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float16",
+          "status": "measured",
+          "time_us": 1.568,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.44,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.128,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.696,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-bfloat16",
+          "status": "measured",
+          "time_us": 1.536,
+          "dram_floor_us": 0.05462,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.4715,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.16,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.695,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-4k-float32",
+          "status": "measured",
+          "time_us": 1.632,
+          "dram_floor_us": 0.10923333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 5.536,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 16.384,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 1.76,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-bool",
+          "status": "measured",
+          "time_us": 1.824,
+          "dram_floor_us": 0.21846000000000002,
+          "comparators": {
+            "flaggems": {
+              "time_us": 6.272,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 10.336,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.136,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int32",
+          "status": "measured",
+          "time_us": 2.688,
+          "dram_floor_us": 0.87382,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.153,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.512,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.744,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mask-validation-32k-int64",
+          "status": "measured",
+          "time_us": 3.808,
+          "dram_floor_us": 1.7476333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 9.5195,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 12.864,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 5.119,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-bool",
+          "status": "measured",
+          "time_us": 2.112,
+          "dram_floor_us": 0.43693333333333334,
+          "comparators": {
+            "flaggems": {
+              "time_us": 11.585,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 18.528,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 3.344,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex64",
+          "status": "measured",
+          "time_us": 5.472,
+          "dram_floor_us": 3.49528,
+          "comparators": {
+            "flaggems": {
+              "time_us": 19.8065,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 22.496,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 11.904,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "3d-multidim-complex128",
+          "status": "measured",
+          "time_us": 9.024,
+          "dram_floor_us": 6.9905333333333335,
+          "comparators": {
+            "flaggems": {
+              "time_us": 22.304,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 24.896,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 14.4,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "mlp-intermediate-bool",
+          "status": "measured",
+          "time_us": 6.688,
+          "dram_floor_us": 4.697173333333333,
+          "comparators": {
+            "flaggems": {
+              "time_us": 10.336,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch": {
+              "time_us": 29.568,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-compile": {
+              "time_us": 12.448,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T11:04:12+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-24T11:06:36+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-24T11:08:02+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-24T11:09:44+08:00",
+      "type": "phase",
+      "to": "CI"
+    },
+    {
+      "timestamp": "2026-11-24T11:20:12+08:00",
+      "type": "phase",
+      "to": "DONE"
+    }
+  ]
+}

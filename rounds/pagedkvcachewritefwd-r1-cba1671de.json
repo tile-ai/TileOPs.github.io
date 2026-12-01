@@ -1,0 +1,736 @@
+{
+  "schema": 2,
+  "round": "pagedkvcachewritefwd-r1",
+  "op": "PagedKVCacheWriteFwdOp",
+  "source": "https://github.com/tile-ai/TileOPs/wiki/Perf-Tracker-2026-11-24",
+  "method": "foundry",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "gpu": "NVIDIA H200",
+  "base_commit": "cba1671dec860a346d435b438df68640206a4cac",
+  "pr": "https://github.com/tile-ai/TileOPs/pull/3149",
+  "tokens": 291530,
+  "think_count": 307,
+  "tool_count": 376,
+  "entries": [
+    {
+      "timestamp": "2026-11-24T06:32:19+08:00",
+      "type": "phase",
+      "to": "REQ"
+    },
+    {
+      "timestamp": "2026-11-24T06:35:03+08:00",
+      "type": "measure",
+      "title": "base",
+      "commit": "cba1671dec860a346d435b438df68640206a4cac",
+      "base": true,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "llama-8b-decode-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 3.136,
+          "dram_floor_us": 0.10933333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.2,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 20.0945,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.848,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-decode-float16-float16",
+          "status": "measured",
+          "time_us": 3.168,
+          "dram_floor_us": 0.10933333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.2315,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 20.016,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.912,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-prefill-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 17.025,
+          "dram_floor_us": 13.994666666666667,
+          "comparators": {
+            "vllm": {
+              "time_us": 54.7205,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 126.689,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 18.6725,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-fp8-bfloat16-float8_e4m3fn",
+          "status": "measured",
+          "time_us": 8.32,
+          "dram_floor_us": 2.628268333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 45.569,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 89.663,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "gpt-oss-120b-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 3.2325,
+          "dram_floor_us": 0.21888000000000002,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.712,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 21.4095,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 3.072,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "odd-tokens-and-page-float16-float16",
+          "status": "measured",
+          "time_us": 1.6,
+          "dram_floor_us": 0.001505,
+          "comparators": {
+            "vllm": {
+              "time_us": 2.72,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 18.848,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-fp8-fp16-float16-float8_e4m3fn",
+          "status": "measured",
+          "time_us": 7.168,
+          "dram_floor_us": 0.6570683333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.704,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 47.0705,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T07:00:44+08:00",
+      "type": "phase",
+      "to": "HIR"
+    },
+    {
+      "timestamp": "2026-11-24T07:04:40+08:00",
+      "type": "phase",
+      "to": "FLOOR"
+    },
+    {
+      "timestamp": "2026-11-24T07:10:10+08:00",
+      "type": "phase",
+      "to": "IMPL"
+    },
+    {
+      "timestamp": "2026-11-24T07:13:55+08:00",
+      "type": "measure",
+      "title": "one vector per thread; slot and both rows loaded before predicated stores",
+      "commit": "c2ea1ca2864084ab43f533fff7ae592e8bcccfe3",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "llama-8b-decode-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.504,
+          "dram_floor_us": 0.10933333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.2,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 19.9365,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.88,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-decode-float16-float16",
+          "status": "measured",
+          "time_us": 1.504,
+          "dram_floor_us": 0.10933333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.232,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 19.8405,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.88,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-prefill-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 16.1925,
+          "dram_floor_us": 13.994666666666667,
+          "comparators": {
+            "vllm": {
+              "time_us": 54.7205,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 126.976,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 18.72,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-fp8-bfloat16-float8_e4m3fn",
+          "status": "measured",
+          "time_us": 5.857,
+          "dram_floor_us": 2.628268333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 45.5365,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 89.7615,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "gpt-oss-120b-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.633,
+          "dram_floor_us": 0.21888000000000002,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.712,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 21.472,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 3.104,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "odd-tokens-and-page-float16-float16",
+          "status": "measured",
+          "time_us": 1.344,
+          "dram_floor_us": 0.001505,
+          "comparators": {
+            "vllm": {
+              "time_us": 2.72,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 18.7545,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-fp8-fp16-float16-float8_e4m3fn",
+          "status": "measured",
+          "time_us": 2.976,
+          "dram_floor_us": 0.6570683333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.704,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 47.1035,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T07:34:39+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-24T07:34:45+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-24T07:52:21+08:00",
+      "type": "measure",
+      "title": "64-bit vector index; tests for every vector width",
+      "commit": "e95bb1c1b70abe016c164ae9701eb968df3e1dba",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "llama-8b-decode-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.504,
+          "dram_floor_us": 0.10933333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.232,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 19.952,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.88,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-decode-float16-float16",
+          "status": "measured",
+          "time_us": 1.504,
+          "dram_floor_us": 0.10933333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.232,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 19.8555,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.912,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-prefill-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 16.224,
+          "dram_floor_us": 13.994666666666667,
+          "comparators": {
+            "vllm": {
+              "time_us": 54.5125,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 127.024,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 18.656,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-fp8-bfloat16-float8_e4m3fn",
+          "status": "measured",
+          "time_us": 5.856,
+          "dram_floor_us": 2.628268333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 45.5365,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 89.666,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "gpt-oss-120b-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.664,
+          "dram_floor_us": 0.21888000000000002,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.712,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 21.5355,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 3.104,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "odd-tokens-and-page-float16-float16",
+          "status": "measured",
+          "time_us": 1.28,
+          "dram_floor_us": 0.001505,
+          "comparators": {
+            "vllm": {
+              "time_us": 2.72,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 18.7505,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-fp8-fp16-float16-float8_e4m3fn",
+          "status": "measured",
+          "time_us": 2.976,
+          "dram_floor_us": 0.6570683333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.672,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 47.1055,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T08:01:31+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-24T08:14:52+08:00",
+      "type": "measure",
+      "title": "store predicate tests only the skip slot; redundant 4-byte case dropped",
+      "commit": "342b1b6c47628e8e074539dc1299f7618eec6ff5",
+      "base": false,
+      "busy_card": false,
+      "cases": [
+        {
+          "case_id": "llama-8b-decode-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.504,
+          "dram_floor_us": 0.10933333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.232,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 19.936,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.88,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-decode-float16-float16",
+          "status": "measured",
+          "time_us": 1.504,
+          "dram_floor_us": 0.10933333333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.231,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 19.8415,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.8795,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "llama-8b-prefill-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 16.224,
+          "dram_floor_us": 13.994666666666667,
+          "comparators": {
+            "vllm": {
+              "time_us": 54.6725,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 126.687,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 18.88,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-fp8-bfloat16-float8_e4m3fn",
+          "status": "measured",
+          "time_us": 5.856,
+          "dram_floor_us": 2.628268333333333,
+          "comparators": {
+            "vllm": {
+              "time_us": 45.504,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 89.698,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "gpt-oss-120b-bfloat16-bfloat16",
+          "status": "measured",
+          "time_us": 1.664,
+          "dram_floor_us": 0.21888000000000002,
+          "comparators": {
+            "vllm": {
+              "time_us": 3.744,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 21.503,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 3.104,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "odd-tokens-and-page-float16-float16",
+          "status": "measured",
+          "time_us": 1.312,
+          "dram_floor_us": 0.001505,
+          "comparators": {
+            "vllm": {
+              "time_us": 2.72,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 18.721,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "flashinfer": {
+              "time_us": 2.4,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        },
+        {
+          "case_id": "qwen3-235b-fp8-fp16-float16-float8_e4m3fn",
+          "status": "measured",
+          "time_us": 2.9755,
+          "dram_floor_us": 0.6570683333333334,
+          "comparators": {
+            "vllm": {
+              "time_us": 12.704,
+              "no_ratio": false,
+              "unverified": null
+            },
+            "torch-ref": {
+              "time_us": 47.105,
+              "no_ratio": false,
+              "unverified": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-24T08:28:11+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-24T08:29:41+08:00",
+      "type": "phase",
+      "to": "CI"
+    },
+    {
+      "timestamp": "2026-11-24T08:37:05+08:00",
+      "type": "phase",
+      "to": "CLEAN"
+    },
+    {
+      "timestamp": "2026-11-24T08:39:26+08:00",
+      "type": "phase",
+      "to": "REVIEW"
+    },
+    {
+      "timestamp": "2026-11-24T08:39:30+08:00",
+      "type": "phase",
+      "to": "FINAL"
+    },
+    {
+      "timestamp": "2026-11-24T08:39:31+08:00",
+      "type": "phase",
+      "to": "PR"
+    },
+    {
+      "timestamp": "2026-11-24T08:39:52+08:00",
+      "type": "phase",
+      "to": "CI"
+    },
+    {
+      "timestamp": "2026-11-24T08:48:54+08:00",
+      "type": "phase",
+      "to": "DONE"
+    }
+  ]
+}
