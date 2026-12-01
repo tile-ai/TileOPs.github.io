@@ -5,6 +5,7 @@
 #   bash scripts/dev.sh serve            # install what is missing, then serve
 #   bash scripts/dev.sh build            # one-shot build into site/, warnings fail
 #   bash scripts/dev.sh bench            # render docs/benchmarks/ from the nightly
+#   bash scripts/dev.sh rounds           # collect docs/live/rounds.json from the traces branch
 #   bash scripts/dev.sh serve --update   # pull ./TileOPs first
 #
 # --no-venv runs against the interpreter already on PATH, for a shell that
@@ -15,10 +16,10 @@ cd "$(dirname "$0")/.."
 
 cmd="serve"
 case "${1:-}" in
-  serve | build | bench) cmd="$1"; shift ;;
+  serve | build | bench | rounds) cmd="$1"; shift ;;
   -*) ;;
   "") ;;
-  *) echo "unknown command: $1 (expected serve, build or bench)" >&2; exit 2 ;;
+  *) echo "unknown command: $1 (expected serve, build, bench or rounds)" >&2; exit 2 ;;
 esac
 
 port=8000
@@ -107,6 +108,9 @@ fi
 "$py" scripts/check_api_pages.py
 
 case "$cmd" in
+  rounds)
+    python scripts/render_rounds.py
+    ;;
   bench)
     bash scripts/render_bench.sh
     # Every page under docs/benchmarks/ is gitignored except index.md, whose

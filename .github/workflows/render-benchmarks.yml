@@ -1,7 +1,7 @@
 name: Daily refresh
 
 # Daily refresh of the whole site: the Benchmarks pages from the newest snapshot in
-# tile-ai/TileOPs-nightly, and every page that reads the TileOPs
+# tile-ai/TileOPs-nightly, the Live Rounds page from the `traces` branch, and every page that reads the TileOPs
 # checkout — the API reference from its docstrings, the mirrored design docs — since this
 # job checks that repository out fresh each run. Nothing is committed; the rendered HTML
 # lives on gh-pages.
@@ -9,7 +9,7 @@ name: Daily refresh
 # 20:30 UTC is 04:30 Beijing (UTC+8). The TileOPs nightly starts at 18:00 UTC and has
 # published its snapshot by about 20:20 UTC, so the data is waiting at the start of the
 # working day. GitHub queues scheduled runs, so the deploy can land a few minutes late;
-# workflow_dispatch is there when it should not wait.
+# workflow_dispatch is there when it should not wait: after a round is pushed to `traces`, say.
 
 on:
   schedule:
@@ -58,6 +58,9 @@ jobs:
 
       - name: Render benchmark page from the newest snapshot
         run: bash scripts/render_bench.sh
+
+      - name: Collect the rounds from the traces branch
+        run: python scripts/render_rounds.py
 
       - name: Deploy site
         run: mkdocs gh-deploy --force

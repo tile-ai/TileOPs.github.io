@@ -6,12 +6,12 @@ LLM operators across backends, built on TileLang.
 **Live site**: [tile-ai.github.io/TileOPs.github.io](https://tile-ai.github.io/TileOPs.github.io/)
 
 MkDocs + Material. GitHub Actions deploys to `gh-pages` on every push to `main`,
-and re-renders the Benchmarks pages nightly.
+and re-renders the Benchmarks pages and the Live Rounds page nightly.
 
 ## Local development
 
 ```bash
-bash scripts/dev.sh serve     # or: build, bench
+bash scripts/dev.sh serve     # or: build, bench, rounds
 ```
 
 It creates `.venv`, installs `requirements-docs.txt` into it, clones the TileOPs
@@ -34,6 +34,11 @@ Two things to know before the first run.
 
 `bash scripts/dev.sh bench` puts real numbers on the Benchmarks pages. They are
 generated output — change the renderer, never the pages.
+
+`bash scripts/dev.sh rounds` puts the rounds on the Live Rounds page: it collects the
+published traces on the `traces` branch into `docs/live/rounds.json`, which is gitignored.
+The deploys do the same, so to add a round is to push one file to `traces`; it shows after
+the next deploy, and `gh workflow run render-benchmarks.yml` starts one.
 
 ## Layout
 
