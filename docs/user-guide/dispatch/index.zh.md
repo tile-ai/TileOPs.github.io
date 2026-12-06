@@ -25,12 +25,15 @@ op 先按语义选定一个 **kernel 接口**，派发机制再按调用的 shap
 op 用一个 **call spec** 描述每次 kernel 调用，它记录这次调用中影响选择与构建的事实。op 调用 `self.kernel_for(interface, call)`，其中 `call` 是一个不接受参数、返回 call spec 的函数。调用的 Op plan 保存这个 call spec，所以 `call` 只在每个特化的第一次调用时运行：
 
 ```python
-# src/tileops/_ops/norm/layer_norm.py
-n = math.prod(self.normalized_shape)
-return self.kernel_for(
-    "layer_norm",
-    lambda: LayerNormCall(device=input.device, n=n, eps=self.eps, dtype=input.dtype),
-)(input, weight, bias)
+# src/tileops/_ops/norm/_layer_norm_base.py
+(interface,) = self.interfaces
+kernel = self.kernel_for(
+    interface,
+    lambda: LayerNormCall(
+        device=x.device, n=n, eps=self.eps, dtype=x.dtype, rows=x.numel() // n
+    ),
+)
+return kernel(x, *operands)
 ```
 
 ![一次 kernel_for 调用的路径](img/call.svg)

@@ -13,7 +13,7 @@ spec 最先编写，因为后面五个文件的内容都由 spec 决定，最后
 | 5 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<名字>.py` | 契约测试，逐个运行每个 workload 行 | 与参考实现 `ref_program` 的数值比对 |
 | 6 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<名字>.py` | 校验器的 `bench` 级 | benchmark，以及该 op 在 `workloads/calls/` 中的调用 workload |
 
-下文以最简单的矩阵乘 `GEMMFwdOp` 为例，依次说明这六处。
+下文以最简单的矩阵乘 `GEMMFwdOp` 为例，依次说明这六处。示例只保留矩阵乘本身，实际的 op 还接收 `bias`、`out_dtype` 与 `activation`。
 
 ## 第一步：写 spec
 
@@ -159,7 +159,7 @@ op 名需要加入两处的导入与 `__all__`：
 
 ## 第三步：写 kernel
 
-kernel 类继承 [`Kernel`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/kernel_base.py) 与它实现的 kernel 接口，放在 [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels) 下，用 TileLang 编写：构造时取得 TileLang 构建函数，程序在首次以某个配置调用时编译。kernel 类实现 `forward`，由基类的 `__call__` 调用。构造函数由本类 `entry_for` 返回的 builder 调用；`forward` 接受 kernel 接口规定的参数，也就是第二步中的 `kernel(a, b)`。
+kernel 类继承 [`Kernel`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/kernel_base.py) 与它实现的 kernel 接口，放在 [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels) 下，用 TileLang 编写：构造函数记下会编译进程序的值，`self.program` 在首次以某个配置调用时构建并编译程序。kernel 类实现 `forward`，由基类的 `__call__` 调用。构造函数由本类 `entry_for` 返回的 builder 调用；`forward` 接受 kernel 接口规定的参数，也就是第二步中的 `kernel(a, b)`。
 
 kernel 是这六处中唯一不受 spec 约束的一处：kernel 不读取 spec，也不对照 spec 检查。
 
@@ -168,14 +168,20 @@ kernel 是这六处中唯一不受 spec 约束的一处：kernel 不读取 spec�
 ```python
 class GEMMTMAKernel(Kernel, GEMMFwdInterface):
     def __init__(self, m, n, k, dtype, config=None, trans_a=False, trans_b=False, ...):
-        self.kernel = _gemm_kernel(m, n, k, trans_a, trans_b, self.dtype_str, ...)  # the TileLang builder
+        self.m, self.n, self.k, self.dtype = m, n, k, dtype
+        self.trans_a, self.trans_b = trans_a, trans_b
         self.init_config(config)            # tile sizes and pipeline depth
 
     def forward(self, a, b):                # a call passes tensors, nothing else
-        ...
+        return self.program(self._launcher)(a, b)
+
+    def _launcher(self, cfg):               # runs once per config
+        return _gemm_kernel(self.m, self.n, self.k, self.trans_a, self.trans_b, ...)(**cfg)
 ```
 
 `m`、`n`、`k`、dtype 与两个布局标志是构造参数，因为它们在生成的代码中是常量：循环边界、TMA 描述符与 WGMMA 的形状都按这些值展开，tile 尺寸也是如此。张量本身由 `forward` 接收，每次调用只更换指针。
+
+构造函数也可以直接接收整个 call spec，由 `entry_for` 以 `lambda: cls(call)` 传入。硬性要求不变：构造函数只从 call 中读取会被编译进生成代码的值，`RMSNormGatedKernel` 即是如此。
 
 构建函数（上例中的 `_gemm_kernel`）用 `tileops._kernels.build_target.target_cache` 缓存，它同时按构建所针对的设备区分结果；每个参数都必须可哈希。lint 不允许在 `src/tileops/_kernels/` 下直接使用 `functools` 缓存。
 

@@ -47,7 +47,7 @@ op 实例构造一次，调用多次：
 
 - 构造函数中 manifest 没有声明的参数，除执行策略 `target` 外，只有列在这里的才被允许。
 - 这些参数由 family 自己定义和使用，不是基类的扩展机制；基类只负责放行它们的名字。
-- 目前只有 MoE 的 `FusedMoE` 使用，列出 `prepare_finalize` 与 `experts`。
+- 目前只有 MoE 的 `FusedMoE` 使用，列出 `experts`。
 
 ## 3. op 的生命周期 {#lifecycle}
 

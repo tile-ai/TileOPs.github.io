@@ -16,7 +16,8 @@ the other five places are written from it.**{ .keystone }
 | 5 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<name>.py` | the contract tests, which run every workload row | the numerical comparison against the reference `ref_program` |
 | 6 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<name>.py` | the validator's `bench` level | the benchmark, and the op's call workload in `workloads/calls/` |
 
-The steps below take `GEMMFwdOp`, the simplest matmul, through all six places.
+The steps below take `GEMMFwdOp`, the simplest matmul, through all six places, reduced
+to the plain product: the shipped op also takes `bias`, `out_dtype` and `activation`.
 
 ## Step 1: write the spec
 
@@ -220,8 +221,8 @@ API reference does not include it.
 ## Step 3: write the kernel
 
 A kernel class subclasses [`Kernel`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/kernel_base.py) and the kernel interface it implements, lives under [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels), is written in
-TileLang. Construction obtains the TileLang builder; the program compiles the first
-time a call runs it with a given config. It implements `forward`, which the base
+TileLang. The constructor records the values compiled into the program; `self.program`
+builds and compiles it the first time a call runs under a given config. It implements `forward`, which the base
 class's `__call__` runs. Its constructor is called by the builder its own `entry_for`
 returns, and its `forward` takes the kernel interface's parameters, the `kernel(a, b)`
 of step 2.
@@ -236,17 +237,25 @@ splits them like this:
 ```python
 class GEMMTMAKernel(Kernel, GEMMFwdInterface):
     def __init__(self, m, n, k, dtype, config=None, trans_a=False, trans_b=False, ...):
-        self.kernel = _gemm_kernel(m, n, k, trans_a, trans_b, self.dtype_str, ...)  # the TileLang builder
+        self.m, self.n, self.k, self.dtype = m, n, k, dtype
+        self.trans_a, self.trans_b = trans_a, trans_b
         self.init_config(config)            # tile sizes and pipeline depth
 
     def forward(self, a, b):                # a call passes tensors, nothing else
-        ...
+        return self.program(self._launcher)(a, b)
+
+    def _launcher(self, cfg):               # runs once per config
+        return _gemm_kernel(self.m, self.n, self.k, self.trans_a, self.trans_b, ...)(**cfg)
 ```
 
 `m`, `n`, `k`, the dtype and the two layout flags are constructor arguments because
 the generated code treats them as constants: loop bounds, TMA descriptors and the WGMMA
 shape are all unrolled from them, and so are the tile sizes. The tensors are passed to
 `forward`, and each call only changes the pointers.
+
+A constructor may instead take the whole call spec, which `entry_for` passes as
+`lambda: cls(call)`. The requirement is the same: the constructor reads from the call
+only values compiled into the generated code, as `RMSNormGatedKernel` does.
 
 Memoize the builder (`_gemm_kernel` above) with
 `tileops._kernels.build_target.target_cache`, which also keys a build by the device it

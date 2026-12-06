@@ -78,9 +78,9 @@ Exceptions and additions:
       `dtype`, which defaults to `None`.
 - **Extra parameters:** the class attribute `injected_parameters` lists the parameter names a
   constructor may take beyond the manifest parameters and the execution policy, such as
-  `FusedMoEFwdOp`'s `prepare_finalize` and `experts`. It is only the manifest validator's
-  allowlist; the family defines and uses the parameters, and they are not an extension
-  mechanism of the base class.
+  `FusedMoEFwdOp`'s `experts`. It is only the manifest validator's allowlist; the family
+  defines and uses the parameters, and they are not an extension mechanism of the base
+  class.
 
 **Construction probes no device:**
 

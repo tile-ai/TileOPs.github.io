@@ -48,42 +48,34 @@ When a new implementation's applicability overlaps an existing implementation, w
 - An implementation does not exclude another implementation's range in its own `refusal`. When it should yield, the other implementation declares `preferred_over`.
 - An undeclared overlap raises an ambiguity error at call time; it is never decided silently by order.
 
-The three GQA dense decode implementations are case 3. bs1 serves calls with batch 1, and long-context serves calls with a long KV. The two overlap when batch is 1 and KV is long, and long-context declares that it wins:
+The SM90 GQA dense decode implementations ws and bs1 are case 3: both serve some batch-1 decode calls, and where both apply, bs1 declares that it wins:
 
 ```python
-# src/tileops/_kernels/attention/gqa/decode.py
-class GQADecodeLongContextKernel(GQADecodeKernel):
-    general: bool = False
-    preferred_over = frozenset({"gqa_dense_decode_bs1"})
+# src/tileops/_kernels/attention/gqa/decode_bs1.py
+class GQADecodeBs1Kernel(Kernel, GQADenseFwdInterface):
+    supported_archs: list[int] = [90]
+    preferred_over = frozenset({"gqa_dense_decode_ws"})
 
     @classmethod
-    def refusal(cls, call: AttentionCall) -> Optional[str]:
-        served = (
-            call.dense_decode_region
-            and not call.fuse_rope
-            and call.seqlen_kv >= 1024
-            and call.batch == 1
-            and call.heads == 32
-            and call.heads_kv == 4
-            and call.dim == 128
-            and call.dtype == torch.float16
-            and call.softcap == 0.0
-        )
-        return None if served else "does not serve this call"
+    def refusal(cls, call: AttentionCall) -> str | None:
+        if call.dense_decode_program != "batch1":
+            return "does not serve this call"
+        if call.heads // call.heads_kv > 64 or call.dim > 128:
+            return "requires at most 64 heads a KV head and head dimension at most 128"
+        return GQADecodeKernel.refusal(call)
 ```
 
 Two non-general implementations need a precedence declaration as soon as their applicability intersects; one range does not have to contain the other. FP8 decode and the generic FP8 implementation overlap on part of the calls. FP8 decode declares `preferred_over = frozenset({"gqa_dense_fp8"})` and wins inside the intersection; the generic FP8 implementation does not exclude the decode range in its own `refusal`.
 
-`GQADecodeKernel` is general and supports SM80/89/90; bs1 supports only SM90. Availability filters before precedence is compared, so on SM80 bs1 takes no part in selection:
+`GQADecodeKernel` is general and supports SM80/89/90; ws and bs1 support only SM90. Availability filters before precedence is compared, so on SM80 neither takes part in selection:
 
-**Table 2** Selection for batch-1 decode on different architectures
+**Table 2** Selection for a one-position dense decode call without attention sinks that ws serves, whose `dense_decode_program` on SM90 is `"batch1"` or `"ws"`, on different architectures
 
-| No. | Architecture | KV length | Available and applicable implementations | Selected |
+| No. | Architecture | bs1's `refusal` | Available and applicable implementations | Selected |
 | --- | --- | --- | --- | --- |
-| 1 | SM90 | 4096 | decode, bs1, long-context | long-context |
-| 2 | SM90 | 512 | decode, bs1 | bs1 |
-| 3 | SM80 | 4096 | decode, long-context | long-context |
-| 4 | SM80 | 512 | decode | decode |
+| 1 | SM90 | `None` | decode, ws, bs1 | bs1 |
+| 2 | SM90 | a reason | decode, ws | ws |
+| 3 | SM80 | not consulted | decode | decode |
 
 ## 3. Default selection rules when an implementation declares nothing {#default}
 
@@ -97,17 +89,27 @@ Two non-general implementations need a precedence declaration as soon as their a
 | 4 | `general` | `False` | does not rank below other implementations |
 | 5 | `preferred_over` | empty set | wins over no implementation |
 
-An interface with a single implementation therefore only needs the class to subclass the interface. `LayerNormKernel` declares only its supported architectures and its own `entry_for`:
+An interface with a single implementation therefore only needs the class to subclass the interface. `RMSNormGatedKernel` declares only its supported architectures and its own `entry_for`:
 
 ```python
-# src/tileops/_kernels/norm/layer_norm.py
-class LayerNormKernel(Kernel, LayerNormFwdInterface):
+# src/tileops/_kernels/norm/rms_norm_gated.py
+class RMSNormGatedKernel(Kernel, RMSNormGatedFwdInterface):
     supported_archs: list[int] = [80, 86, 89, 90]
 
     @classmethod
-    def entry_for(cls, call: LayerNormCall) -> Entry:
-        identity = (call.n, call.eps, call.dtype)
-        return identity, lambda: cls(*identity)
+    def entry_for(cls, call: RMSNormGatedCall) -> Entry:
+        identity = (
+            call.n,
+            call.group,
+            call.eps,
+            call.norm_before_gate,
+            call.activation,
+            call.dtype,
+            call.weight_dtype,
+            call.bias_dtype,
+            call.z_dtype,
+        )
+        return identity, lambda: cls(call)
 ```
 
 ## 4. When a new kernel needs a new kernel interface {#interface}

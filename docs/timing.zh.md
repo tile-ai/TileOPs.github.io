@@ -2,9 +2,9 @@
 
 本页说明 CUDA 上的计时；其他 accelerator 用设备事件计时，`device_busy_ms` 与 `latency_ms` 相等，见[接入新硬件 backend § 性能报告](backends.md#reports)。
 
-nightly benchmark 为每个 op 的每个 workload 各测一行，报出的 `device_busy_ms` 是这次调用产生的全部 kernel 在设备上执行区间的并集。CUPTI 记录每个 kernel 的执行起止时间，并按 external correlation id 把它归到某一次迭代。每次迭代之前清空 L2，预热 25 ms、测量 100 ms，结果取中位数。
+nightly benchmark 为每个 op 的每个 workload 各测一行，报出的 `device_busy_ms` 是这次调用产生的全部 kernel 与 memset 在设备上执行区间的并集。CUPTI 记录每一项的执行起止时间，并按 external correlation id 把它归到某一次迭代。每次迭代之前清空 L2，预热 25 ms、测量 100 ms，结果取中位数。
 
-**因此表中的每个数都是设备执行 kernel 的时间，不含 CPU 发起调用的开销，也不含 kernel 之间的空隙。阅读表格只需要知道这一点。**{ .keystone }
+**因此表中的每个数都是设备执行这次调用的 kernel 与 memset 的时间，不含 CPU 发起调用的开销，也不含 kernel 之间的空隙。阅读表格只需要知道这一点。**{ .keystone }
 
 其余各节供需要时查阅：
 
@@ -29,7 +29,7 @@ samples = bench_kernel(op, args=(x, weight))   # 每次迭代一个 Sample
 
 ```python
 # 采集：每次调用在自己的迭代号下执行
-with _phase_session():                          # kernel + 拷贝 + 映射 + launch 类 API
+with _phase_session():                          # kernel + 拷贝 + memset + 映射 + launch 类 API
     for i in range(n_repeat):
         with _labelled(_PREPARE_ID):            # 准备工作用专用 id 标记
             prepare_one(i)
@@ -62,17 +62,18 @@ for i in range(n_repeat):
 2. **换算迭代次数。** 用预热 25 ms、测量 100 ms 的预算除以单次耗时，结果限制在 `[10, 200]` 之内。耗时短的 op 因此采样更多，耗时长的 op 不必运行满 200 次。
 3. **每次迭代之前清空 L2，并等待设备排空。** 不清空 L2 时，第一次迭代从 HBM 读取，之后的迭代都从 L2 读取，中位数反映的是缓存全部命中的最好情况。等待排空使上一次迭代不与这一次重叠。实现需要恢复被改写的输入时，恢复在它的 `reset` 中完成；`reset` 在清空 L2 之前执行，写入的数据因此不会留在 L2 中。
 4. **采集与归属。** 每次迭代把迭代号标记为 CUPTI 的 external correlation id，区间内发出的每次 launch 都带上这个 id；kernel 记录中的 correlation id 再经这层映射对应回迭代号。**归属不依据时间戳**：一个 kernel 属于哪次迭代写在记录里，与它何时执行无关。因此比主机开销还短的 kernel 同样能被可靠归属，一次调用的 kernel 数在迭代之间变化时也能测出。
-5. **失败即停。** 三种归属失败各报一种错误，不产出数字。
+5. **失败即停。** 归属失败时报错，不产出数字。
 
 | 情形 | 报什么 | 含义 |
 | --- | --- | --- |
-| CUPTI 丢了记录 | `_CUPTIRecordsLostError` | 那次迭代已经执行，只是读数丢失。整个 phase 重新测量，总共最多测 3 次，每次把缓冲扩大 4 倍 |
-| 没有丢弃，但有 kernel 无法对应到迭代号 | `_OffThreadLaunchError` | 这个 kernel 由一个没有标记迭代号的线程发起 |
-| 没有丢弃，但某次迭代没有任何 kernel | `_CUPTIAttributionError` | 这次调用没有在设备上执行 |
+| CUPTI 丢了记录，或读不到丢弃记录数 | `RecordsLostError` | 那次迭代已经执行，只是读数丢失或可能丢失。整个 phase 重新测量，总共最多测 3 次，每次把缓冲扩大 4 倍 |
+| CUPTI 的丢弃记录计数器在本进程中失效 | `AttributionError` | 无法排除记录丢失，重测也无法解决 |
+| 没有丢弃，但有 kernel 无法对应到迭代号 | `OffThreadLaunchError` | 这个 kernel 由一个没有标记迭代号的线程发起 |
+| 没有丢弃，但某次迭代没有任何 kernel | `AttributionError` | 这次调用没有在设备上执行 |
 
 ## 被测量的量 {#what-is-measured}
 
-**在 CUDA 上，`device_busy_ms` 是一次调用产生的全部 kernel 在设备上执行区间的并集长度。** CUPTI 的 kernel 记录给出设备上的执行起止时间，不含 CPU 发起这次调用的开销。分三种情形：
+**在 CUDA 上，`device_busy_ms` 是一次调用产生的全部 kernel 在设备上执行区间的并集长度。** CUPTI 的 kernel 记录给出设备上的执行起止时间，不含 CPU 发起这次调用的开销。调用发出的 memset 按 kernel 计入，因为它写的是调用读取或返回的内存；拷贝只在 case 设置 `count_copies` 时计入（见[何时需要改变测法](#when-to-change)）。分三种情形：
 
 - **单 kernel 的调用**：这个 kernel 在设备上的执行时长。
 - **多 kernel 的调用**：各执行区间的并集，即设备上至少有一个属于该调用的 kernel 在执行的总时长。两个并发的 kernel 不计为两份，因为两份之和是 SM 时间，不是设备忙碌的时间。
