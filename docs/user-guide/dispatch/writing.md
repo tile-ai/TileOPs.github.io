@@ -60,26 +60,17 @@ class GQADecodeBs1Kernel(Kernel, GQADenseFwdInterface):
     def refusal(cls, call: AttentionCall) -> str | None:
         if call.dense_decode_program != "batch1":
             return "does not serve this call"
-        if call.heads // call.heads_kv > 64 or call.dim > 128:
-            return "requires at most 64 heads a KV head and head dimension at most 128"
+        ...
         return GQADecodeKernel.refusal(call)
 ```
 
 Two non-general implementations need a precedence declaration as soon as their applicability intersects; one range does not have to contain the other. FP8 decode and the generic FP8 implementation overlap on part of the calls. FP8 decode declares `preferred_over = frozenset({"gqa_dense_fp8"})` and wins inside the intersection; the generic FP8 implementation does not exclude the decode range in its own `refusal`.
 
-`GQADecodeKernel` is general and supports SM80/89/90; ws and bs1 support only SM90. Availability filters before precedence is compared, so on SM80 neither takes part in selection:
-
-**Table 2** Selection for a one-position dense decode call without attention sinks that ws serves, whose `dense_decode_program` on SM90 is `"batch1"` or `"ws"`, on different architectures
-
-| No. | Architecture | bs1's `refusal` | Available and applicable implementations | Selected |
-| --- | --- | --- | --- | --- |
-| 1 | SM90 | `None` | decode, ws, bs1 | bs1 |
-| 2 | SM90 | a reason | decode, ws | ws |
-| 3 | SM80 | not consulted | decode | decode |
+`GQADecodeKernel` is general and supports SM80/89/90; ws and bs1 support only SM90. Availability is checked before precedence, so on SM80 neither takes part in selection, and only the general implementation can serve the call.
 
 ## 3. Default selection rules when an implementation declares nothing {#default}
 
-**Table 3** Defaults when nothing is declared
+**Table 2** Defaults when nothing is declared
 
 | No. | Member | Default | Effect |
 | --- | --- | --- | --- |
@@ -98,17 +89,7 @@ class RMSNormGatedKernel(Kernel, RMSNormGatedFwdInterface):
 
     @classmethod
     def entry_for(cls, call: RMSNormGatedCall) -> Entry:
-        identity = (
-            call.n,
-            call.group,
-            call.eps,
-            call.norm_before_gate,
-            call.activation,
-            call.dtype,
-            call.weight_dtype,
-            call.bias_dtype,
-            call.z_dtype,
-        )
+        identity = (call.n, call.group, call.eps, ..., call.z_dtype)  # the fields it compiles for
         return identity, lambda: cls(call)
 ```
 
@@ -116,7 +97,7 @@ class RMSNormGatedKernel(Kernel, RMSNormGatedFwdInterface):
 
 A new kernel that changes the semantics or the call contract, for example by returning different values, belongs to a new kernel interface. A new kernel that differs only in shape, dtype, architecture, or performance is a new implementation of an existing interface. The same algorithm with a different set of tile sizes or split counts is a parameter inside one implementation, not a new implementation.
 
-**Table 4** Where common cases belong
+**Table 3** Where common cases belong
 
 | No. | Case | Belongs to |
 | --- | --- | --- |
@@ -187,7 +168,7 @@ def test_gemm_k_too_narrow_to_vectorize_is_refused_during_selection() -> None:
         op.key_for("gemm", call)
 ```
 
-**Table 5** Common errors
+**Table 4** Common errors
 
 | No. | When | Error message fragment | Cause |
 | --- | --- | --- | --- |

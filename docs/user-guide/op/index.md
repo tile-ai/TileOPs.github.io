@@ -63,7 +63,7 @@ validator's allowlist.
   allowed, besides the execution policy `target`.
 - The family defines and uses these parameters; they are not an extension mechanism of the
   base class, which only lets their names through.
-- Only MoE's `FusedMoE` uses it today, listing `experts`.
+- MoE's `FusedMoE` lists `experts`.
 
 ## 3. The lifecycle of an op {#lifecycle}
 

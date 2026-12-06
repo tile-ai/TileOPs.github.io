@@ -95,7 +95,7 @@ The five choices, and the reason for each:
 
 | Case | Raises | Meaning |
 | --- | --- | --- |
-| CUPTI discarded records, or its discarded-record count cannot be read | `RecordsLostError` | the iteration did run, but its reading is or may be lost; the whole phase is measured again, up to 3 attempts in all, with a 4× larger buffer each time |
+| CUPTI discarded records, or its discarded-record count cannot be read | `RecordsLostError` | the iteration did run, but its reading is or may be lost; the phase is measured again with a larger buffer |
 | CUPTI's discarded-record counter does not work in this process | `AttributionError` | a lost record cannot be ruled out, and no retry can fix that |
 | Nothing discarded, but a kernel carries no iteration number | `OffThreadLaunchError` | the kernel was launched by a thread that never pushed an iteration number |
 | Nothing discarded, and one iteration has no kernels at all | `AttributionError` | that call never ran on the device |

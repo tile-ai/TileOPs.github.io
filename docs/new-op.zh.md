@@ -13,7 +13,7 @@ spec 最先编写，因为后面五个文件的内容都由 spec 决定，最后
 | 5 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<名字>.py` | 契约测试，逐个运行每个 workload 行 | 与参考实现 `ref_program` 的数值比对 |
 | 6 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<名字>.py` | 校验器的 `bench` 级 | benchmark，以及该 op 在 `workloads/calls/` 中的调用 workload |
 
-下文以最简单的矩阵乘 `GEMMFwdOp` 为例，依次说明这六处。示例只保留矩阵乘本身，实际的 op 还接收 `bias`、`out_dtype` 与 `activation`。
+下文以最简单的矩阵乘 `GEMMFwdOp` 为例，依次说明这六处。示例中的 `GEMMFwdOp` 只做矩阵乘，实际的 op 还接收 `bias`、`out_dtype` 与 `activation` 三个参数。
 
 ## 第一步：写 spec
 
@@ -159,7 +159,7 @@ op 名需要加入两处的导入与 `__all__`：
 
 ## 第三步：写 kernel
 
-kernel 类继承 [`Kernel`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/kernel_base.py) 与它实现的 kernel 接口，放在 [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels) 下，用 TileLang 编写：构造函数记下会编译进程序的值，`self.program` 在首次以某个配置调用时构建并编译程序。kernel 类实现 `forward`，由基类的 `__call__` 调用。构造函数由本类 `entry_for` 返回的 builder 调用；`forward` 接受 kernel 接口规定的参数，也就是第二步中的 `kernel(a, b)`。
+kernel 类继承 [`Kernel`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/kernel_base.py) 与它实现的 kernel 接口，放在 [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels) 下，用 TileLang 编写：构造函数只保存会编译进程序的值；首次使用某个配置调用程序时，`self.program` 才构建并编译对应的程序。kernel 类实现 `forward`，由基类的 `__call__` 调用。构造函数由本类 `entry_for` 返回的 builder 调用；`forward` 接受 kernel 接口规定的参数，也就是第二步中的 `kernel(a, b)`。
 
 kernel 是这六处中唯一不受 spec 约束的一处：kernel 不读取 spec，也不对照 spec 检查。
 
@@ -181,7 +181,7 @@ class GEMMTMAKernel(Kernel, GEMMFwdInterface):
 
 `m`、`n`、`k`、dtype 与两个布局标志是构造参数，因为它们在生成的代码中是常量：循环边界、TMA 描述符与 WGMMA 的形状都按这些值展开，tile 尺寸也是如此。张量本身由 `forward` 接收，每次调用只更换指针。
 
-构造函数也可以直接接收整个 call spec，由 `entry_for` 以 `lambda: cls(call)` 传入。硬性要求不变：构造函数只从 call 中读取会被编译进生成代码的值，`RMSNormGatedKernel` 即是如此。
+构造函数也可以接收整个 call spec，此时 `entry_for` 返回的 builder 写作 `lambda: cls(call)`。上面的硬性要求同样适用：构造函数只从 call spec 中读取会编译进生成代码的值，`RMSNormGatedKernel` 就是这样写的。
 
 构建函数（上例中的 `_gemm_kernel`）用 `tileops._kernels.build_target.target_cache` 缓存，它同时按构建所针对的设备区分结果；每个参数都必须可哈希。lint 不允许在 `src/tileops/_kernels/` 下直接使用 `functools` 缓存。
 

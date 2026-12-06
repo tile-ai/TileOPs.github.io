@@ -110,10 +110,9 @@ The routing has to produce the layout the GEMM expects.
 
 ## Layout and epilogue specs
 
-`MoEPrePermuteFwdOp`, `MoEGroupedGEMMFwdOp`, `MoEExpertMLPFwdOp` and
-`MoEPostPermuteFwdOp` take a `layout`, a `ContiguousLayoutSpec` or a `MaskedLayoutSpec`;
-`MoEPrePermuteWithScalesFwdOp` takes a `ContiguousLayoutSpec`, and
-`MoEGroupedGEMMFP8FwdOp` a `MaskedLayoutSpec`. `MoEPostPermuteFwdOp` also takes an
+`MoEPrePermuteFwdOp`, `MoEGroupedGEMMFwdOp`, `MoEGroupedGEMMFP8FwdOp`,
+`MoEExpertMLPFwdOp` and `MoEPostPermuteFwdOp` take a `layout`, a `ContiguousLayoutSpec`
+or a `MaskedLayoutSpec`; `MoEPrePermuteWithScalesFwdOp` takes a `ContiguousLayoutSpec`. `MoEPostPermuteFwdOp` also takes an
 `epilogue`, a `RoutingEpilogueSpec`.
 
 ::: tileops.moe.ContiguousLayoutSpec
