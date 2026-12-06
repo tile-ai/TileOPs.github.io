@@ -21,13 +21,14 @@ git switch -c <branch> upstream/main
 ```bash
 docker run --rm -it --gpus all \
   -v "$(pwd)":/workspace -w /workspace \
-  ghcr.io/tile-ai/tileops-dev:<tag>
+  ghcr.io/tile-ai/tileops-dev:cuda13.2-torch2.14-tilelang0.1.16
 
 # 以下命令在容器内执行
 pip install -e . --no-deps --no-build-isolation
 ```
 
 - dev 镜像发布在 [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev)，tag 写明 CUDA、PyTorch 与 TileLang 的版本，格式为 `cuda<版本>-torch<版本>-tilelang<版本>`。
+- 拉取的 tag 中 TileLang 版本应与 `main` 上 `pyproject.toml` 固定的 `tilelang` 版本一致，不用浮动 tag。上面的命令使用的是当前的 tag。
 - 镜像包含 CUDA、PyTorch、TileLang 与测试工具，与 CI 的 GPU runner 出自同一构建流程。
 - `--no-deps` 跳过依赖的解析与安装，直接使用镜像中已有的依赖。
 

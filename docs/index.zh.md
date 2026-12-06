@@ -16,19 +16,24 @@ pip install tileops
 
 - Linux
 - Python 3.12 或 3.13
-- PyTorch 2.13
-- [TileLang](https://github.com/tile-ai/tilelang) 0.1.12
+- PyTorch 2.14
+- [TileLang](https://github.com/tile-ai/tilelang) 0.1.16
 - CUDA Toolkit 13.2，且 `nvcc` 在 `PATH` 上：TileLang 在运行时编译 kernel
 - 计算能力 9.0（SM90）的 GPU，在 H200 上测试
 
 部分 kernel 另有 SM80、SM86 或 SM89 路径，不在发布验证范围内。从源码构建见[开发指南](user-guide/development.md)。
 
-发布版 Docker 镜像包含 TileOPs 0.1.0、[TileFoundry](https://github.com/tile-ai/TileFoundry) 0.0.3 与 benchmark 的对比库，基于 CUDA 13.2、PyTorch 2.13 与 TileLang 0.1.12：
+新版本的发布镜像尚未推出，在此之前使用下面的 dev 镜像。镜像包含 CUDA 13.2、PyTorch 2.14、TileLang 0.1.16 与 benchmark 的对比库，软件栈与 CI 相同。镜像不含 TileOPs，在容器内从 `main` 安装：
 
 ```bash
 docker run --rm -it --gpus all \
-  ghcr.io/tile-ai/tileops-release:tileops0.1.0-tilefoundry0.0.3-cuda13.2-torch2.13-tilelang0.1.12
+  ghcr.io/tile-ai/tileops-dev:cuda13.2-torch2.14-tilelang0.1.16
+
+# 以下命令在容器内执行
+pip install --no-deps git+https://github.com/tile-ai/TileOPs
 ```
+
+`--no-deps` 保留镜像中已有的依赖。
 
 ## 快速开始
 

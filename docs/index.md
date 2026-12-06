@@ -29,8 +29,8 @@ A release is verified on one configuration:
 
 - Linux
 - Python 3.12 or 3.13
-- PyTorch 2.13
-- [TileLang](https://github.com/tile-ai/tilelang) 0.1.12
+- PyTorch 2.14
+- [TileLang](https://github.com/tile-ai/tilelang) 0.1.16
 - CUDA Toolkit 13.2, with `nvcc` on `PATH`: TileLang compiles kernels at run time
 - A GPU with compute capability 9.0 (SM90), tested on H200
 
@@ -38,14 +38,20 @@ Some kernels also have SM80, SM86 or SM89 paths, which are outside the release
 verification. To build from source, see the
 [Development guide](user-guide/development.md).
 
-The release Docker image carries TileOPs 0.1.0,
-[TileFoundry](https://github.com/tile-ai/TileFoundry) 0.0.3 and the benchmark baselines,
-on CUDA 13.2, PyTorch 2.13 and TileLang 0.1.12:
+The next release image is not yet published. Until it is, use the dev image below.
+It carries CUDA 13.2, PyTorch 2.14, TileLang 0.1.16 and the benchmark baselines, the
+same software stack CI runs on. It does not include TileOPs; install it from `main` inside the
+container:
 
 ```bash
 docker run --rm -it --gpus all \
-  ghcr.io/tile-ai/tileops-release:tileops0.1.0-tilefoundry0.0.3-cuda13.2-torch2.13-tilelang0.1.12
+  ghcr.io/tile-ai/tileops-dev:cuda13.2-torch2.14-tilelang0.1.16
+
+# inside the container
+pip install --no-deps git+https://github.com/tile-ai/TileOPs
 ```
+
+`--no-deps` keeps the stack the image already carries.
 
 ## Quick Start
 
