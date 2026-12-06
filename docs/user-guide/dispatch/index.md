@@ -25,12 +25,15 @@ Take `BatchNormFwdOp` as an example. The op selects the interface `batch_norm_fw
 The op describes each kernel call with a **call spec**, which records the facts of this call that affect selection and building. It calls `self.kernel_for(interface, call)`, where `call` is a function of no argument that returns the call spec. The call's Op plan holds the spec, so `call` runs only on the first call of each specialization:
 
 ```python
-# src/tileops/_ops/norm/layer_norm.py
-n = math.prod(self.normalized_shape)
-return self.kernel_for(
-    "layer_norm",
-    lambda: LayerNormCall(device=input.device, n=n, eps=self.eps, dtype=input.dtype),
-)(input, weight, bias)
+# src/tileops/_ops/norm/_layer_norm_base.py
+(interface,) = self.interfaces
+kernel = self.kernel_for(
+    interface,
+    lambda: LayerNormCall(
+        device=x.device, n=n, eps=self.eps, dtype=x.dtype, rows=x.numel() // n
+    ),
+)
+return kernel(x, *operands)
 ```
 
 ![The path of one kernel_for call](img/call.svg)

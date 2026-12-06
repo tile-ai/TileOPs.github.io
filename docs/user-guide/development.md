@@ -32,7 +32,7 @@ pip install -e . --no-deps --no-build-isolation
 ```
 
 - The dev image is published at [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev). Its tag names the
-  CUDA, PyTorch and TileLang versions, for example `cuda13.2-torch2.13-tilelang0.1.12`.
+  CUDA, PyTorch and TileLang versions, in the form `cuda<version>-torch<version>-tilelang<version>`.
 - The image carries CUDA, PyTorch, TileLang and the test tools, and comes from the
   same build as the CI's GPU runners.
 - `--no-deps` skips resolving and installing dependencies, and uses the ones the

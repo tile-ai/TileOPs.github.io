@@ -121,6 +121,12 @@ what runs when you call `op(...)`.
 
 ## Attention indexing
 
+::: tileops.attention.FP8LightningIndexQueryFwdOp
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: ["__init__", "forward"]
+
 ::: tileops.attention.FP8LightningIndexerFwdOp
     options:
       show_root_heading: true

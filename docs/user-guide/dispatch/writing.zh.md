@@ -48,46 +48,29 @@ class BatchNormFwdOp(Op):
 - 一个实现不在自己的 `refusal` 中排除另一个实现的范围；需要让出时，由另一个实现声明 `preferred_over`。
 - 没有声明的重叠在调用时报歧义，不按声明顺序隐式决定。
 
-GQA dense decode 的三个实现是第 3 种情况。bs1 服务 batch 为 1 的调用，long-context 服务 KV 较长的调用，二者在 batch 为 1 且 KV 较长时重叠，由 long-context 声明它胜出：
+GQA dense decode 在 SM90 上的 ws 与 bs1 两个实现属于第 3 种情况：二者都服务一部分 batch 为 1 的 decode 调用；二者都适用时，bs1 声明它优先于 ws：
 
 ```python
-# src/tileops/_kernels/attention/gqa/decode.py
-class GQADecodeLongContextKernel(GQADecodeKernel):
-    general: bool = False
-    preferred_over = frozenset({"gqa_dense_decode_bs1"})
+# src/tileops/_kernels/attention/gqa/decode_bs1.py
+class GQADecodeBs1Kernel(Kernel, GQADenseFwdInterface):
+    supported_archs: list[int] = [90]
+    preferred_over = frozenset({"gqa_dense_decode_ws"})
 
     @classmethod
-    def refusal(cls, call: AttentionCall) -> Optional[str]:
-        served = (
-            call.dense_decode_region
-            and not call.fuse_rope
-            and call.seqlen_kv >= 1024
-            and call.batch == 1
-            and call.heads == 32
-            and call.heads_kv == 4
-            and call.dim == 128
-            and call.dtype == torch.float16
-            and call.softcap == 0.0
-        )
-        return None if served else "does not serve this call"
+    def refusal(cls, call: AttentionCall) -> str | None:
+        if call.dense_decode_program != "batch1":
+            return "does not serve this call"
+        ...
+        return GQADecodeKernel.refusal(call)
 ```
 
 两个非 general 实现的适用范围只要有交集，就需要声明优先关系，不要求一个范围整体包含另一个。FP8 decode 与通用 FP8 实现在一部分调用上重叠，FP8 decode 声明 `preferred_over = frozenset({"gqa_dense_fp8"})`，在交集内胜出；通用 FP8 实现不在自己的 `refusal` 中排除 decode 的范围。
 
-`GQADecodeKernel` 是 general，支持 SM80/89/90；bs1 只支持 SM90。可用性在比较优先关系之前过滤，因此 SM80 上 bs1 不参与选择：
-
-**表 2** batch 为 1 的 decode 在不同架构上的选择
-
-| No. | 架构 | KV 长度 | 可用且适用的实现 | 选中 |
-| --- | --- | --- | --- | --- |
-| 1 | SM90 | 4096 | decode、bs1、long-context | long-context |
-| 2 | SM90 | 512 | decode、bs1 | bs1 |
-| 3 | SM80 | 4096 | decode、long-context | long-context |
-| 4 | SM80 | 512 | decode | decode |
+`GQADecodeKernel` 是 general，支持 SM80/89/90；ws 与 bs1 只支持 SM90。派发先按可用性筛选实现，再比较优先关系，因此在 SM80 上二者都不参与选择，只有 general 实现可以服务这次调用。
 
 ## 3. 实现什么都不声明时的默认选择规则 {#default}
 
-**表 3** 未声明时的默认值
+**表 2** 未声明时的默认值
 
 | No. | 成员 | 默认值 | 效果 |
 | --- | --- | --- | --- |
@@ -97,24 +80,24 @@ class GQADecodeLongContextKernel(GQADecodeKernel):
 | 4 | `general` | `False` | 不低于其他实现 |
 | 5 | `preferred_over` | 空集 | 不胜过任何实现 |
 
-只有一个实现的接口因此只需继承接口。`LayerNormKernel` 只声明了支持的架构与自己的 `entry_for`：
+因此，接口只有一个实现时，该实现类只需继承接口。`RMSNormGatedKernel` 只声明了支持的架构与自己的 `entry_for`：
 
 ```python
-# src/tileops/_kernels/norm/layer_norm.py
-class LayerNormKernel(Kernel, LayerNormFwdInterface):
+# src/tileops/_kernels/norm/rms_norm_gated.py
+class RMSNormGatedKernel(Kernel, RMSNormGatedFwdInterface):
     supported_archs: list[int] = [80, 86, 89, 90]
 
     @classmethod
-    def entry_for(cls, call: LayerNormCall) -> Entry:
-        identity = (call.n, call.eps, call.dtype)
-        return identity, lambda: cls(*identity)
+    def entry_for(cls, call: RMSNormGatedCall) -> Entry:
+        identity = (call.n, call.group, call.eps, ..., call.z_dtype)  # the fields it compiles for
+        return identity, lambda: cls(call)
 ```
 
 ## 4. 新 kernel 何时需要新开 kernel 接口 {#interface}
 
 新 kernel 改变了语义或调用契约，例如返回值不同，就属于一个新的 kernel 接口；只在 shape、dtype、架构或性能上不同，就是已有接口的一个新实现。同一算法换一组 tile 大小或 split 数，属于实现内部的参数，不新增实现。
 
-**表 4** 常见情况的归属
+**表 3** 常见情况的归属
 
 | No. | 情况 | 归属 |
 | --- | --- | --- |
@@ -185,7 +168,7 @@ def test_gemm_k_too_narrow_to_vectorize_is_refused_during_selection() -> None:
         op.key_for("gemm", call)
 ```
 
-**表 5** 常见报错
+**表 4** 常见报错
 
 | No. | 时刻 | 报错信息的片段 | 原因 |
 | --- | --- | --- | --- |

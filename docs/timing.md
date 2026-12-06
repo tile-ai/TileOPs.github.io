@@ -6,12 +6,12 @@ This page covers timing on CUDA. Another accelerator is timed with device events
 
 The nightly benchmark measures one row per workload per op and reports
 `device_busy_ms`: the union of the execution intervals on the device of every kernel
-that call produces. CUPTI records each kernel's device-side start and end, and an
-external correlation id attributes the kernel to an iteration. L2 is cleared before
+and memset that call produces. CUPTI records the device-side start and end of each, and
+an external correlation id attributes it to an iteration. L2 is cleared before
 every iteration, warm-up runs for 25 ms and measurement for 100 ms, and the result is
 the median.
 
-**Every number in the tables is therefore time the device spent executing kernels. It
+**Every number in the tables is therefore time the device spent executing the call's kernels and memsets. It
 excludes the host cost of issuing the call and the gaps between kernels. Reading the
 tables requires nothing more than this.**{ .keystone }
 
@@ -45,7 +45,7 @@ Inside, `bench_kernel` has three stages: collect, attribute and measure.
 
 ```python
 # Collect: each call runs under its own iteration number
-with _phase_session():                          # kernels + copies + mappings + launch APIs
+with _phase_session():                          # kernels + copies + memsets + mappings + launch APIs
     for i in range(n_repeat):
         with _labelled(_PREPARE_ID):            # the L2 flush and other preparation
             prepare_one(i)
@@ -91,21 +91,23 @@ The five choices, and the reason for each:
    written in its record, independent of when it ran. A kernel shorter than the host
    overhead is therefore attributed as reliably as a long one, and a call whose kernel
    count varies between iterations can still be measured.
-5. **Fail closed.** Three attribution failures each raise a different error and produce
-   no number:
+5. **Fail closed.** An attribution failure raises and produces no number:
 
 | Case | Raises | Meaning |
 | --- | --- | --- |
-| CUPTI discarded records | `_CUPTIRecordsLostError` | the iteration did run, but the reading is lost; the whole phase is measured again, up to 3 attempts in all, with a 4× larger buffer each time |
-| Nothing discarded, but a kernel carries no iteration number | `_OffThreadLaunchError` | the kernel was launched by a thread that never pushed an iteration number |
-| Nothing discarded, and one iteration has no kernels at all | `_CUPTIAttributionError` | that call never ran on the device |
+| CUPTI discarded records, or its discarded-record count cannot be read | `RecordsLostError` | the iteration did run, but its reading is or may be lost; the phase is measured again with a larger buffer |
+| CUPTI's discarded-record counter does not work in this process | `AttributionError` | a lost record cannot be ruled out, and no retry can fix that |
+| Nothing discarded, but a kernel carries no iteration number | `OffThreadLaunchError` | the kernel was launched by a thread that never pushed an iteration number |
+| Nothing discarded, and one iteration has no kernels at all | `AttributionError` | that call never ran on the device |
 
 ## What is measured {#what-is-measured}
 
 **On CUDA, `device_busy_ms` is the length of the union of the execution intervals on the device
 of every kernel one call produces.** A CUPTI kernel record gives the device-side start
-and end of execution, excluding the host cost of issuing the call. There are three
-cases:
+and end of execution, excluding the host cost of issuing the call. A memset the call
+issues counts as a kernel, since it writes memory the call reads or returns; a copy
+counts only where the case sets `count_copies` ([When to change how you
+measure](#when-to-change)). There are three cases:
 
 - **A single-kernel call**: the kernel's execution time on the device.
 - **A multi-kernel call**: the union of the intervals, that is, the total time during
