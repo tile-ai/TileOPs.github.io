@@ -167,6 +167,108 @@ causes an error before timing.
 Use this field only for differences in semantics. A numerical error beyond tolerance
 is a failed check, not a semantic difference.
 
+## Running on an external backend {#external-backend}
+
+`--tileops-target` selects the implementation of the public Op. The benchmark function
+chooses the comparison implementations and passes their callables to `compare()`.
+Selecting a target does not replace those callables or select a different test file.
+
+For example, the existing FP8 grouped GEMM benchmark selects DeepGEMM. To measure a
+MUSA implementation against another baseline, write a separate entrypoint using the
+same public cases. Save the following as `benchmarks/local/musa_fp8.py` in a TileOPs
+checkout:
+
+```python
+import pytest
+
+from benchmarks import api as bench
+from tileops.moe import MoEGroupedGEMMFP8FwdOp
+
+
+@pytest.mark.parametrize("case", bench.cases(MoEGroupedGEMMFP8FwdOp))
+def test_musa_fp8_bench(case):
+    op = MoEGroupedGEMMFP8FwdOp(**case.arguments)
+    baseline = case.reference
+    bench.Runner(op, case).compare({"torch-ref": baseline})
+```
+
+This first example times the public Torch reference on the case's device. It provides
+a baseline without a vendor adapter; it is not a MATE/MUTLASS implementation. The
+reference is also the correctness oracle, so its check status follows the rule for
+[timing the reference itself](#verify).
+
+The call sequence is:
+
+1. pytest collects the file explicitly selected on the command line and calls its test
+   once per manifest case.
+2. The test constructs the public Op and passes the baseline callable to `compare()`.
+3. The Runner verifies the Op against the workload reference, then times both. Calling
+   the Op reaches the selected backend's builder/kernel; calling the baseline executes
+   the supplied callable directly.
+
+### Run the example {#external-backend-run}
+
+Use a compatible TileOPs and Torch/Torch-MUSA environment with a backend installed that
+serves `MoEGroupedGEMMFP8FwdOp`. Torch-MUSA must also support the Torch operations used
+by the workload's input generation and reference. The commands below assume the
+registered target is named `musa`; substitute the backend's actual target name.
+
+Run from the TileOPs checkout root. `benchmarks` and `workloads` come from the checkout,
+not the runtime wheel. Keeping the file under `benchmarks/` loads the root pytest
+configuration for target/device selection and the benchmark configuration for timing,
+reporting and cleanup. A file in another repository needs those facilities integrated
+there; importing `Runner` alone does not load pytest hooks.
+
+First list the cases, then check correctness, then measure:
+
+```bash
+python -m pytest benchmarks/local/musa_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --collect-only -q
+
+python -m pytest benchmarks/local/musa_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --tileops-verify -q
+
+python -m pytest benchmarks/local/musa_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 \
+  --junitxml=musa-fp8.xml -q
+```
+
+To start with one case, replace the file argument with a complete quoted node ID from
+the collection output. The filename `musa_fp8.py` is selected explicitly; it does not
+match the normal `test_*.py` or `bench_*.py` discovery patterns. Running the original
+DeepGEMM entrypoint still selects DeepGEMM and follows the
+[baseline availability policy](../../backends.md#reports).
+
+The measured cases report `tileops` and `torch-ref` timings. MUSA uses device events,
+reported as `timing=events`; see [Timing](#timing). Verification-only runs produce no
+timing rows. Inspect verification flags and skipped cases as well as the timings.
+
+### Supply a vendor callback {#external-backend-vendor}
+
+For a vendor baseline, replace the reference assignment and comparison with:
+
+```python
+baseline = make_mate_baseline(case)
+bench.Runner(op, case).compare({"mate": baseline})
+```
+
+Here `make_mate_baseline` is a helper the backend author implements and imports into
+the test. It is not a TileOPs hook or a MATE API name. The test calls it directly; it
+returns a callable or `bench.Implementation` for the Runner to execute. Its implementation
+depends on the installed vendor library and the case's masked or contiguous layout.
+
+Build its arguments from `case.inputs`, reading layout parameters from `case.arguments`
+as needed. Keep the mathematical inputs and output contract unchanged. When a library
+needs adapted arguments, private output buffers or state restoration, use `args` and
+`reset` as described in [Passing implementations](#implementation), following the case's
+copy policy. The callback returns the result the workload checks; a vendor function
+that only writes a buffer needs an adapter that returns that buffer.
+
+The vendor callback is checked against the same `case.reference` with the same
+`case.verification` as the Op. A numerical failure stops the comparison before timing.
+The backend maintains its vendor adapter; the shared workload and Runner continue to
+own the inputs, correctness policy and measurement.
+
 ## Inside compare() {#compare}
 
 ![The order bench.Runner.compare() runs in](img/execution.svg)

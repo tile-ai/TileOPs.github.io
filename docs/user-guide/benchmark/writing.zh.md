@@ -136,6 +136,73 @@ vendor = bench.Implementation(
 
 数值误差超出容差属于校验失败，与语义不同是两回事，不能用这个字段绕过。
 
+## 在外部 backend 上运行 {#external-backend}
+
+`--tileops-target` 选择公开 op 的实现。benchmark 函数选择对比实现，并把它们的 callable 传给 `compare()`。选择 target 不会替换这些 callable，也不会选择另一个测试文件。
+
+例如，现有 FP8 grouped GEMM benchmark 选择 DeepGEMM。要把 MUSA 实现与另一条基线比较，可以另写入口，复用同一组公共 case。将下面的代码保存为 TileOPs checkout 中的 `benchmarks/local/musa_fp8.py`：
+
+```python
+import pytest
+
+from benchmarks import api as bench
+from tileops.moe import MoEGroupedGEMMFP8FwdOp
+
+
+@pytest.mark.parametrize("case", bench.cases(MoEGroupedGEMMFP8FwdOp))
+def test_musa_fp8_bench(case):
+    op = MoEGroupedGEMMFP8FwdOp(**case.arguments)
+    baseline = case.reference
+    bench.Runner(op, case).compare({"torch-ref": baseline})
+```
+
+这个起步示例在 case 的设备上对公共 Torch reference 计时，无需厂商适配器；它不是 MATE/MUTLASS 实现。reference 同时是正确性 oracle，其校验状态遵循[对 reference 本身计时](#verify)的规则。
+
+调用顺序如下：
+
+1. pytest 收集命令行显式指定的文件，按 manifest case 逐个调用测试函数。
+2. 测试函数构造公开 op，把基线 callable 传给 `compare()`。
+3. Runner 按 workload reference 校验 op，再对双方计时。调用 op 时走所选 backend 的 builder/kernel；调用基线时直接执行传入的 callable。
+
+### 运行示例 {#external-backend-run}
+
+使用兼容的 TileOPs 和 Torch/Torch-MUSA 环境，并安装服务 `MoEGroupedGEMMFP8FwdOp` 的 backend。Torch-MUSA 还须支持 workload 的输入生成与 reference 用到的 Torch 运算。下面的命令假定注册的 target 名为 `musa`；实际名称不同则替换。
+
+在 TileOPs checkout 根目录执行命令。`benchmarks` 和 `workloads` 来自 checkout，不包含在 runtime wheel 中。文件放在 `benchmarks/` 下，pytest 会加载根目录的 target/device 配置，以及 benchmark 的计时、报告和清理配置。如果文件位于另一个仓库，需要在那里接入这些设施；只 import Runner 不会加载 pytest hook。
+
+先列出 case，再验证正确性，最后计时：
+
+```bash
+python -m pytest benchmarks/local/musa_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --collect-only -q
+
+python -m pytest benchmarks/local/musa_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --tileops-verify -q
+
+python -m pytest benchmarks/local/musa_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 \
+  --junitxml=musa-fp8.xml -q
+```
+
+初次只跑一个 case 时，把文件参数换成收集输出中的完整 node ID，并加引号。文件名 `musa_fp8.py` 需要显式指定，不匹配默认的 `test_*.py` 或 `bench_*.py` 收集模式。运行原来的 DeepGEMM 入口仍会选择 DeepGEMM，并按[基线可用性规则](../../backends.md#reports)处理。
+
+完成测量的 case 报告 `tileops` 与 `torch-ref` 的计时。MUSA 使用设备事件，标为 `timing=events`，见[计时](#timing)。只验证的运行不产生计时行；读报告时还要查看验证标记与跳过的 case。
+
+### 传入厂商回调 {#external-backend-vendor}
+
+使用厂商基线时，将 reference 的赋值和比较调用替换为：
+
+```python
+baseline = make_mate_baseline(case)
+bench.Runner(op, case).compare({"mate": baseline})
+```
+
+这里的 `make_mate_baseline` 是 backend 作者实现并导入测试文件的辅助函数，不是 TileOPs hook 或 MATE API 名称。测试函数直接调用它；它返回 callable 或 `bench.Implementation`，交给 Runner 执行。其实现取决于所安装的厂商库，以及 case 的 masked 或 contiguous 布局。
+
+适配器从 `case.inputs` 构造参数，按需读取 `case.arguments` 中的布局参数，保持相同的数学输入和输出契约。库需要适配后的参数、私有输出缓冲区或状态恢复时，按[传入对比实现](#implementation)使用 `args` 和 `reset`，遵循 case 的 copy 规则。回调返回 workload 要检查的结果；只写缓冲区的厂商函数需要由适配器返回该缓冲区。
+
+厂商回调与 op 使用同一份 `case.reference` 和 `case.verification` 校验。数值失败仍在计时前中止比较。厂商适配器由 backend 维护；输入、正确性规则与测量继续由公共 workload 和 Runner 管理。
+
 ## compare() 的执行过程 {#compare}
 
 ![compare() 的执行顺序](img/execution.svg)

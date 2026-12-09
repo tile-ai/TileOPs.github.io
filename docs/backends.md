@@ -731,6 +731,11 @@ only on CUDA:
 | Selected | The case fails | The case is skipped, with the reason |
 | Preferred | Its column is dropped | Its column is dropped |
 
+To compare against a backend's own baseline, pass its callable to the shared Runner
+from a separate benchmark entrypoint. See [Running on an external backend](user-guide/benchmark/writing.md#external-backend)
+for an example using public workload cases. Selecting a target changes the Op
+implementation, not the baselines chosen by an existing entrypoint.
+
 ### A backend's test claim {#test-claim}
 
 A backend runs the op layer's existing tests on its own device:
