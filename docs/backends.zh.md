@@ -583,7 +583,7 @@ baseline 库在运行设备上不能运行（没有安装，或只能在 CUDA �
 | 必选对照 | 这个 case 失败 | 这个 case 跳过并写明原因 |
 | 可选对照 | 去掉这一列 | 去掉这一列 |
 
-要与 backend 自己提供的基线比较，可以在 backend 仓库维护 benchmark 入口，把基线 callable 传给公共 Runner。复用公共 workload case、加载公共 pytest 配置的示例见[在外部 backend 上运行](user-guide/benchmark/writing.md#external-backend)。选择 target 改变的是 op 实现，不会替换现有入口选择的基线。
+backend 可以通过自己的 pytest 插件覆盖公共 benchmark 的测试函数体，将自己的 baseline callable 传给公共 Runner，同时仍由 pytest 收集 TileOPs 原入口和 case。示例见[覆盖公共 benchmark](user-guide/benchmark/writing.md#external-backend)，无需修改 TileOPs 主仓源码。仅选择 target 只改变 op 实现；还须加载外部插件，才会替换 benchmark 函数体。
 
 ### backend 的测试结论 {#test-claim}
 

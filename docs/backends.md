@@ -731,12 +731,12 @@ only on CUDA:
 | Selected | The case fails | The case is skipped, with the reason |
 | Preferred | Its column is dropped | Its column is dropped |
 
-To compare against a backend's own baseline, pass its callable to the shared Runner
-from a benchmark entrypoint maintained in the backend repository. See
-[Running on an external backend](user-guide/benchmark/writing.md#external-backend)
-for an example using public workload cases and loading the shared pytest configuration.
-Selecting a target changes the Op
-implementation, not the baselines chosen by an existing entrypoint.
+A backend-owned pytest plugin can override a shared benchmark's test body and pass
+its own baseline callable to the shared Runner, while pytest still collects the
+original TileOPs entrypoint and cases. See
+[Overriding a shared benchmark](user-guide/benchmark/writing.md#external-backend).
+The example needs no TileOPs source changes. Selecting a target alone changes the Op
+implementation; the external plugin must also be loaded to replace the benchmark body.
 
 ### A backend's test claim {#test-claim}
 
