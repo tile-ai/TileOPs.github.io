@@ -731,6 +731,13 @@ only on CUDA:
 | Selected | The case fails | The case is skipped, with the reason |
 | Preferred | Its column is dropped | Its column is dropped |
 
+A backend-owned pytest plugin can override a shared benchmark's test body and pass
+its own baseline callable to the shared Runner, while pytest still collects the
+original TileOPs entrypoint and cases. See
+[Overriding a shared benchmark](user-guide/benchmark/writing.md#external-backend).
+The example needs no TileOPs source changes. Selecting a target alone changes the Op
+implementation; the external plugin must also be loaded to replace the benchmark body.
+
 ### A backend's test claim {#test-claim}
 
 A backend runs the op layer's existing tests on its own device:

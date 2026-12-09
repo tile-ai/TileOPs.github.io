@@ -136,6 +136,108 @@ vendor = bench.Implementation(
 
 数值误差超出容差属于校验失败，与语义不同是两回事，不能用这个字段绕过。
 
+## 从外部 backend 覆盖公共 benchmark {#external-backend}
+
+`--tileops-target` 选择公开 op 的实现，不会替换 benchmark 选择的基线。例如，FP8 grouped GEMM 入口在调用 `Runner.compare()` 前构造 DeepGEMM。外部 backend 可以保留这个入口及其参数化 case，通过 backend 自己的 pytest 插件，在构造 DeepGEMM 之前接管测试函数体，无需修改 TileOPs 主仓源码。
+
+将下面的代码保存为 backend 仓库根目录的 `tileops_musa_bench_plugin.py`。插件由 callback、override 表和一份公共 pytest hook 组成。callback 不是独立收集的测试；它接收原测试的 `case`，不需要再声明 `@pytest.mark.parametrize`。
+
+```python
+import pytest
+
+
+def run_musa_fp8(case):
+    from benchmarks import api as bench
+    from tileops.moe import MoEGroupedGEMMFP8FwdOp
+
+    op = MoEGroupedGEMMFP8FwdOp(**case.arguments)
+    baseline = case.torch
+    if baseline is None:
+        pytest.skip("MUSA example: this case has no Torch baseline")
+    bench.Runner(op, case).compare({"torch": baseline})
+
+
+OVERRIDES = {
+    (
+        "benchmarks.ops.bench_moe_grouped_gemm_fp8",
+        "test_moe_grouped_gemm_fp8_bench",
+    ): run_musa_fp8,
+}
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_pyfunc_call(pyfuncitem):
+    if pyfuncitem.config.getoption("--tileops-target", default=None) != "musa":
+        return None
+    original = pyfuncitem.obj
+    replacement = OVERRIDES.get((original.__module__, original.__qualname__))
+    if replacement is None:
+        return None
+    pyfuncitem.user_properties.append(
+        ("benchmark_override", f"{replacement.__module__}.{replacement.__qualname__}")
+    )
+    replacement(case=pyfuncitem.funcargs["case"])
+    return True
+```
+
+示例选择 `case.torch`：优先使用 workload 的 `torch_program`，没有时使用 reference。这是教学基线，不是 MATE/MUTLASS，也不代表 MUSA 上最快的实现。回退到 reference 时，校验状态遵循[对 reference 本身计时](#verify)的规则。
+
+### override 的调用链 {#external-backend-hook}
+
+1. `-p tileops_musa_bench_plugin` 导入模块，向 pytest 注册 hook。这与注册 op runtime builder 的 `tileops.backends` 机制独立。
+2. pytest 收集 TileOPs 原 benchmark，使用原有 case 参数化，正常加载主仓根目录和 benchmark 目录的 `conftest.py`。
+3. fixture setup 完成后，pytest 调用 `pytest_pyfunc_call`。`pyfuncitem.obj` 是原测试函数对象；override 表按其模块名和限定函数名匹配，取得 backend callback。示例只处理显式 `musa` target，不处理 `detect`。
+4. hook 把当前 `case` 传给 callback。callback 构造公开 op，把选定的 baseline callable 交给公共 Runner。op 通过已注册的 backend builder 执行，Runner 负责验证和计时。
+5. hook 返回 `True`，阻止 pytest 默认调用原测试函数体。报告 hook 和 teardown 仍会执行，保留原 node ID，并增加 `benchmark_override` JUnit 属性。
+
+[`pytest_pyfunc_call`](https://docs.pytest.org/en/stable/reference/reference.html#pytest.hookspec.pytest_pyfunc_call) 是已有的 first-result hook：返回 `None` 继续调用下一个实现，返回非 `None` 则停止。`tryfirst=True` 使本实现优先于 pytest 默认实现执行；其他插件也可以参与。应先调用 callback，再返回 `True`；若直接返回 callback 通常返回的 `None`，原测试函数体也会执行。失败和跳过仍正常传播。
+
+插件加载后，会对本次选择运行、适用该 hook 的 Python 测试 item 做判定；未匹配函数和其他 target 保持原行为。每个执行的 case 判定一次，不进入 Runner 的计时区间。它不会绕过模块导入、收集、skip 标记或 fixture。本入口的 DeepGEMM 构造位于被替换的函数体内；其他文件若在模块顶层导入 CUDA 依赖，该依赖仍会加载。
+
+### 运行示例 {#external-backend-run}
+
+使用兼容的 TileOPs 和 Torch/Torch-MUSA 版本，并安装注册 `musa` target、服务 `MoEGroupedGEMMFP8FwdOp` 的 backend。Torch-MUSA 还须支持 workload 的输入生成、reference 和 Torch baseline。准备兼容的 TileOPs 源码 checkout：`benchmarks` 和 `workloads` 是 checkout 中的工具，不属于 runtime wheel。
+
+在 TileOPs checkout 中，让外部插件可以被导入，并选择原测试文件。`-p torch_musa` 在仓库配置设置运行设备之前初始化设备扩展，无需自定义 launcher 或手动导入 `conftest.py`。先收集 case，再检查正确性，最后计时：
+
+```bash
+cd /path/to/TileOPs
+export PYTHONPATH="/path/to/TileOPs-MUSA${PYTHONPATH:+:$PYTHONPATH}"
+
+python -m pytest -p torch_musa -p tileops_musa_bench_plugin \
+  benchmarks/ops/bench_moe_grouped_gemm_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --collect-only -q
+
+python -m pytest -p torch_musa -p tileops_musa_bench_plugin \
+  benchmarks/ops/bench_moe_grouped_gemm_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --tileops-verify -q
+
+python -m pytest -p torch_musa -p tileops_musa_bench_plugin \
+  benchmarks/ops/bench_moe_grouped_gemm_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --junitxml=musa-fp8.xml -q
+```
+
+初次只跑一个 case 时，把文件参数换成收集输出中的完整 node ID，并加引号。`--collect-only` 不执行 override。没有加载覆盖插件时，原测试函数体仍选择 DeepGEMM，并遵循[基线可用性规则](../../backends.md#reports)。
+
+backend CI 应固定 TileOPs 版本，并随之维护精确的函数键和 callback。主仓函数改名后将不再匹配；检查已执行用例报告中的 `benchmark_override` 属性，确认实际执行了哪个 callback。示例支持选定函数的 `case` 参数；其他签名需要对应的参数适配。原测试函数体的后续修改不会自动被 replacement 继承。
+
+实际测量的 case 报告 `tileops` 与 `torch` 计时；MUSA 使用设备事件，标记为 `timing=events`，见[计时](#timing)。只验证的运行没有计时行，读报告时也要检查验证标记和跳过用例。本示例尚未经过 MUSA 实机验证。
+
+### 传入厂商回调 {#external-backend-vendor}
+
+在 `run_musa_fp8` 中，将 Torch baseline 的选择和比较替换为：
+
+```python
+baseline = make_mate_baseline(case)
+bench.Runner(op, case).compare({"mate": baseline})
+```
+
+`make_mate_baseline` 是 backend 作者实现并导入 callback 的辅助函数，不是 TileOPs hook 或 MATE API 名称。它返回 callable 或 `bench.Implementation` 供 Runner 执行；实现取决于所安装的厂商库，以及 case 的 masked 或 contiguous 布局。
+
+从 `case.inputs` 构造参数，按需读取 `case.arguments` 中的布局信息，保持相同的数学输入和输出契约。需要适配参数、私有输出缓冲区或状态恢复时，按[传入对比实现](#implementation)使用 `args` 和 `reset`，遵循 case 的 copy 规则。只写缓冲区的厂商函数需要适配器返回该缓冲区。
+
+厂商回调与 op 使用相同的 `case.reference` 和 `case.verification` 校验，数值失败仍在计时前中止比较。适配器由 backend 维护；共享输入、验证规则和测量由公共 workload 与 Runner 管理。
+
 ## compare() 的执行过程 {#compare}
 
 ![compare() 的执行顺序](img/execution.svg)

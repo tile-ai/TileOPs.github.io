@@ -167,6 +167,161 @@ causes an error before timing.
 Use this field only for differences in semantics. A numerical error beyond tolerance
 is a failed check, not a semantic difference.
 
+## Override a shared benchmark from an external backend {#external-backend}
+
+`--tileops-target` selects the implementation of the public Op; it does not replace the
+baselines chosen by a benchmark. For example, the FP8 grouped GEMM entrypoint constructs
+DeepGEMM before calling `Runner.compare()`. An external backend can keep this entrypoint
+and its parametrized cases, and use a backend-owned pytest plugin to replace the test
+body before it constructs DeepGEMM. No TileOPs source changes are needed.
+
+Save the following as `tileops_musa_bench_plugin.py` at the backend repository root.
+It has a callback, an override table, and one shared pytest hook. The callback is not a
+separately collected test: it receives the original test's `case` and needs no
+`@pytest.mark.parametrize` decorator.
+
+```python
+import pytest
+
+
+def run_musa_fp8(case):
+    from benchmarks import api as bench
+    from tileops.moe import MoEGroupedGEMMFP8FwdOp
+
+    op = MoEGroupedGEMMFP8FwdOp(**case.arguments)
+    baseline = case.torch
+    if baseline is None:
+        pytest.skip("MUSA example: this case has no Torch baseline")
+    bench.Runner(op, case).compare({"torch": baseline})
+
+
+OVERRIDES = {
+    (
+        "benchmarks.ops.bench_moe_grouped_gemm_fp8",
+        "test_moe_grouped_gemm_fp8_bench",
+    ): run_musa_fp8,
+}
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_pyfunc_call(pyfuncitem):
+    if pyfuncitem.config.getoption("--tileops-target", default=None) != "musa":
+        return None
+    original = pyfuncitem.obj
+    replacement = OVERRIDES.get((original.__module__, original.__qualname__))
+    if replacement is None:
+        return None
+    pyfuncitem.user_properties.append(
+        ("benchmark_override", f"{replacement.__module__}.{replacement.__qualname__}")
+    )
+    replacement(case=pyfuncitem.funcargs["case"])
+    return True
+```
+
+The example compares against `case.torch`: the workload's `torch_program`, or its
+reference where none is declared. It is a teaching baseline, not MATE/MUTLASS or a claim
+about the fastest MUSA implementation. When it falls back to the reference, the check
+status follows [timing the reference itself](#verify).
+
+### How the override runs {#external-backend-hook}
+
+1. `-p tileops_musa_bench_plugin` imports the module and registers its hook with pytest.
+   This is separate from `tileops.backends`, which registers the Op's runtime builder.
+2. pytest collects the original TileOPs benchmark and parametrizes it with the original
+   cases. Its normal root and benchmark `conftest.py` files load automatically.
+3. After fixture setup, pytest calls `pytest_pyfunc_call`. `pyfuncitem.obj` is the
+   original test function; the table matches its module and qualified name and supplies
+   the backend callback. Only the explicit `musa` target is handled; `detect` is not.
+4. The hook passes the existing `case` to that callback. The callback constructs the
+   public Op and passes the chosen baseline callable to the shared Runner. The Op uses
+   the registered backend builder; the Runner verifies and times the implementations.
+5. Returning `True` stops pytest's default test-function call. The original test body
+   is not executed. Report hooks and teardown still run, keeping the original node ID
+   and adding the `benchmark_override` JUnit property.
+
+[`pytest_pyfunc_call`](https://docs.pytest.org/en/stable/reference/reference.html#pytest.hookspec.pytest_pyfunc_call)
+is an existing first-result hook: `None` lets the next implementation run, while a
+non-`None` result stops it. `tryfirst=True` runs this implementation ahead of pytest's
+default; other plugins can also participate. Call the callback and then return `True`:
+returning the callback's usual `None` would also execute the original test body.
+Failures and skips propagate normally.
+
+The loaded plugin checks each applicable Python test item in the selected run; unmatched
+functions and other targets retain their normal behavior. This check happens once per
+executed case, outside the Runner's timed calls. It does not bypass module imports,
+collection, skip marks or fixtures. In this entrypoint, DeepGEMM is constructed inside
+the replaced function; a module-level CUDA dependency in another file would still load.
+
+### Run the example {#external-backend-run}
+
+Use compatible TileOPs and Torch/Torch-MUSA versions, with a backend installed that
+registers the `musa` target and serves `MoEGroupedGEMMFP8FwdOp`. Torch-MUSA must support
+the workload's input generation, reference and Torch baseline. Keep a compatible TileOPs
+source checkout: `benchmarks` and `workloads` are checkout tools, not runtime-wheel modules.
+
+From that checkout, make the external plugin importable and select the original file.
+`-p torch_musa` initializes the device extension before the repository configuration
+sets the run device. No custom launcher or manual import of `conftest.py` is needed.
+First collect the cases, then check correctness, then measure:
+
+```bash
+cd /path/to/TileOPs
+export PYTHONPATH="/path/to/TileOPs-MUSA${PYTHONPATH:+:$PYTHONPATH}"
+
+python -m pytest -p torch_musa -p tileops_musa_bench_plugin \
+  benchmarks/ops/bench_moe_grouped_gemm_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --collect-only -q
+
+python -m pytest -p torch_musa -p tileops_musa_bench_plugin \
+  benchmarks/ops/bench_moe_grouped_gemm_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --tileops-verify -q
+
+python -m pytest -p torch_musa -p tileops_musa_bench_plugin \
+  benchmarks/ops/bench_moe_grouped_gemm_fp8.py \
+  --tileops-target=musa --tileops-device=musa:0 --junitxml=musa-fp8.xml -q
+```
+
+To start with one case, replace the file argument with a complete quoted node ID from
+the collection output. `--collect-only` does not execute the override. Without the
+override plugin, the original test body still selects DeepGEMM and follows the
+[baseline availability policy](../../backends.md#reports).
+
+Pin the TileOPs revision in backend CI and maintain the exact function key and callback
+with it. A renamed function no longer matches the table. Check the `benchmark_override`
+property in executed-case reports to confirm which callback ran. This example supports
+the selected function's `case` argument; another signature needs its own argument adapter.
+Changes to the original test body are not inherited by the replacement.
+
+Measured cases report `tileops` and `torch` timings; MUSA uses device events, reported
+as `timing=events` (see [Timing](#timing)). Verification-only runs produce no timing rows.
+Inspect verification flags and skipped cases as well as timings. This example has not
+been validated on MUSA hardware.
+
+### Supply a vendor callback {#external-backend-vendor}
+
+In `run_musa_fp8`, replace the Torch baseline selection and comparison with:
+
+```python
+baseline = make_mate_baseline(case)
+bench.Runner(op, case).compare({"mate": baseline})
+```
+
+`make_mate_baseline` is a helper the backend author implements and imports into the
+callback. It is not a TileOPs hook or a MATE API name. It returns a callable or
+`bench.Implementation` for the Runner; its implementation depends on the installed
+vendor library and the case's masked or contiguous layout.
+
+Build arguments from `case.inputs`, reading layout parameters from `case.arguments` as
+needed, and preserve the mathematical inputs and output contract. For adapted arguments,
+private output buffers or state restoration, use `args` and `reset` as described in
+[Passing implementations](#implementation), following the case's copy policy. A vendor
+function that only writes a buffer needs an adapter that returns that buffer.
+
+The vendor callback is checked against the same `case.reference` with the same
+`case.verification` as the Op. A numerical failure still stops the comparison before
+timing. The backend owns the adapter; the public workload and Runner own the shared
+inputs, verification policy and measurement.
+
 ## Inside compare() {#compare}
 
 ![The order bench.Runner.compare() runs in](img/execution.svg)
