@@ -140,7 +140,7 @@ vendor = bench.Implementation(
 
 `--tileops-target` 选择公开 op 的实现。benchmark 函数选择对比实现，并把它们的 callable 传给 `compare()`。选择 target 不会替换这些 callable，也不会选择另一个测试文件。
 
-例如，现有 FP8 grouped GEMM benchmark 选择 DeepGEMM。要把 MUSA 实现与另一条基线比较，可以另写入口，复用同一组公共 case。将下面的代码保存为 TileOPs checkout 中的 `benchmarks/local/musa_fp8.py`：
+例如，现有 FP8 grouped GEMM benchmark 选择 DeepGEMM。要把 MUSA 实现与另一条基线比较，可以在 backend 仓库另写入口，复用同一组公共 case。backend 维护测试、厂商适配器和 CI 调用，TileOPs 提供 workload 和 Runner。将下面的代码保存为 backend 仓库中的 `tests/benchmarks/test_musa_fp8.py`：
 
 ```python
 import pytest
@@ -160,7 +160,7 @@ def test_musa_fp8_bench(case):
 
 调用顺序如下：
 
-1. pytest 收集命令行显式指定的文件，按 manifest case 逐个调用测试函数。
+1. backend 的启动脚本加载公共 pytest 配置。pytest 收集命令行指定的 backend 测试文件，按 manifest case 逐个调用测试函数。
 2. 测试函数构造公开 op，把基线 callable 传给 `compare()`。
 3. Runner 按 workload reference 校验 op，再对双方计时。调用 op 时走所选 backend 的 builder/kernel；调用基线时直接执行传入的 callable。
 
@@ -168,23 +168,67 @@ def test_musa_fp8_bench(case):
 
 使用兼容的 TileOPs 和 Torch/Torch-MUSA 环境，并安装服务 `MoEGroupedGEMMFP8FwdOp` 的 backend。Torch-MUSA 还须支持 workload 的输入生成与 reference 用到的 Torch 运算。下面的命令假定注册的 target 名为 `musa`；实际名称不同则替换。
 
-在 TileOPs checkout 根目录执行命令。`benchmarks` 和 `workloads` 来自 checkout，不包含在 runtime wheel 中。文件放在 `benchmarks/` 下，pytest 会加载根目录的 target/device 配置，以及 benchmark 的计时、报告和清理配置。如果文件位于另一个仓库，需要在那里接入这些设施；只 import Runner 不会加载 pytest hook。
+单独准备一份 TileOPs 源码 checkout，版本须与已安装的 runtime 和 backend 兼容。`benchmarks` 和 `workloads` 来自这份 checkout，不包含在 runtime wheel 中。例如：
 
-先列出 case，再验证正确性，最后计时：
+```text
+workspace/
+├── TileOPs/                         # 公共 workload 和 benchmark 设施
+└── TileOPs-MUSA/                    # backend 仓库
+    ├── tools/run_benchmarks.py
+    └── tests/benchmarks/test_musa_fp8.py
+```
+
+只 import Runner 不会加载另一个 checkout 的 pytest hook。将下面的启动脚本保存为 backend 仓库中的 `tools/run_benchmarks.py`。它通过 [pytest 的 plugin 参数](https://docs.pytest.org/en/stable/how-to/usage.html#calling-pytest-from-python-code)，加载 TileOPs 根目录的 target/device 配置，以及 benchmark 的计时、报告和清理配置：
+
+```python
+import importlib
+import importlib.util
+import os
+import sys
+from pathlib import Path
+
+import pytest
+import torch_musa  # noqa: F401 -- initialize the MUSA device before pytest configures it
+
+
+def main():
+    source = Path(os.environ["TILEOPS_SOURCE"]).resolve()
+    sys.path.insert(0, str(source))
+
+    spec = importlib.util.spec_from_file_location(
+        "_tileops_run_config", source / "conftest.py"
+    )
+    run_config = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = run_config
+    spec.loader.exec_module(run_config)
+    benchmark_config = importlib.import_module("benchmarks.conftest")
+
+    return pytest.main(sys.argv[1:], plugins=[run_config, benchmark_config])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+这是由 backend 维护、衔接当前 checkout 中 `conftest.py` 的启动脚本，不是已安装的 TileOPs pytest 插件。backend 的 CI 应固定源码版本，并随之维护这段接入代码。用它执行 TileOPs checkout 之外的 backend benchmark 文件；若选择 TileOPs 自己的测试文件，可能再次加载相同的 hook。backend 已有配置也不应重复注册这些选项或 hook。
+
+在 backend 仓库根目录，将 `TILEOPS_SOURCE` 指向这份 checkout。先列出 case，再验证正确性，最后计时：
 
 ```bash
-python -m pytest benchmarks/local/musa_fp8.py \
+export TILEOPS_SOURCE="$(cd ../TileOPs && pwd)"
+
+python tools/run_benchmarks.py tests/benchmarks/test_musa_fp8.py \
   --tileops-target=musa --tileops-device=musa:0 --collect-only -q
 
-python -m pytest benchmarks/local/musa_fp8.py \
+python tools/run_benchmarks.py tests/benchmarks/test_musa_fp8.py \
   --tileops-target=musa --tileops-device=musa:0 --tileops-verify -q
 
-python -m pytest benchmarks/local/musa_fp8.py \
+python tools/run_benchmarks.py tests/benchmarks/test_musa_fp8.py \
   --tileops-target=musa --tileops-device=musa:0 \
   --junitxml=musa-fp8.xml -q
 ```
 
-初次只跑一个 case 时，把文件参数换成收集输出中的完整 node ID，并加引号。文件名 `musa_fp8.py` 需要显式指定，不匹配默认的 `test_*.py` 或 `bench_*.py` 收集模式。运行原来的 DeepGEMM 入口仍会选择 DeepGEMM，并按[基线可用性规则](../../backends.md#reports)处理。
+初次只跑一个 case 时，把文件参数换成收集输出中的完整 node ID，并加引号。backend 的 CI 显式选择这个测试文件；仅选择 `musa` target 不会自动发现它。运行 TileOPs 原来的 DeepGEMM 入口仍会选择 DeepGEMM，并按[基线可用性规则](../../backends.md#reports)处理。
 
 完成测量的 case 报告 `tileops` 与 `torch-ref` 的计时。MUSA 使用设备事件，标为 `timing=events`，见[计时](#timing)。只验证的运行不产生计时行；读报告时还要查看验证标记与跳过的 case。
 

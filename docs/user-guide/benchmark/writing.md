@@ -175,8 +175,9 @@ Selecting a target does not replace those callables or select a different test f
 
 For example, the existing FP8 grouped GEMM benchmark selects DeepGEMM. To measure a
 MUSA implementation against another baseline, write a separate entrypoint using the
-same public cases. Save the following as `benchmarks/local/musa_fp8.py` in a TileOPs
-checkout:
+same public cases in the backend repository. The backend maintains the test, vendor
+adapter and CI invocation; TileOPs supplies the workloads and Runner. Save the following
+as `tests/benchmarks/test_musa_fp8.py` in the backend repository:
 
 ```python
 import pytest
@@ -199,8 +200,8 @@ reference is also the correctness oracle, so its check status follows the rule f
 
 The call sequence is:
 
-1. pytest collects the file explicitly selected on the command line and calls its test
-   once per manifest case.
+1. The backend's launcher loads the shared pytest configuration. pytest collects the
+   backend test selected on the command line and calls it once per manifest case.
 2. The test constructs the public Op and passes the baseline callable to `compare()`.
 3. The Runner verifies the Op against the workload reference, then times both. Calling
    the Op reaches the selected backend's builder/kernel; calling the baseline executes
@@ -213,30 +214,80 @@ serves `MoEGroupedGEMMFP8FwdOp`. Torch-MUSA must also support the Torch operatio
 by the workload's input generation and reference. The commands below assume the
 registered target is named `musa`; substitute the backend's actual target name.
 
-Run from the TileOPs checkout root. `benchmarks` and `workloads` come from the checkout,
-not the runtime wheel. Keeping the file under `benchmarks/` loads the root pytest
-configuration for target/device selection and the benchmark configuration for timing,
-reporting and cleanup. A file in another repository needs those facilities integrated
-there; importing `Runner` alone does not load pytest hooks.
+Keep a separate TileOPs source checkout at a revision compatible with the installed
+runtime and backend. `benchmarks` and `workloads` come from that checkout, not the runtime
+wheel. For example:
 
-First list the cases, then check correctness, then measure:
+```text
+workspace/
+├── TileOPs/                         # Shared workloads and benchmark facilities
+└── TileOPs-MUSA/                    # Backend repository
+    ├── tools/run_benchmarks.py
+    └── tests/benchmarks/test_musa_fp8.py
+```
+
+Importing `Runner` does not load pytest hooks from another checkout. Save this launcher
+as `tools/run_benchmarks.py` in the backend repository. It loads TileOPs' root configuration
+for target/device selection and its benchmark configuration for timing, reporting and
+cleanup through [pytest's plugin argument](https://docs.pytest.org/en/stable/how-to/usage.html#calling-pytest-from-python-code):
+
+```python
+import importlib
+import importlib.util
+import os
+import sys
+from pathlib import Path
+
+import pytest
+import torch_musa  # noqa: F401 -- initialize the MUSA device before pytest configures it
+
+
+def main():
+    source = Path(os.environ["TILEOPS_SOURCE"]).resolve()
+    sys.path.insert(0, str(source))
+
+    spec = importlib.util.spec_from_file_location(
+        "_tileops_run_config", source / "conftest.py"
+    )
+    run_config = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = run_config
+    spec.loader.exec_module(run_config)
+    benchmark_config = importlib.import_module("benchmarks.conftest")
+
+    return pytest.main(sys.argv[1:], plugins=[run_config, benchmark_config])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+This is a backend-owned bridge to the checkout's current `conftest.py` files, not an
+installed TileOPs pytest plugin. Pin the source revision in the backend's CI and maintain
+the bridge with it. Use the launcher for backend benchmark files outside the TileOPs
+checkout; selecting TileOPs' own test files could load the same hooks a second time.
+Existing backend configuration must not register the same options or hooks again.
+
+From the backend repository root, point `TILEOPS_SOURCE` at that checkout. First list
+the cases, then check correctness, then measure:
 
 ```bash
-python -m pytest benchmarks/local/musa_fp8.py \
+export TILEOPS_SOURCE="$(cd ../TileOPs && pwd)"
+
+python tools/run_benchmarks.py tests/benchmarks/test_musa_fp8.py \
   --tileops-target=musa --tileops-device=musa:0 --collect-only -q
 
-python -m pytest benchmarks/local/musa_fp8.py \
+python tools/run_benchmarks.py tests/benchmarks/test_musa_fp8.py \
   --tileops-target=musa --tileops-device=musa:0 --tileops-verify -q
 
-python -m pytest benchmarks/local/musa_fp8.py \
+python tools/run_benchmarks.py tests/benchmarks/test_musa_fp8.py \
   --tileops-target=musa --tileops-device=musa:0 \
   --junitxml=musa-fp8.xml -q
 ```
 
 To start with one case, replace the file argument with a complete quoted node ID from
-the collection output. The filename `musa_fp8.py` is selected explicitly; it does not
-match the normal `test_*.py` or `bench_*.py` discovery patterns. Running the original
-DeepGEMM entrypoint still selects DeepGEMM and follows the
+the collection output. The backend's CI selects this test file explicitly; selecting
+the `musa` target alone does not discover it. Running TileOPs' original DeepGEMM
+entrypoint still selects DeepGEMM and follows the
 [baseline availability policy](../../backends.md#reports).
 
 The measured cases report `tileops` and `torch-ref` timings. MUSA uses device events,
