@@ -97,7 +97,7 @@ FAMILY_TITLE = {
     "moe": "MoE", "linear_algebra": "GEMM", "reduction": "Reduction",
     "elementwise": "Elementwise", "convolution": "Convolution", "pool": "Pooling",
     "quantization": "Quantization & Dequantization", "sampling": "Sampling", "positional": "RoPE",
-    "fft": "FFT", "hyper_connection": "Hyper-Connections", "engram": "Engram",
+    "fft": "FFT", "hyper_connection": "Hyper-Connections", "ngram_hash": "N-gram Hash",
     "topk": "Top-k",
     "other": "Other",
 }
@@ -163,15 +163,14 @@ DATA_PAGES = [
     ("sampling", "Sampling", ["sampling"]),
     ("linear-attention", "Linear Attention", ["linear_attention"]),
     ("ssm", "SSM", ["ssm"]),
-    ("other", "Other", ["topk", "fft", "hyper_connection", "engram", "scan",
+    ("other", "Other", ["topk", "fft", "hyper_connection", "ngram_hash", "scan",
                         "other"]),
 ]
 _KEYWORD_FAMILY = [
     (("mamba", "ssd", "ssm"), "ssm"),
-    # Ahead of `conv`, which `EngramGateConv` would otherwise match, and of
-    # `mha`, which the lowercased `NGramHash` contains. Engram is its own algorithm, published on
-    # its own API page, not a linear attention.
-    (("engram", "ngram"), "engram"),
+    # Ahead of `mha`, which the lowercased `NGramHash` contains. The n-gram hash is
+    # published on its own API page, not on Attention.
+    (("ngram",), "ngram_hash"),
     (("hyper_connection",), "hyper_connection"),
     (("deltanet", "gla", "linear_attn", "recurrence"), "linear_attention"),
     (("cumsum", "cumulative", "scan", "cumprod"), "scan"),
@@ -191,7 +190,7 @@ _KEYWORD_FAMILY = [
      "reduction"),
 ]
 # The manifest declares each op's family under TileOPs' names; these are this
-# file's. `sequence_modeling` is absent: Hyper-Connections and Engram publish
+# file's. `sequence_modeling` is absent: Hyper-Connections and the n-gram hash publish
 # on pages of their own, which the family name alone cannot place.
 _MANIFEST_FAMILY = {
     "elementwise": "elementwise", "reduction": "reduction",

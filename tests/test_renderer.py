@@ -161,7 +161,7 @@ def test_sequence_modeling_ops_publish_on_their_own_api_page_family():
     # contains `mha` once lowercased and would otherwise land on the Attention page.
     module = "tileops._ops.sequence_modeling"
     assert g.family_of("NGramHashFwdOp", f"{module}.ngram_hash",
-                       "sequence_modeling") == "engram"
+                       "sequence_modeling") == "ngram_hash"
     assert g.family_of("HyperConnectionPreFwdOp", f"{module}.hyper_connection",
                        "sequence_modeling") == "hyper_connection"
 

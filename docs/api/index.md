@@ -17,7 +17,7 @@ The pages run in the order a reader meets the ops in a model: the pointwise
 transforms and the positional rotation, then the axis reductions and the
 normalizations built on them, the windowed kernels, the matmul and the
 quantization around it, then attention, the expert routing after it and sampling,
-then the sequence-model kernels. FFT, Transform, Indexing, Hyper-Connections and Engram follow, and Trace,
+then the sequence-model kernels. FFT, Transform, Indexing, Hyper-Connections and N-gram Hash follow, and Trace,
 a tool rather than an op, comes last. The Benchmarks pages use the same order.
 
 | Page | What it covers |
@@ -39,7 +39,7 @@ a tool rather than an op, comes last. The Benchmarks pages use the same order.
 | [Transform](transform.md) | the fast Walsh-Hadamard transform along the last axis |
 | [Indexing](indexing.md) | embedding lookup, concatenation and masked scatter |
 | [Hyper-Connections](hyper-connection.md) | Manifold-Constrained Hyper-Connections — the pre and post steps around a block, the fused step between two blocks, and the residual-stream collapse before the LM head — and the mix, branch injection and MoE merge of gated residual streams |
-| [Engram](engram.md) | the n-gram hash and the Engram GateConv forward |
+| [N-gram Hash](ngram-hash.md) | the n-gram hash |
 | [Trace](trace.md) | the in-kernel timeline tracer, a tool rather than an op |
 
 Two things this reference does not carry:
