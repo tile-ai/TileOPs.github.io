@@ -38,7 +38,7 @@ a tool rather than an op, comes last. The Benchmarks pages use the same order.
 | [FFT](fft.md) | the discrete transform |
 | [Transform](transform.md) | the fast Walsh-Hadamard transform along the last axis |
 | [Indexing](indexing.md) | embedding lookup, concatenation and masked scatter |
-| [Hyper-Connections](hyper-connection.md) | Manifold-Constrained Hyper-Connections — the pre and post steps around a block, the fused step between two blocks, and the residual-stream collapse before the LM head; and gated residual streams — the mix, the branch injection and the MoE merge |
+| [Hyper-Connections](hyper-connection.md) | Manifold-Constrained Hyper-Connections — the pre and post steps around a block, the fused step between two blocks, and the residual-stream collapse before the LM head — and the mix, branch injection and MoE merge of gated residual streams |
 | [Engram](engram.md) | the n-gram hash, the Engram GateConv pair and its decode step |
 | [Trace](trace.md) | the in-kernel timeline tracer, a tool rather than an op |
 

@@ -13,7 +13,7 @@
 
 ## 1. spec 的结构 {#anatomy}
 
-简化后的 SiLUAndMul spec，只用到上述字段：
+SiLUAndMul 的 spec，只保留上述字段：
 
 ```yaml
 SiLUAndMulFwdOp:

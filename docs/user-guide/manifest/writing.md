@@ -13,7 +13,7 @@ How to write argument types (optional inputs, arguments that are a scalar or a t
 
 ## 1. Structure of a spec {#anatomy}
 
-A simplified SiLUAndMul spec, using only the fields above:
+The SiLUAndMul spec, reduced to the fields above:
 
 ```yaml
 SiLUAndMulFwdOp:

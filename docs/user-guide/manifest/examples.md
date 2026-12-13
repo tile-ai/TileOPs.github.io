@@ -1,6 +1,6 @@
 # Examples
 
-This page collects five real specs from the manifest. Each spec is followed by a table that maps each form used in it to the section that describes it. The specs are taken from `src/tileops/manifest/`, with comments and some workload rows removed. The GEMM spec is reduced to the plain product, without `bias`, `activation` and `out_dtype`; `ref_api` is shown only where it is the PyTorch name.
+This page collects five real specs from the manifest. Each spec is followed by a table that maps each form used in it to the section that describes it. The specs are taken from `src/tileops/manifest/`, with comments and some workload rows removed. The GEMM spec is reduced to the plain product, without `bias`, `activation` and `out_dtype`; `ref_api` is kept only where it names a PyTorch function.
 
 ## 1. GEMMFwdOp: type family {#gemm}
 

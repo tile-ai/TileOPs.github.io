@@ -304,12 +304,10 @@ d = op(a, b)                     # every input on one device: a.device == b.devi
 #              TensorSpec(device=torch.device("acme:0"), dtype=float16, shape=(4096, 4096)),
 #              None,                             # bias, not passed
 #              trans_a=False, trans_b=True, out_dtype=None, activation=None)
-#                                                # every manifest param, by its manifest name
 #   → returns something callable
 
 # ── op layer: store it, then launch ─────────────────────────────────
-#   kernel(a, b, None)           # every input slot, the absent bias as None;
-#                                # d = a @ b.T, computed by acme's kernel
+#   kernel(a, b, None)           # d = a @ b.T, computed by acme's kernel
 ```
 
 A backend writes one of these steps, `build_gemm`, and registers it:
@@ -408,7 +406,7 @@ defined by torch.
 **Step 3, a `build_kernel` written to the manifest signature.** `RMSNormFwdOp`'s spec
 declares two inputs, `x` and an optional `weight`, and four params, `normalized_shape`,
 `eps`, `group_size` and `zero_centered`; the function's parameters follow that declaration,
-and it refuses the two params this kernel does not implement. It is in `ops/rms_norm.py`,
+and it raises when `group_size` or `zero_centered` is set, which this kernel does not implement. It is in `ops/rms_norm.py`,
 together with the kernel class `CpuRMSNorm`:
 
 ```python
@@ -795,7 +793,7 @@ backend serves an op only when its `detect` claims the device, or when it is nam
 
 ## When a kernel is rebuilt {#memo}
 
-TileOPs memoises a builder's return value per op instance, by **device, input signature and params**:
+TileOPs memoises a builder's return value per op instance, by **device, input signature, params and builder**:
 
 > the call's device (see [Call device](user-guide/manifest/calls.md#device)), plus `(dtype, shape)` taken per input in
 > `signature.inputs` order; an input that holds `None` on this call is recorded as `None`,
@@ -803,8 +801,8 @@ TileOPs memoises a builder's return value per op instance, by **device, input si
 > instance's manifest params hold at the call, and the builder the instance is bound to.
 
 **Two calls with the same key get the same kernel**, with no further call to
-`build_kernel`. A key not seen before builds: a second card under the same target, because
-an artefact compiled for one device need not launch on another, or a param reassigned to a
+`build_kernel`. A new key builds again: a second card under the same target, because an
+artefact compiled for one device need not launch on another, or a param reassigned to a
 value the instance has not been called with.
 
 How the op layer looks up that table, and what it does on a miss, is in

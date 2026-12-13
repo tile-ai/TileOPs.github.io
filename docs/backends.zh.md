@@ -247,12 +247,10 @@ d = op(a, b)                     # 所有输入必须在同一设备上：a.devi
 #              TensorSpec(device=torch.device("acme:0"), dtype=float16, shape=(4096, 4096)),
 #              None,                             # bias，未传入
 #              trans_a=False, trans_b=True, out_dtype=None, activation=None)
-#                                                # 每个 manifest 参数都按名字传入
 #   → 返回一个可调用对象
 
 # ── op 层：存入记忆表，然后 launch ─────────────────────────────────
-#   kernel(a, b, None)           # 传入每个输入位置，未传入的 bias 为 None；
-#                                # d = a @ b.T，由 acme 的 kernel 算出
+#   kernel(a, b, None)           # d = a @ b.T，由 acme 的 kernel 算出
 ```
 
 backend 只需编写其中一步，即 `build_gemm`，并把它注册进来：
@@ -321,7 +319,7 @@ def detect(device: torch.device) -> bool:
 
 两个名字含义不同：`TARGET = "torch_cpu"` 是这套 kernel 的名字，由 backend 作者决定；`device.type == "cpu"` 是它认领的设备类型，由 torch 定义。
 
-**第三步，按 manifest 签名编写 `build_kernel`。** `RMSNormFwdOp` 的 spec 声明了两个输入 `x` 与 `weight`（可选），以及四个参数 `normalized_shape`、`eps`、`group_size` 与 `zero_centered`，函数的形参与这份声明一一对应；这个 kernel 不实现后两个参数，遇到它们时报错。它与 kernel 类 `CpuRMSNorm` 一起放在 `ops/rms_norm.py` 中：
+**第三步，按 manifest 签名编写 `build_kernel`。** `RMSNormFwdOp` 的 spec 声明了两个输入 `x` 与 `weight`（可选），以及四个参数 `normalized_shape`、`eps`、`group_size` 与 `zero_centered`，函数的形参与这份声明一一对应；设置了 `group_size` 或 `zero_centered` 时报错，因为这个 kernel 不实现它们。它与 kernel 类 `CpuRMSNorm` 一起放在 `ops/rms_norm.py` 中：
 
 ```python
 def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *,
@@ -635,11 +633,11 @@ TileOPs 的 in-tree kernel（[`src/tileops/_kernels/`](https://github.com/tile-a
 
 ## kernel 的重建条件 {#memo}
 
-TileOPs 在每个 op 实例上按**设备、输入签名与参数**记住 `build_kernel` 的返回值。这个键的构成是：
+TileOPs 在每个 op 实例上按**设备、输入签名、参数与 builder**记住 `build_kernel` 的返回值。这个键的构成是：
 
 > 调用设备（见[调用设备](user-guide/manifest/calls.md#device)），加上按 `signature.inputs` 顺序逐项取出的 `(dtype, shape)`；本次持有 `None` 的输入，这一项记 `None`；调用期标量按它的 Python 类型记录，不记录它的值；最后是调用时实例各 manifest 参数的值，以及实例绑定的 builder。
 
-因此，**键相同的两次调用，TileOPs 使用同一个 kernel**，不再调用 `build_kernel`。未出现过的键会触发构造：同一个 target 的第二块卡会重新构造，因为为一块卡编译出的产物不一定能在另一块卡上启动；参数被改写为该实例未曾用过的值时也会重新构造。
+因此，**键相同的两次调用，TileOPs 使用同一个 kernel**，不再调用 `build_kernel`。新的键会重新构造：同一个 target 的第二块卡，因为为一块卡编译出的产物不一定能在另一块卡上启动；以及参数被改写为该实例未曾调用过的值。
 
 op 层如何查表、未命中时如何调用 `build_kernel`，见[一次调用如何走到 `build_kernel`](#from-op-layer)。
 
