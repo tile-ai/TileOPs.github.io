@@ -49,7 +49,7 @@ or cuda_only where needed;
 :Write the benchmark function in
 benchmarks/ops/: cases from bench.cases,
 and the implementations to compare,
-add a case entry in benchmarks/_cases/;
+add a call workload in workloads/calls/;
 :Set status to implemented;
 |System|
 :CI: the validator checks code against

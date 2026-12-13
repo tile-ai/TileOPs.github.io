@@ -8,32 +8,56 @@
 
 ## 1. 声明与持有 {#declare}
 
-`MoEExpertMLPFwdOp` 由两个 grouped GEMM 组成：
+`FusedMoEExpertsFwdOp` 通过子 op 运行路由专家：前后两个 permute、两个 grouped GEMM，以及路由数少时使用的 indexed 流水线。
 
 ```python
-class MoEExpertMLPFwdOp(Op):
+_TIGHT = ContiguousLayoutSpec.tight_physical_psum()
+
+
+class FusedMoEExpertsFwdOp(Op):
     delegate_types: ClassVar[Mapping[str, type[Op]]] = {
+        "pre_permute": MoEPrePermuteFwdOp,
         "gate_up": MoEGroupedGEMMFwdOp,
         "down": MoEGroupedGEMMFwdOp,
+        "post_permute": MoEPostPermuteFwdOp,
+        "indexed_small_route": IndexedExpertMLPFwdOp,
     }
 
-    def __init__(self, layout, activation="silu_and_mul", *, target=None):
-        """Configure two grouped GEMMs on ``layout``, the first fusing the gated activation."""
-        self.layout = layout
+    def __init__(
+        self,
+        routed_scaling_factor: float = 1.0,
+        *,
+        activation: str = "silu_and_mul",
+        target: Target = None,
+    ):
+        self.routed_scaling_factor = routed_scaling_factor
         self.activation = activation
         super().__init__(target=target)
         # Build the sub-ops now: a traced forward cannot build one on a miss.
         self._gate_up()
         self._down()
+        self._post_permute()
+        self._indexed_mlp()
 
     def _gate_up(self) -> Op:
-        return self.delegate_for("gate_up", None, layout=self.layout, activation=self.activation)
+        return self.delegate_for("gate_up", None, layout=_TIGHT, activation=self.activation)
 
     def _down(self) -> Op:
-        return self.delegate_for("down", None, layout=self.layout)
+        return self.delegate_for("down", None, layout=_TIGHT)
+
+    def _post_permute(self) -> Op:
+        epilogue = RoutingEpilogueSpec(routed_scaling_factor=self.routed_scaling_factor)
+        return self.delegate_for("post_permute", None, layout=_TIGHT, epilogue=epilogue)
+
+    def _indexed_mlp(self) -> Op | None:
+        if self.activation != "silu_and_mul":
+            return None
+        return self.delegate_for(
+            "indexed_small_route", None, routed_scaling_factor=self.routed_scaling_factor
+        )
 ```
 
-示例省略了类 docstring、`forward`、roofline 基类 `MoELayoutRowsRoofline` 与 `contraction_dtype_from`，完整代码见 [`src/tileops/_ops/moe/staged.py`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_ops/moe/staged.py)。子 op 遵循与 kernel 相同的规则：先在类上声明，再经基类的方法取得。
+示例省略了 docstring、`contraction_dtype_from`、`roofline_data_terms` 与 `forward`，完整代码见 [`src/tileops/_ops/moe/routed_expert/fused_routed_expert.py`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_ops/moe/routed_expert/fused_routed_expert.py)。构造函数不构造 `pre_permute`：`forward` 按专家数各持有一个，见[§ 3](#when)。子 op 遵循与 kernel 相同的规则：先在类上声明，再经基类的方法取得。
 
 - **声明。** `delegate_types` 按 **stage** 名映射组合 op 可能持有的子 op 类；validator 检查它与 manifest 条目的 composition 一致。
     - 映射的顺序就是 stage 的顺序，与 manifest 的 composition 一致。
@@ -79,7 +103,10 @@ class MoEExpertMLPFwdOp(Op):
 - 这样的组合 op 只在这次调用所需的子 op 都已持有之后，才能被 trace。
 - 被 trace 时，组合 op 本身不是图中的节点。没有 target 的 builder、`forward` 调用子 op 且子 op 有编译边界时，子 op 的 custom op 各自是图中的节点。
 
-`FusedMoEExpertsFwdOp` 属于第二行：它在 `forward` 中按这次调用的专家数持有 `pre_permute` 子 op，一个实例服务多个专家数。
+`FusedMoEExpertsFwdOp` 两行都用到：
+
+- 构造函数构造 `gate_up`、`down` 与 `post_permute`，`activation` 为 `silu_and_mul` 时还构造 `indexed_small_route`；
+- `forward` 按这次调用的专家数持有 `pre_permute` 子 op，一个实例服务多个专家数。
 
 ## 4. target 与组合 op {#target}
 
