@@ -80,7 +80,8 @@ the compiled path behave differently from the eager one.
 
 - **Construct the op instance once and reuse it.** The instance key is a compile-time
   constant and each instance has its own compiled graph, so constructing an instance
-  inside a loop recompiles on every iteration.
+  inside a loop recompiles on every iteration. Assigning a manifest parameter a new value
+  changes the key, and the next traced call compiles again.
 - **Strides are not passed through.** A non-contiguous input the op does not write is
   made contiguous inside the node, and an output the op allocates is always contiguous.
   When later work needs another layout, convert outside the op. An output that is a

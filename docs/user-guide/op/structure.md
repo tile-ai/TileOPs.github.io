@@ -96,13 +96,14 @@ the selected target, so they belong to the binding group.
 
 | No. | Group | Written | On undoing the target selection | Fields |
 | --- | --- | --- | --- | --- |
-| 1 | construction | at construction, never after | kept | manifest parameters, `target`, `_installed_kernel_types`, `_preferred_over`, `_keys_by_interface`, `_construction_indices`, `_instance_key`, `_building` |
+| 1 | construction | at construction, never after | kept | `target`, `_installed_kernel_types`, `_preferred_over`, `_keys_by_interface`, `_instance_identity`, `_building` |
 | 2 | binding | when a target is selected and kernels are built | reset to initial values | `_target_builder`, `_serving_target`, `_entries_by_call`, `_built_entries`, `_target_kernels` |
-| 3 | running | still written after construction | kept | `_tune_requested`, `_delegates`, `_delegate_stages`, `_effect_branches`, `_plans`, `_last_call`, `_tune_warned` |
+| 3 | running | still written after construction | kept | manifest parameters, `_construction_indices`, `_instance_key`, `_tune_requested`, `_delegates`, `_delegate_stages`, `_effect_branches`, `_plans`, `_last_call`, `_tune_warned` |
 
 Notes on Table 2:
 
-- **Construction group:** written by the constructor and `Op.__init__`. `_building` is the lock
+- **Construction group:** written by the constructor and `Op.__init__`. `_instance_identity` is
+  the instance's entry in the compile boundary's registry. `_building` is the lock
   under which concurrent calls resolve one plan or build one entry once. A composite op that
   declares no kernel of its own does not build `_installed_kernel_types`, `_preferred_over`
   or `_keys_by_interface`, and reads the empty mappings on the class attributes.
@@ -112,8 +113,11 @@ Notes on Table 2:
   initial values by `_reset_binding` on undo, see
   [Construction and calls § Failure and undo](lifecycle.md#failure).
 - **Running group:**
+    - a manifest parameter may be assigned after construction: the next plan miss solves
+      `_construction_indices` again, since a plan is keyed by the parameters, and in an op
+      with a compile boundary the assignment also recomputes `_instance_key`;
     - `_tune_requested` starts as `False`, and only `request_tune()` sets it to `True`;
-    - `_effect_branches` is decided by the manifest, this instance's construction parameters
+    - `_effect_branches` is decided by the manifest, this instance's parameters
       and the member each argument of a call holds, not by the selected target;
     - `_plans` holds the Op plan of each specialization, see
       [Construction and calls § The seven steps of a call](lifecycle.md#serve); a plan holds

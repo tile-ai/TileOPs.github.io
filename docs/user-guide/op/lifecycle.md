@@ -30,9 +30,9 @@ reason to be at construction; none of them selects or builds a kernel.
 | No. | Step | Why at construction |
 | --- | --- | --- |
 | 1 | Load the backend registry | • It must finish before any traced code<br>• An instance's first call may already be inside `torch.compile`, and dynamo cannot trace module imports and registration<br>• By convention, construction happens outside compilation |
-| 2 | Check the parameter values against the manifest, and keep the solved values as `_construction_indices` | • The parameters are settled at construction, so their errors are reported there<br>• Every call uses the solved values, so they are solved once |
+| 2 | Check the parameter values against the manifest, and keep the solved values as `_construction_indices` | • Errors in the constructor's arguments are reported at construction<br>• A call reuses the solved values; a plan miss solves them again for the parameters as they are then |
 | 3 | Install the implementation table and check the contracts, see [§ 4](#target); this also builds the two entry caches `_entries_by_call` and `_built_entries`, both empty | • The result depends on the op class's `kernel_types` and the registry, and does not change for an instance<br>• It resolves classes only and needs no device |
-| 4 | Register the instance and get its instance key | • The compile boundary's custom ops look the instance up by this string key<br>• The key must exist before tracing, as a compile-time constant, and is never reused |
+| 4 | Register the instance as `_instance_identity`, and build `_instance_key` from it; in an op with a compile boundary, the key also encodes the manifest parameters' values | • The compile boundary's custom ops look the instance up by this string key<br>• The key must exist before tracing, as a compile-time constant; no other instance gets it<br>• In an op with a compile boundary, assigning a manifest parameter recomputes it |
 | 5 | Build the binding group's `_target_kernels`, the construction group's lock `_building`, and the running group's `_delegates`, `_delegate_stages`, `_effect_branches` and `_plans`, all empty; see [Class structure and instance state § Instance state](structure.md#state) | The base class reads and writes these fields without asking whether they exist |
 
 Selecting an implementation and building a kernel wait until the call, when the tensors'
@@ -105,7 +105,7 @@ Every eager call that runs an implementation passes through one executor, `Op._e
 | 1 | `op(...)` | ops with a compile boundary | `__call__` calls the generated `_call_boundary`:<br>• a plain eager call with no execution argument runs `_execute` directly, below the in-place bookkeeping, and bumps the version of each argument it writes<br>• any other call, such as one autograd or another dispatcher mode has to see, reaches `_execute` as the custom op's eager body |
 | 2 | `op(...)` | ops without a compile boundary | `__call__` splits the arguments by `forward`'s signature, then calls `_execute` |
 | 3 | an eager `op(...)` on meta tensors | ops with a compile boundary | • Does not reach it<br>• The generated fake runs the signature check, keeps the call record, and builds the result from the signature |
-| 4 | a traced `op(...)` | ops without a compile boundary | • Does not reach it, and runs no signature check<br>• Calls the target's kernel when a target already serves the instance, and `forward` otherwise<br>• A composite's sub-ops' custom ops become nodes of the graph: tracing runs their fakes, and `_execute` is reached when the graph's nodes run |
+| 4 | a traced `op(...)` | ops without a compile boundary | • Does not reach it, and runs no signature check<br>• Selects a target from the arguments' device when the instance has none yet, then calls the target's kernel, or `forward` when no target serves it<br>• A composite's sub-ops' custom ops become nodes of the graph: tracing runs their fakes, and `_execute` is reached when the graph's nodes run |
 
 Notes on Table 2:
 
@@ -244,6 +244,8 @@ key. `Op.__init__`, in order:
    `TypeError` or `ValueError` at construction otherwise:
     - each inherits both `Kernel` and the kernel interface of its key;
     - `entry_for` is a classmethod;
+    - an implementation that declares `supported_archs` names exactly one device type in
+      `devices`;
     - `forward` takes the interface's arguments;
     - every key belongs to some interface;
     - each interface has at most one `general` implementation;

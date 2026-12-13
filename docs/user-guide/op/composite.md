@@ -34,7 +34,8 @@ class MoEExpertMLPFwdOp(Op):
         return self.delegate_for("down", None, layout=self.layout)
 ```
 
-The example leaves out the class docstring and `forward`; the full code is in
+The example leaves out the class docstring, `forward`, the roofline base class
+`MoELayoutRowsRoofline` and `contraction_dtype_from`; the full code is in
 [`src/tileops/_ops/moe/staged.py`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_ops/moe/staged.py).
 Sub-ops follow the same rule as kernels: declared on the class first, then obtained through a
 method of the base class.

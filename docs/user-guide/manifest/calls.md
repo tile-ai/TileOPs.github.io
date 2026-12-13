@@ -10,6 +10,8 @@ In the **construction** phase, the op checks parameter values against their `typ
 - whether `Maybe` parameters are given;
 - the `let` entries computable from the parameters and ADT fields.
 
+A parameter assigned after construction is checked, and these are solved again, on the next call that misses its plan.
+
 The following are known only at each call: the call-time arguments, the member each holds, and the indices solved from their tensors.
 
 Checks such as non-negative axes, refinements and `invariant` run at construction when they can already be evaluated there, and are deferred to call time otherwise.

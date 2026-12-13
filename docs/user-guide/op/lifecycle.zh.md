@@ -24,9 +24,9 @@
 | No. | 步骤 | 为什么在构造时 |
 | --- | --- | --- |
 | 1 | 加载 backend 注册表 | • 必须在任何被 trace 的代码之前完成<br>• 实例的第一次调用可能已在 `torch.compile` 中，dynamo 无法 trace 模块导入与注册<br>• 构造按约定在编译之外进行 |
-| 2 | 按 manifest 检查参数取值，把求出的值保存为 `_construction_indices` | • 参数在构造时确定，错误在构造时报出<br>• 求出的值每次调用都要用，只求一次 |
+| 2 | 按 manifest 检查参数取值，把求出的值保存为 `_construction_indices` | • 构造参数的错误在构造时报出<br>• 调用复用求出的值；plan 未命中时按当时的参数重新求 |
 | 3 | 安装实现表并检查契约，见[第 4 节](#target)；同时建立两个 entry 缓存 `_entries_by_call` 与 `_built_entries`，均为空 | • 结果由 op 类的 `kernel_types` 与注册表决定，对一个实例不变<br>• 只解析类，不需要设备 |
-| 4 | 登记实例，得到实例 key | • 编译边界的 custom op 按这个字符串 key 找回实例<br>• key 必须在 trace 之前存在，作为编译期常量，且不复用 |
+| 4 | 登记实例为 `_instance_identity`，由它得到 `_instance_key`；有编译边界的 op，key 还包含各 manifest 参数的值 | • 编译边界的 custom op 按这个字符串 key 找回实例<br>• key 必须在 trace 之前存在，作为编译期常量；不会分给其他实例<br>• 有编译边界的 op 在 manifest 参数被赋值时重新计算它 |
 | 5 | 建立绑定组的 `_target_kernels`、构造组的锁 `_building`，以及运行组的 `_delegates`、`_delegate_stages`、`_effect_branches`、`_plans`，全部为空，见[类结构与实例状态 § 实例状态](structure.md#state) | 基类读写这些字段时不判断字段是否存在 |
 
 选择实现与构造 kernel 要等到调用时张量的 dtype、shape 与设备都已知：运行 in-tree kernel 时由 `kernel_for` 选择实现并取得 entry，见[第 5 节](#kernel)；由 target 服务时由基类调用 target 的 builder 构造 kernel，见[第 4 节](#target)。
@@ -74,7 +74,7 @@
 | 1 | `op(...)` | 有编译边界 | `__call__` 调用生成的 `_call_boundary`：<br>• 没有执行参数的普通 eager 调用直接运行 `_execute`，位于 in-place 记账之下，并为它写入的每个参数增加 version<br>• 其他调用，例如需要 autograd 或其他 dispatcher 模式介入的调用，作为 custom op 的 eager 本体进入 `_execute` |
 | 2 | `op(...)` | 没有编译边界 | `__call__` 按 `forward` 的签名拆分参数，再调用 `_execute` |
 | 3 | 以 meta 张量 eager 调用 `op(...)` | 有编译边界 | • 不进入<br>• 生成的 fake 运行签名检查并保存调用记录，按签名构造结果 |
-| 4 | 被 trace 的 `op(...)` | 没有编译边界 | • 不进入，也不运行签名检查<br>• 实例已由 target 服务时调用 target 的 kernel，否则调用 `forward`<br>• 组合 op 的子 op 的 custom op 成为图中的节点：trace 时运行各自的 fake，执行图中的节点时才进入 `_execute` |
+| 4 | 被 trace 的 `op(...)` | 没有编译边界 | • 不进入，也不运行签名检查<br>• 实例尚未选定 target 时，按实参所在的设备选择，再调用 target 的 kernel；没有 target 服务时调用 `forward`<br>• 组合 op 的子 op 的 custom op 成为图中的节点：trace 时运行各自的 fake，执行图中的节点时才进入 `_execute` |
 
 表 2 的说明：
 
@@ -174,6 +174,7 @@ target 被调用前，生成的检查已经运行，基类保证以下五点：
 1. 检查实现符合 kernel 接口的契约，不合要求时在构造时抛出 `TypeError` 或 `ValueError`：
     - 同时继承 `Kernel` 与所在 key 的 kernel 接口；
     - `entry_for` 是类方法；
+    - 声明了 `supported_archs` 的实现，`devices` 中恰好只有一种设备类型；
     - `forward` 接受接口的参数；
     - 每个 key 属于某个接口；
     - 每个接口至多一个 `general` 实现；
