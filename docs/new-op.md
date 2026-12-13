@@ -1,11 +1,11 @@
 # Adding a new op
 
-Adding an op means writing code in the six places below. The order of the table is
+Adding an op means writing code in the seven places below. The order of the table is
 also the recommended order of writing.
 
-The spec is written first, because it decides what the other five files contain, and
+The spec is written first, because it decides what the other six places contain, and
 in the end they are checked against it. **The spec is the input to this workflow, and
-the other five places are written from it.**{ .keystone }
+the other six places are written from it.**{ .keystone }
 
 | # | File | Held to the spec by | Contents |
 | --- | --- | --- | --- |
@@ -13,10 +13,11 @@ the other five places are written from it.**{ .keystone }
 | 2 | [`src/tileops/_ops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_ops)`<family>/…` | the validator, against `__init__`, `forward` and the declared kernels; the checks generated around every call | the op class, subclassing `Op` |
 | 3 | [`src/tileops/_ops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_ops)`<family>/__init__.py` and [`src/tileops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops)`<family>.py` | the validator: the family's `__all__` agrees with the manifest | the op's name, exported by its family and on the public path `tileops.<family>.<Op>` |
 | 4 | [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels)`<family>/…` | — | the kernel classes, subclassing `Kernel` |
-| 5 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<name>.py` | the contract tests, which run every workload row | the numerical comparison against the reference `ref_program` |
-| 6 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<name>.py` | the validator's `bench` level | the benchmark, and the op's call workload in `workloads/calls/` |
+| 5 | [`workloads/`](https://github.com/tile-ai/TileOPs/tree/main/workloads)`<family>…` and [`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls)`<family>.py` | `bench.cases()`, which fails at collection when the op has no registered call-workload factory; each case calls the factory when the benchmark runs | the workload class: the inputs, the reference `ref_program` and the tolerance; the call-workload factory, registered in `workloads/calls/` |
+| 6 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<name>.py` | the contract tests, which run every workload row | the numerical comparison against the workload's `ref_program` |
+| 7 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<name>.py` | the validator's `bench` level | the benchmark |
 
-The steps below take `GEMMFwdOp`, the simplest matmul, through all six places, reduced
+The steps below take `GEMMFwdOp`, the simplest matmul, through all seven places, reduced
 to the plain product: the shipped op also takes `bias`, `out_dtype` and `activation`.
 
 ## Step 1: write the spec
@@ -227,7 +228,7 @@ class's `__call__` runs. Its constructor is called by the builder its own `entry
 returns, and its `forward` takes the kernel interface's parameters, the `kernel(a, b)`
 of step 2.
 
-The kernel is the only one of the six places the spec does not constrain: a kernel
+The kernel is the only one of the seven places the spec does not constrain: a kernel
 neither reads the spec nor is checked against it.
 
 The split of arguments between the constructor and the call is a hard requirement:
@@ -280,7 +281,71 @@ With the first form, the build identity `entry_for` returns contains `seq_len`, 
 every step misses the cache and compiles once, and decode cannot run at a usable
 speed.
 
-## Step 4: write the test
+## Step 4: write the workload {#workload}
+
+A workload holds what a test and a benchmark share for one op: the inputs of a call, the
+reference and the tolerance. Tests and benchmarks import it, and hold no reference or
+tolerance of their own; the split is in [Testing](design/testing.md). Workloads live under
+[`workloads/`](https://github.com/tile-ai/TileOPs/tree/main/workloads), in the family's module or package:
+
+```python
+# workloads/gemm.py
+@dataclass(eq=False)
+class GEMMWorkload(WorkloadBase):
+    m: int
+    n: int
+    k: int
+    dtype: torch.dtype
+    trans_a: bool = False
+    trans_b: bool = False
+
+    @classmethod
+    def from_call(cls, call) -> "GEMMWorkload":     # one manifest call, as a workload
+        i = call.indices
+        return cls(i["M"], i["N"], i["K"], getattr(torch, i["T"]), i["trans_a"], i["trans_b"])
+
+    def gen_inputs(self):                            # the call-time inputs, in signature order
+        shape_a = (self.k, self.m) if self.trans_a else (self.m, self.k)
+        shape_b = (self.n, self.k) if self.trans_b else (self.k, self.n)
+        return (torch.randn(*shape_a, device=run_device(), dtype=self.dtype),
+                torch.randn(*shape_b, device=run_device(), dtype=self.dtype))
+
+    def ref_program(self, a, b):                     # float32, rounded once at the output
+        a = a.T if self.trans_a else a
+        b = b.T if self.trans_b else b
+        return torch.matmul(a.float(), b.float()).to(self.dtype)
+
+    def torch_program(self, a, b):                   # PyTorch at the input dtype
+        a = a.T if self.trans_a else a
+        b = b.T if self.trans_b else b
+        return matmul_fp32_reduction(a, b)
+
+    def verification(self, *inputs):                 # the tolerance, scaled with K
+        return _summation_order_verification(self.dtype, self.k)
+```
+
+| # | Member | Rule |
+| --- | --- | --- |
+| 1 | `gen_inputs()` | returns the call-time inputs in `signature.inputs` order, on `run_device()` |
+| 2 | `ref_program(*inputs)` | computes a float result in float32 or wider, never below the output's precision, and rounds once to the output dtype, earlier only where the op's contract stores an intermediate; an integer, boolean or data-movement result is exact at its own dtype |
+| 3 | `verification(*inputs)` | optional: returns an `Exact`, `Partial` or `Custom` declaration from [`workloads/numerics.py`](https://github.com/tile-ai/TileOPs/blob/main/workloads/numerics.py); the default is `Exact()` with the dtype's tolerances |
+| 4 | `torch_program(*inputs)` | optional: the op as PyTorch runs it at the input dtype, which a benchmark times as `case.torch`; without it, `case.torch` is `ref_program` |
+| 5 | `from_call(call)` | builds the workload of one manifest call; GEMM registers it as the call-workload factory |
+
+The call-workload factory is a callable that turns a manifest call into a workload: a
+classmethod such as `from_call`, a workload class, or a plain function. It is registered
+under the op's name in the family's module in
+[`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls); without it, the benchmark fails while
+collecting its cases:
+
+```python
+# workloads/calls/gemm.py
+WORKLOADS = {
+    "GEMMFwdOp": GEMMWorkload.from_call,
+}
+```
+
+## Step 5: write the test
 
 Tests live in [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops) and compare against `ref_program`, the reference
 implementation the workload defines. Each test chooses its own
@@ -295,7 +360,25 @@ already run each row through the op.
 
 A test lists its cases in the `PARAMS` of a `FixtureBase` subclass, builds the op and the
 workload, and calls `check(workload, op, *workload.gen_inputs())` from
-[`tests/workload_test_base.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/workload_test_base.py).
+[`tests/workload_test_base.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/workload_test_base.py):
+
+```python
+# tests/ops/test_gemm.py
+class GEMMFixture(FixtureBase):
+    PARAMS = [
+        ("m, n, k, dtype, trans_a, trans_b", [
+            pytest.param(1024, 1024, 1024, torch.float16, False, False,
+                         marks=pytest.mark.smoke, id="smoke-fp16-square"),
+        ]),
+    ]
+
+
+@GEMMFixture
+def test_gemm(m, n, k, dtype, trans_a, trans_b) -> None:
+    workload = GEMMWorkload(m, n, k, dtype, trans_a, trans_b)
+    op = GEMMFwdOp(trans_a=trans_a, trans_b=trans_b)
+    check(workload, op, *workload.gen_inputs())
+```
 
 When the op has an optional input, it needs at least one case with the input passed
 and one without, because the two often run different kernels.
@@ -307,7 +390,7 @@ through `register_compile_contract` in
 A test compares the registered ops with the implemented ones that have a compile
 boundary, and fails on any difference.
 
-## Step 5: write the benchmark
+## Step 6: write the benchmark
 
 Benchmarks live in [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops). The cases are not written by hand:
 `bench.cases(<Op>)` turns each workload row, with each of its dtype cases, into one
@@ -329,10 +412,8 @@ def test_gemm_bench(case) -> None:
     bench.Runner(op, case).compare({"torch-cublas": case.torch})
 ```
 
-`bench.cases()` builds each case's workload through the op's factory in
-[`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls), which says how a manifest call becomes a workload. A new
-op adds one line to its family's module there; without it, pytest fails while collecting
-the cases.
+Each case builds its workload through the call-workload factory registered in
+[Step 4](#workload).
 
 A benchmark also records at least one non-TileOPs implementation; without one, the row
 has nothing to compare against. Where an implementation needs its input converted, the
@@ -341,9 +422,9 @@ private arguments, and the order in which they are checked and timed, are in
 [Writing benchmarks](user-guide/benchmark/writing.md); what the reported numbers mean
 is in [How a benchmark is timed](timing.md).
 
-## Step 6: flip the status, and let CI take over
+## Step 7: flip the status, and let CI take over
 
-With the other five places written, run the three commands below to check the work:
+With the other six places written, run the three commands below to check the work:
 
 ```bash
 python scripts/validate_manifest.py --check-op GEMMFwdOp   # spec and code agree
