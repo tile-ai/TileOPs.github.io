@@ -1,13 +1,12 @@
 # Examples
 
-This page collects five real specs from the manifest. Each spec is followed by a table that maps each form used in it to the section that describes it. The specs are taken from `src/tileops/manifest/`, with comments and some workload rows removed.
+This page collects five real specs from the manifest. Each spec is followed by a table that maps each form used in it to the section that describes it. The specs are taken from `src/tileops/manifest/`, with comments and some workload rows removed. The GEMM spec is reduced to the plain product, without `bias`, `activation` and `out_dtype`; `ref_api` is shown only where it is the PyTorch name.
 
 ## 1. GEMMFwdOp: type family {#gemm}
 
 ```yaml
 # src/tileops/manifest/spec/gemm.yaml
 GEMMFwdOp:
-  ref_api: "torch.matmul"
   family: gemm
   status: implemented
 
@@ -122,6 +121,7 @@ MeanPoolingFwdOp:
     params:
       chunk_size: {type: int}
       accum_dtype: {type: torch.dtype}
+      validate_inputs: {type: bool, default: false, kw_only: true}
     inputs:
       x: {dtype: T, shape: "[B, S, H, D]"}
       cu_seqlens: {dtype: int32, type: "Tensor | None", default: null, shape: "[NS + 1]", values: "prefix_sum(seq_lens)", requires: ["prefix_offsets(S)"]}

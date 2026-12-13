@@ -191,7 +191,8 @@ class TensorSpec:
 TensorSpec(device=torch.device("acme:0"), dtype=torch.float16, shape=(4096, 4096))
 
 # 可读取的只有这三项
-def build_gemm(a: TensorSpec, b: TensorSpec, *, trans_a, trans_b):
+def build_gemm(a: TensorSpec, b: TensorSpec, bias: TensorSpec | None, *,
+               trans_a, trans_b, out_dtype, activation):
     m, k = a.shape                    # 形状是编译期常量，用于选择实现与 tile
     if a.dtype is not torch.float16:  # 不支持的 dtype 在这里报错
         raise ValueError(f"acme gemm needs fp16, got {a.dtype}")
@@ -234,26 +235,33 @@ d = op(a, b)                     # 所有输入必须在同一设备上：a.devi
 #   GEMMFwdOp 自己的 forward 与 kernel_for 只服务 in-tree 实现，这次不执行
 #   传给 target 的张量按 signature.inputs 排列，不写入的输入先转为连续张量
 
-# ── op 层：按设备与输入签名查外部记忆表 ─────────────────────────────
-#   ("acme:0", (float16, (4096, 4096)), (float16, (4096, 4096)))
-#   第一项是设备，其余每项对应一个输入的 (dtype, shape)
+# ── op 层：按设备、输入签名、参数与 builder 查外部记忆表 ───────────────
+#   ("acme:0", (float16, (4096, 4096)), (float16, (4096, 4096)), None, <params>, build_gemm)
+#   依次是设备、每个输入的 (dtype, shape)（未传入的 bias 记 None）、
+#   实例的 manifest 参数与 builder
 #   这是该 op 实例的第一次调用，表为空 → 未命中，进入构造
-#   设备、dtype 与形状都相同的下一次调用命中，直接进入最后一步
+#   键相同的下一次调用命中，直接进入最后一步
 
 # ── backend：op 层调用 build_gemm，张量已转为 TensorSpec ───────────────
 #   build_gemm(TensorSpec(device=torch.device("acme:0"), dtype=float16, shape=(4096, 4096)),
 #              TensorSpec(device=torch.device("acme:0"), dtype=float16, shape=(4096, 4096)),
-#              trans_a=False, trans_b=True)      # params 按 manifest 中的名字传入
+#              None,                             # bias，未传入
+#              trans_a=False, trans_b=True, out_dtype=None, activation=None)
+#                                                # 每个 manifest 参数都按名字传入
 #   → 返回一个可调用对象
 
 # ── op 层：存入记忆表，然后 launch ─────────────────────────────────
-#   kernel(a, b)                 # d = a @ b.T，由 acme 的 kernel 算出
+#   kernel(a, b, None)           # 传入每个输入位置，未传入的 bias 为 None；
+#                                # d = a @ b.T，由 acme 的 kernel 算出
 ```
 
 backend 只需编写其中一步，即 `build_gemm`，并把它注册进来：
 
 ```python
-def build_gemm(a: TensorSpec, b: TensorSpec, *, trans_a, trans_b):
+def build_gemm(a: TensorSpec, b: TensorSpec, bias: TensorSpec | None, *,
+               trans_a, trans_b, out_dtype, activation):
+    if bias is not None or out_dtype is not None or activation is not None:
+        raise ValueError("acme gemm supports the plain product only")
     m = a.shape[1] if trans_a else a.shape[0]
     if m == 1:                                  # backend 从 TensorSpec 自行判断属于哪种情形
         return AcmeGemv(a, b, trans_a, trans_b)
@@ -313,10 +321,13 @@ def detect(device: torch.device) -> bool:
 
 两个名字含义不同：`TARGET = "torch_cpu"` 是这套 kernel 的名字，由 backend 作者决定；`device.type == "cpu"` 是它认领的设备类型，由 torch 定义。
 
-**第三步，按 manifest 签名编写 `build_kernel`。** `RMSNormFwdOp` 的 spec 声明了两个输入 `x` 与 `weight`（可选），以及两个参数 `normalized_shape` 与 `eps`，函数的形参与这份声明一一对应。它与 kernel 类 `CpuRMSNorm` 一起放在 `ops/rms_norm.py` 中：
+**第三步，按 manifest 签名编写 `build_kernel`。** `RMSNormFwdOp` 的 spec 声明了两个输入 `x` 与 `weight`（可选），以及四个参数 `normalized_shape`、`eps`、`group_size` 与 `zero_centered`，函数的形参与这份声明一一对应；这个 kernel 不实现后两个参数，遇到它们时报错。它与 kernel 类 `CpuRMSNorm` 一起放在 `ops/rms_norm.py` 中：
 
 ```python
-def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *, normalized_shape, eps):
+def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *,
+                   normalized_shape, eps, group_size, zero_centered):
+    if group_size is not None or zero_centered:
+        raise ValueError("torch_cpu rms_norm supports neither group_size nor zero_centered")
     if eps is None:                     # manifest 默认为 null：取参考 API 的含义
         eps = torch.finfo(torch.float32).eps
     return CpuRMSNorm(normalized_shape, eps, x.dtype)
@@ -403,6 +414,8 @@ signature:
   params:                       # 按这些名字作为关键字参数传入
     normalized_shape: {type: "list[int] | tuple[int, ...]"}
     eps: {type: "float | None", default: null}
+    group_size: {type: "int | None", default: null, kw_only: true}
+    zero_centered: {type: bool, default: false, kw_only: true}
   inputs:                       # 声明顺序即传入顺序
     x: {dtype: T, shape: "[*B, *normalized_shape]"}
     weight: {dtype: T, shape: "[*normalized_shape]", type: "Tensor | None", default: null}
@@ -411,7 +424,8 @@ signature:
 对应的 builder 签名：
 
 ```python
-def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *, normalized_shape, eps):
+def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *,
+                   normalized_shape, eps, group_size, zero_centered):
 ```
 
 这个签名有两点约定：
@@ -621,11 +635,11 @@ TileOPs 的 in-tree kernel（[`src/tileops/_kernels/`](https://github.com/tile-a
 
 ## kernel 的重建条件 {#memo}
 
-TileOPs 按**设备加输入签名**记住 `build_kernel` 的返回值。这个键的构成是：
+TileOPs 在每个 op 实例上按**设备、输入签名与参数**记住 `build_kernel` 的返回值。这个键的构成是：
 
-> 调用设备（见[调用设备](user-guide/manifest/calls.md#device)），加上按 `signature.inputs` 顺序逐项取出的 `(dtype, shape)`；本次持有 `None` 的输入，这一项记 `None`；调用期标量按它的 Python 类型记录，不记录它的值。
+> 调用设备（见[调用设备](user-guide/manifest/calls.md#device)），加上按 `signature.inputs` 顺序逐项取出的 `(dtype, shape)`；本次持有 `None` 的输入，这一项记 `None`；调用期标量按它的 Python 类型记录，不记录它的值；最后是调用时实例各 manifest 参数的值，以及实例绑定的 builder。
 
-因此，**设备与输入签名都相同的两次调用，TileOPs 使用同一个 kernel**，不再调用 `build_kernel`。同一个 target 的第二块卡会重新构造一次，因为为一块卡编译出的产物不一定能在另一块卡上启动。参数不进入这个键，因为它们对一个 op 实例而言是固定的。
+因此，**键相同的两次调用，TileOPs 使用同一个 kernel**，不再调用 `build_kernel`。未出现过的键会触发构造：同一个 target 的第二块卡会重新构造，因为为一块卡编译出的产物不一定能在另一块卡上启动；参数被改写为该实例未曾用过的值时也会重新构造。
 
 op 层如何查表、未命中时如何调用 `build_kernel`，见[一次调用如何走到 `build_kernel`](#from-op-layer)。
 

@@ -242,7 +242,8 @@ a tensor's properties and does not contain the tensor. It is constructed by keyw
 TensorSpec(device=torch.device("acme:0"), dtype=torch.float16, shape=(4096, 4096))
 
 # and the three things it can be read for
-def build_gemm(a: TensorSpec, b: TensorSpec, *, trans_a, trans_b):
+def build_gemm(a: TensorSpec, b: TensorSpec, bias: TensorSpec | None, *,
+               trans_a, trans_b, out_dtype, activation):
     m, k = a.shape                    # shapes: compile-time constants, picking tiles
     if a.dtype is not torch.float16:  # dtype: raise here when it is unsupported
         raise ValueError(f"acme gemm needs fp16, got {a.dtype}")
@@ -291,26 +292,33 @@ d = op(a, b)                     # every input on one device: a.device == b.devi
 #   GEMMFwdOp's own forward and kernel_for serve the in-tree path only, and do not run
 #   the tensors go to the target in signature.inputs order, inputs it does not write made contiguous
 
-# ── op layer: look up the external memo table — device, then input signature ──
-#   ("acme:0", (float16, (4096, 4096)), (float16, (4096, 4096)))
-#   the device first, then one (dtype, shape) per input
+# ── op layer: look up the external memo table — device, input signature, params, builder ──
+#   ("acme:0", (float16, (4096, 4096)), (float16, (4096, 4096)), None, <params>, build_gemm)
+#   the device, one (dtype, shape) per input (None for the absent bias),
+#   then the instance's manifest params and the builder
 #   first call on this instance, so the table is empty → a miss, and it builds
-#   a later call at the same device, dtypes and shapes hits and jumps to the last step
+#   a later call with the same key hits and jumps to the last step
 
 # ── backend: the op layer calls build_gemm, with TensorSpecs, not tensors ──
 #   build_gemm(TensorSpec(device=torch.device("acme:0"), dtype=float16, shape=(4096, 4096)),
 #              TensorSpec(device=torch.device("acme:0"), dtype=float16, shape=(4096, 4096)),
-#              trans_a=False, trans_b=True)      # params by their manifest names
+#              None,                             # bias, not passed
+#              trans_a=False, trans_b=True, out_dtype=None, activation=None)
+#                                                # every manifest param, by its manifest name
 #   → returns something callable
 
 # ── op layer: store it, then launch ─────────────────────────────────
-#   kernel(a, b)                 # d = a @ b.T, computed by acme's kernel
+#   kernel(a, b, None)           # every input slot, the absent bias as None;
+#                                # d = a @ b.T, computed by acme's kernel
 ```
 
 A backend writes one of these steps, `build_gemm`, and registers it:
 
 ```python
-def build_gemm(a: TensorSpec, b: TensorSpec, *, trans_a, trans_b):
+def build_gemm(a: TensorSpec, b: TensorSpec, bias: TensorSpec | None, *,
+               trans_a, trans_b, out_dtype, activation):
+    if bias is not None or out_dtype is not None or activation is not None:
+        raise ValueError("acme gemm supports the plain product only")
     m = a.shape[1] if trans_a else a.shape[0]
     if m == 1:                                  # the backend decides the case from the specs
         return AcmeGemv(a, b, trans_a, trans_b)
@@ -398,12 +406,16 @@ the backend author's to choose, while `device.type == "cpu"` is the device type 
 defined by torch.
 
 **Step 3, a `build_kernel` written to the manifest signature.** `RMSNormFwdOp`'s spec
-declares two inputs, `x` and an optional `weight`, and two params, `normalized_shape` and
-`eps`; the function's parameters follow that declaration. It is in `ops/rms_norm.py`,
+declares two inputs, `x` and an optional `weight`, and four params, `normalized_shape`,
+`eps`, `group_size` and `zero_centered`; the function's parameters follow that declaration,
+and it refuses the two params this kernel does not implement. It is in `ops/rms_norm.py`,
 together with the kernel class `CpuRMSNorm`:
 
 ```python
-def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *, normalized_shape, eps):
+def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *,
+                   normalized_shape, eps, group_size, zero_centered):
+    if group_size is not None or zero_centered:
+        raise ValueError("torch_cpu rms_norm supports neither group_size nor zero_centered")
     if eps is None:                     # a null manifest default: the ref API's meaning
         eps = torch.finfo(torch.float32).eps
     return CpuRMSNorm(normalized_shape, eps, x.dtype)
@@ -499,6 +511,8 @@ signature:
   params:                       # passed as keyword arguments under these names
     normalized_shape: {type: "list[int] | tuple[int, ...]"}
     eps: {type: "float | None", default: null}
+    group_size: {type: "int | None", default: null, kw_only: true}
+    zero_centered: {type: bool, default: false, kw_only: true}
   inputs:                       # declaration order is call order
     x: {dtype: T, shape: "[*B, *normalized_shape]"}
     weight: {dtype: T, shape: "[*normalized_shape]", type: "Tensor | None", default: null}
@@ -507,7 +521,8 @@ signature:
 The corresponding builder signature:
 
 ```python
-def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *, normalized_shape, eps):
+def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *,
+                   normalized_shape, eps, group_size, zero_centered):
 ```
 
 The signature follows two conventions:
@@ -780,16 +795,17 @@ backend serves an op only when its `detect` claims the device, or when it is nam
 
 ## When a kernel is rebuilt {#memo}
 
-TileOPs memoises a builder's return value by **device plus input signature**:
+TileOPs memoises a builder's return value per op instance, by **device, input signature and params**:
 
 > the call's device (see [Call device](user-guide/manifest/calls.md#device)), plus `(dtype, shape)` taken per input in
 > `signature.inputs` order; an input that holds `None` on this call is recorded as `None`,
-> and a call-time scalar is recorded by its Python type, never its value.
+> and a call-time scalar is recorded by its Python type, never its value; then the values the
+> instance's manifest params hold at the call, and the builder the instance is bound to.
 
-**Two calls with the same device and input signature get the same kernel**, with no
-further call to `build_kernel`. A second card under the same target builds again, because
-an artefact compiled for one device need not launch on another. Params are not part of
-the key, because they are fixed for an op instance.
+**Two calls with the same key get the same kernel**, with no further call to
+`build_kernel`. A key not seen before builds: a second card under the same target, because
+an artefact compiled for one device need not launch on another, or a param reassigned to a
+value the instance has not been called with.
 
 How the op layer looks up that table, and what it does on a miss, is in
 [How one call reaches `build_kernel`](#from-op-layer).

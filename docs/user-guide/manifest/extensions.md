@@ -198,7 +198,7 @@ A primitive is a built-in function callable in expressions, such as `broadcast`,
 
 ## 5. Memory layout and device {#placement}
 
-- Every tensor is a call-time input. A list of values outside the type system is a construction parameter read only through its length; for example, LongRoPE's `rescale_factors` is a `list[float] | None` parameter, checked by `not present(rescale_factors) or len(rescale_factors) == D // 2`.
+- Every tensor is a call-time input. A list of values outside the type system is a construction parameter read only through its length; for example, LongRoPE's `rescale_factors` is a `list[float] | None` parameter, checked by `not present(rescale_factors) or len(rescale_factors) == rotary_dim // 2`.
 - A tensor that must be contiguous in memory declares `contiguous: true`, for example the inputs and outputs of the MoE staged ops. Calls are supported with contiguous inputs ([API Stability](../../stability.md)); a non-contiguous tensor without this declaration is not promised to work.
 - A tensor that must be on the CPU declares `device: cpu`, for example `cu_seqlens_cpu` in `GDNFwdOp`.
 - An op without call-time tensor inputs declares a `device` parameter, for example Alibi. How the call device is determined is in [Calls and validation § 4](calls.md#device).

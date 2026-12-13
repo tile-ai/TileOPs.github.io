@@ -84,16 +84,22 @@ class RMSNormFwdOp(Op):
     # the operators, their fakes, _call_boundary and compile_op_names are generated
     # from the manifest entry
     kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
+        "rms_norm_grouped": RMSNormGroupedKernel,
         "rms_norm": RMSNormKernel,
         "rms_norm_streaming": RMSNormStreamingKernel,
         "rms_norm_on_chip": RMSNormOnChipKernel,
+        "rms_norm_paired": RMSNormPairedKernel,
+        "rms_norm_staged": RMSNormStagedKernel,
         "rms_norm_two_pass": RMSNormTwoPassKernel,
     }
     interfaces: ClassVar[Mapping[str, type[KernelInterface]]] = {"rms_norm": RMSNormFwdInterface}
 
-    def __init__(self, normalized_shape, eps=None, *, target=None):
+    def __init__(self, normalized_shape, eps=None, *, group_size=None,
+                 zero_centered=False, target=None):
         self.normalized_shape = normalized_shape
         self.eps = eps
+        self.group_size = group_size
+        self.zero_centered = zero_centered
         super().__init__(target=target)
 
     def forward(self, x, weight=None):
@@ -102,12 +108,14 @@ class RMSNormFwdOp(Op):
         n = math.prod(self.normalized_shape)
         return self.kernel_for(
             "rms_norm",
-            lambda: LayerNormCall(
+            lambda: RMSNormCall(
                 device=x.device,
                 n=n,
                 eps=torch.finfo(torch.float32).eps if self.eps is None else float(self.eps),
                 dtype=x.dtype,
                 rows=x.numel() // n,
+                zero_centered=self.zero_centered,
+                group_size=self.group_size,
             ),
         )(x, weight)
 ```

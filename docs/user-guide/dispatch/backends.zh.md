@@ -28,7 +28,10 @@ from .kernels import AcmeRMSNorm
 
 register_detector(target="acme", detect=lambda device: device.type == "acme")
 
-def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *, normalized_shape, eps):
+def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *,
+                   normalized_shape, eps, group_size, zero_centered):
+    if group_size is not None or zero_centered:
+        raise ValueError("acme rms_norm supports neither group_size nor zero_centered")
     return AcmeRMSNorm(normalized_shape, eps, x.dtype)
 
 register_kernel_builder(op="RMSNormFwdOp", target="acme", build_kernel=build_rms_norm)
@@ -36,7 +39,7 @@ register_kernel_builder(op="RMSNormFwdOp", target="acme", build_kernel=build_rms
 
 - `build_kernel` 按 op 的 `signature.inputs` 顺序接收每个输入的 `TensorSpec`（未传入的可选输入为 `None`，例如 `RMSNormFwdOp` 的 `weight`），并以关键字接收 `signature.params`。它返回的 kernel 在调用时按同样的顺序接收输入张量，并以关键字接收调用方传入的输出缓冲与执行参数。导入模块时不编译任何代码，构建在 `build_kernel` 被调用时发生。
 - 返回的 kernel 可选定义 `request_tune()` 与 `config`，含义与 in-tree `Kernel` 的同名成员相同，见[接入新硬件 backend § build_kernel](../../backends.md#build-kernel)。
-- op 实例按调用设备，以及每个输入是否传入、dtype 与 shape，缓存 `build_kernel` 返回的 kernel。
+- op 实例按调用设备、每个输入是否传入及其 dtype 与 shape、各 manifest 参数的值以及 builder，缓存 `build_kernel` 返回的 kernel。
 - op 实例在第一次需要执行实现的调用中确定 target，此后不变：构造参数 `target=` 优先，其次是 `set_default_target` 设置的进程默认值，最后由各 target 的 detector 检测调用设备；没有 target 认领时使用 in-tree 实现，多个 target 认领时报 `AmbiguousTargetError`。写入张量都为空的调用不确定 target；确定 target 的那次调用失败时，选择被撤销，下一次调用重新确定。
 - 传给 target 的调用已经通过由签名生成的检查；除声明了 `device: cpu` 的张量外，所有张量位于调用设备上；所有不被写入的输入都是连续的，被写入的输入在声明了 `contiguous: true` 时是连续的；每个调用张量的起始地址都在 16 字节边界上；被写入的张量不与其他调用张量共享字节，manifest 条目在 `overlaps` 中列出的输入除外。
 - 选中的 target 没有为这个 op 注册 builder、而 op 自己持有 kernel 时，调用报 `OpNotServedError`（`OpNotAvailableError` 的子类），不退回 in-tree 实现。

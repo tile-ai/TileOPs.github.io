@@ -39,6 +39,12 @@ what runs when you call `op(...)`.
       heading_level: 3
       members: ["__init__", "forward"]
 
+::: tileops.sequence_modeling.FusedGatedDeltaNetDecodeFwdOp
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: ["__init__", "forward"]
+
 ## Kimi Delta Attention
 
 ::: tileops.linear_attention.KDAFwdOp

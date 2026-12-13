@@ -28,7 +28,10 @@ from .kernels import AcmeRMSNorm
 
 register_detector(target="acme", detect=lambda device: device.type == "acme")
 
-def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *, normalized_shape, eps):
+def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *,
+                   normalized_shape, eps, group_size, zero_centered):
+    if group_size is not None or zero_centered:
+        raise ValueError("acme rms_norm supports neither group_size nor zero_centered")
     return AcmeRMSNorm(normalized_shape, eps, x.dtype)
 
 register_kernel_builder(op="RMSNormFwdOp", target="acme", build_kernel=build_rms_norm)
@@ -36,7 +39,7 @@ register_kernel_builder(op="RMSNormFwdOp", target="acme", build_kernel=build_rms
 
 - `build_kernel` receives a `TensorSpec` for each input in the order of the op's `signature.inputs` (an optional input that is not passed is `None`, such as `RMSNormFwdOp`'s `weight`), and receives `signature.params` as keywords. The kernel it returns receives the input tensors in the same order at call time, and receives the output buffers and execution arguments the caller passes as keywords. Importing the module compiles nothing; building happens when `build_kernel` is called.
 - The kernel returned may define the optional members `request_tune()` and `config`, which mean the same as on an in-tree `Kernel`; see [Adding a hardware backend § build_kernel](../../backends.md#build-kernel).
-- An op instance caches the kernels returned by `build_kernel` by the call's device, and by whether each input is passed, its dtype, and its shape.
+- An op instance caches the kernels returned by `build_kernel` by the call's device, by whether each input is passed, its dtype, and its shape, and by the values of its manifest params and the builder.
 - An op instance fixes its target on the first call that needs to run an implementation, and the target does not change afterwards. The construction argument `target=` comes first, then the process default set by `set_default_target`, and finally each target's detector inspects the call's device. When no target claims the device, the in-tree implementation is used; when several targets claim it, the call raises `AmbiguousTargetError`. A call whose written tensors are all empty does not fix the target. When the call that fixes the target fails, the choice is undone and the next call fixes it again.
 - A call passed to a target has already passed the checks generated from the signature. Every tensor is on the call's device, except tensors declared `device: cpu`. Every input that is not written is contiguous, and a written input is contiguous when it declares `contiguous: true`. Every call tensor starts on a 16-byte boundary, and a tensor the call writes shares no byte with another call tensor, except the inputs its manifest entry lists in `overlaps`.
 - When the selected target has registered no builder for this op and the op holds kernels of its own, the call raises `OpNotServedError`, an `OpNotAvailableError`, and does not fall back to the in-tree implementation.
