@@ -26,11 +26,3 @@ what runs when you call `op(...)`.
       show_root_heading: true
       heading_level: 3
       members: ["__init__", "forward"]
-
-## Decode
-
-::: tileops.sequence_modeling.EngramDecodeFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
