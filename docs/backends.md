@@ -260,7 +260,7 @@ tensor", a rule the op layer could not enforce. Such a rule would guard against 
 things:
 
 - **Reading data** would make the built kernel depend on data, while the memo table
-  keys only on device and shape.
+  does not key on data.
 - **Keeping a reference** would keep a tensor alive as long as the cached kernel.
 
 A `TensorSpec` carries neither data nor a tensor, so neither can happen.
@@ -293,8 +293,8 @@ d = op(a, b)                     # every input on one device: a.device == b.devi
 #   the tensors go to the target in signature.inputs order, inputs it does not write made contiguous
 
 # ── op layer: look up the external memo table — device, input signature, params, builder ──
-#   ("acme:0", (float16, (4096, 4096)), (float16, (4096, 4096)), None, <params>, build_gemm)
-#   the device, one (dtype, shape) per input (None for the absent bias),
+#   ("acme:0", <TensorSpec of a>, <TensorSpec of b>, None, <params>, build_gemm)
+#   the device, one TensorSpec per input (None for the absent bias),
 #   then the instance's manifest params and the builder
 #   first call on this instance, so the table is empty → a miss, and it builds
 #   a later call with the same key hits and jumps to the last step
@@ -316,7 +316,8 @@ A backend writes one of these steps, `build_gemm`, and registers it:
 def build_gemm(a: TensorSpec, b: TensorSpec, bias: TensorSpec | None, *,
                trans_a, trans_b, out_dtype, activation):
     if bias is not None or out_dtype is not None or activation is not None:
-        raise ValueError("acme gemm supports the plain product only")
+        raise ValueError(f"acme gemm implements the plain product only, got bias={bias}, "
+                         f"out_dtype={out_dtype}, activation={activation}")
     m = a.shape[1] if trans_a else a.shape[0]
     if m == 1:                                  # the backend decides the case from the specs
         return AcmeGemv(a, b, trans_a, trans_b)
@@ -328,7 +329,7 @@ register_kernel_builder(op="GEMMFwdOp", target="acme", build_kernel=build_gemm)
 
 The op layer calls `build_gemm`; the backend never calls it itself. Importing the backend
 module only records it in the registry. It is called when this target serves an op call
-and the external memo table misses, once per device and input signature. The op layer
+and the external memo table misses, once per [memo key](#memo). The op layer
 stores the callable it returns in the memo table and launches it.
 
 This call path implies four things:
@@ -344,7 +345,7 @@ This call path implies four things:
 - **One builder per `(op, target)`.** The backend is not told which kernel the in-tree
   path would run (GEMM, for one, declares several in `kernel_types`); `build_kernel` decides from the
   `TensorSpec`s which kernel to return.
-- **The backend needs no memoisation of its own.** For the same device and input signature
+- **The backend needs no memoisation of its own.** For a [memo key](#memo) it has seen,
   the op layer does not call `build_kernel` again. For a finer split, or fewer rebuilds,
   the backend adds a cache inside `build_kernel`. An op written only for external backends
   declares neither `kernel_types` nor `interfaces`; a call on it with no target claiming
@@ -413,7 +414,8 @@ together with the kernel class `CpuRMSNorm`:
 def build_rms_norm(x: TensorSpec, weight: TensorSpec | None, *,
                    normalized_shape, eps, group_size, zero_centered):
     if group_size is not None or zero_centered:
-        raise ValueError("torch_cpu rms_norm supports neither group_size nor zero_centered")
+        raise ValueError(f"torch_cpu rms_norm implements neither group_size nor zero_centered, "
+                         f"got group_size={group_size}, zero_centered={zero_centered}")
     if eps is None:                     # a null manifest default: the ref API's meaning
         eps = torch.finfo(torch.float32).eps
     return CpuRMSNorm(normalized_shape, eps, x.dtype)
@@ -448,11 +450,11 @@ Each file in the example covers one part of the backend author's work:
 | `pyproject.toml` | the entry point declaration, which is the whole install mechanism |
 | `src/tileops_cpu/__init__.py` | all registration code |
 | `src/tileops_cpu/target.py` | the target name and `detect` |
-| `src/tileops_cpu/ops/__init__.py` | `BUILDERS`, the table of every op the target takes over. Its keys are spelled as in the manifest; a builder under a misspelt key is never called |
+| `src/tileops_cpu/ops/__init__.py` | `BUILDERS`, the table of every op the target takes over. Its keys are spelled as in the manifest; a misspelt key raises `BackendError` at registration, and the backend is skipped with a warning |
 | `src/tileops_cpu/ops/rms_norm.py`, `ops/gemm.py` | one module per op, holding the kernel and the builder that constructs it. A real backend compiles in the kernel's constructor |
 | `tests/test_takeover.py` | numerics, validation, normalisation, outputs |
 | `tests/test_discovery.py` | entry point and registration |
-| `tests/test_errors.py` | the three error paths: an unregistered op raises rather than falling back, an unknown target raises, and a failed call binds the op to no target |
+| `tests/test_errors.py` | the error paths: an unregistered op raises rather than falling back, an unknown target raises, a failed call binds the op to no target, and a param the kernel does not implement raises at build time |
 | `tests/test_memoization.py` | when `build_kernel` is called again |
 | `tests/test_tuning.py` | a tuning request reaching the kernels built before and after it, and `op.kernel_config()` reporting a kernel's `config` |
 
@@ -707,7 +709,7 @@ the order a backend author meets them:
 | 2 | Manifest validation | A call that does not conform to the manifest signature is rejected at the op layer and never reaches the backend; so is a call that writes a tensor sharing a byte with another call tensor its manifest entry does not list in `overlaps`. Who checks what inside the signature follows the table |
 | 3 | Parameters by name | Parameters arrive under the manifest's `params` names, with the values the op instance holds. For a parameter the manifest defaults to null, that is the value the op settled on, either `None` or a number |
 | 4 | Input contiguity and alignment | Every input the call does not write arrives contiguous; an input it writes arrives as the caller passed it, unless the manifest declares it `contiguous: true`. Every call tensor starts on a 16-byte boundary: the op layer passes an aligned copy of one that does not, and copies a written copy back to the caller's tensor |
-| 5 | Memoisation and reuse of kernels | The builder is called once per specialization: a later call with the same device and input signature reuses the previous return value. A builder may therefore compile, and the op layer guarantees it is not called again |
+| 5 | Memoisation and reuse of kernels | The builder is called once per specialization: a later call with the same [memo key](#memo) reuses the previous return value. A builder may therefore compile, and the op layer guarantees it is not called again |
 | 6 | The `torch.compile` and CUDA-graph boundary | For an op with a compile boundary (its spec has a call-time tensor input and no `composition`), the op layer wraps a call as an opaque operator and registers a fake alongside, so the compiler can infer the output's shape and dtype without executing. **A backend's kernels do nothing for compilation**; see [Bringing an op into torch.compile](torch-compile.md) |
 | 7 | Roofline, profiling and numerical tests | The op layer's existing tests can run with the backend's kernel; see [A backend's test claim](#test-claim). Performance reports: see [Performance reports](#reports) |
 
@@ -795,10 +797,10 @@ backend serves an op only when its `detect` claims the device, or when it is nam
 
 TileOPs memoises a builder's return value per op instance, by **device, input signature, params and builder**:
 
-> the call's device (see [Call device](user-guide/manifest/calls.md#device)), plus `(dtype, shape)` taken per input in
-> `signature.inputs` order; an input that holds `None` on this call is recorded as `None`,
-> and a call-time scalar is recorded by its Python type, never its value; then the values the
-> instance's manifest params hold at the call, and the builder the instance is bound to.
+> the call's device (see [Call device](user-guide/manifest/calls.md#device)); what
+> `build_kernel` receives for each input, in `signature.inputs` order (see
+> [`build_kernel`](#build-kernel)); the values the instance's manifest params hold at the
+> call; and the builder the instance is bound to.
 
 **Two calls with the same key get the same kernel**, with no further call to
 `build_kernel`. A new key builds again: a second card under the same target, because an
@@ -830,7 +832,7 @@ from tileops.backend import (
 registered_targets()                 # ['torch_cpu']
 registered_targets("RMSNormFwdOp")   # ['torch_cpu']
 set_default_target("torch_cpu")      # process default, ahead of device detection
-set_default_target(BUILTIN)          # turn substitution off globally
+set_default_target(BUILTIN)          # turn substitution off for instances not yet bound
 ```
 
 The target is selected in this order:
