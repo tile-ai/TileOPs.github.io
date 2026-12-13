@@ -59,7 +59,7 @@ block(x, w)
 
 五条约定各对应边界上的一处机制。违反任何一条，编译路径的行为都会与 eager 路径不同。
 
-- **op 实例构造一次并反复使用。** 实例键是编译期常量，一个实例对应一张编译图；在循环中新建实例时，每次迭代都要重新编译。
+- **op 实例构造一次并反复使用。** 实例键是编译期常量，一个实例对应一张编译图；在循环中新建实例时，每次迭代都要重新编译。给 manifest 参数赋新值会改变实例键，下一次被 trace 的调用重新编译。
 - **stride 不会原样传递。** op 不写入的非连续输入在节点内部被转为连续张量，op 自己分配的输出总是连续张量；后续计算需要其他布局时，在 op 之外自行转换。输出就是被写入的输入（`alias`）或调用方提供的 `out` 时，沿用那个张量的存储。
 - **meta 张量不能用于预热。** 有编译边界的 op，传入 meta 或 fake 张量的调用在 fake 函数处返回，不会执行到构造 kernel 的步骤。
 - **CUDA graph 捕获之前需要预热。** 用真实张量以相同形状至少调用一次：构造 kernel 时允许编译，捕获期间只允许在缓存命中后直接调用。各阶段分别允许执行哪些操作，见[各阶段允许做什么](backends.md#phase-limits)。
@@ -84,16 +84,22 @@ class RMSNormFwdOp(Op):
     # the operators, their fakes, _call_boundary and compile_op_names are generated
     # from the manifest entry
     kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
+        "rms_norm_grouped": RMSNormGroupedKernel,
         "rms_norm": RMSNormKernel,
         "rms_norm_streaming": RMSNormStreamingKernel,
         "rms_norm_on_chip": RMSNormOnChipKernel,
+        "rms_norm_paired": RMSNormPairedKernel,
+        "rms_norm_staged": RMSNormStagedKernel,
         "rms_norm_two_pass": RMSNormTwoPassKernel,
     }
     interfaces: ClassVar[Mapping[str, type[KernelInterface]]] = {"rms_norm": RMSNormFwdInterface}
 
-    def __init__(self, normalized_shape, eps=None, *, target=None):
+    def __init__(self, normalized_shape, eps=None, *, group_size=None,
+                 zero_centered=False, target=None):
         self.normalized_shape = normalized_shape
         self.eps = eps
+        self.group_size = group_size
+        self.zero_centered = zero_centered
         super().__init__(target=target)
 
     def forward(self, x, weight=None):
@@ -102,12 +108,14 @@ class RMSNormFwdOp(Op):
         n = math.prod(self.normalized_shape)
         return self.kernel_for(
             "rms_norm",
-            lambda: LayerNormCall(
+            lambda: RMSNormCall(
                 device=x.device,
                 n=n,
                 eps=torch.finfo(torch.float32).eps if self.eps is None else float(self.eps),
                 dtype=x.dtype,
                 rows=x.numel() // n,
+                zero_centered=self.zero_centered,
+                group_size=self.group_size,
             ),
         )(x, weight)
 ```

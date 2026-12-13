@@ -13,7 +13,7 @@
 
 ## 1. spec 的结构 {#anatomy}
 
-SiLUAndMul 的 spec 只用到了上述字段：
+SiLUAndMul 的 spec，只保留上述字段：
 
 ```yaml
 SiLUAndMulFwdOp:
@@ -62,7 +62,7 @@ SiLUAndMulFwdOp:
   - `implemented` 表示已有符合 spec 的实现；
   - `spec-only` 表示尚无符合 spec 的实现，代码可能不存在，也可能只完成了一部分。依赖代码的检查只对 `spec-only` 的 op 跳过。
 - `status` 只决定哪些依赖代码的检查会运行，不影响由签名生成的方法：只要一个类有对应的 spec，它就会得到全部生成的方法，包括 `eval_roofline()`。
-- `ref_api` 为可选字段，记录 op 在语义上所参照的 API 的完整限定名，例如 `torch.matmul`。validator 检查它的格式；在对应模块可以导入时，还会检查该名字确实存在。
+- `ref_api` 为可选字段，记录 op 在语义上所参照的 API 的完整限定名，例如 `torch.matmul`。validator 检查它是否为完整限定名；在 nightly 镜像中运行的可选 `refs` 级别还会导入它，检查该名字能够解析。
 
 ## 3. forall 与 kind {#forall}
 
@@ -97,7 +97,7 @@ SiLUAndMulFwdOp:
 - `list[int]` 或 `tuple[int, ...]` 参数可以以 `*p` 的形式展开在形状中，例如 RMSNorm 的 `normalized_shape`；
 - dtype 参数（`type` 为若干 dtype 名的并集）可以直接作为张量的 `dtype`，例如 Alibi 的 `out_dtype`；
 - `int | None` 参数的写法见[扩展写法 1](extensions.md#presence)；
-- `list[X]` 或 `tuple[X, ...]` 参数的元素可以是下文映射中的任一 `type`；类型系统之外的值组成的列表，例如 `list[float]`，只通过它的长度读取，例如 `not present(rescale_factors) or len(rescale_factors) == D // 2`。
+- `list[X]` 或 `tuple[X, ...]` 参数的元素可以是下文映射中的任一 `type`；类型系统之外的值组成的列表，例如 `list[float]`，只通过它的长度读取，例如 `not present(rescale_factors) or len(rescale_factors) == rotary_dim // 2`。
 
 `type` 到 kind 的完整映射见设计文档 [Manifest 表 3](../../design/manifest.md#t-types)。`float`、取值不受限的 `str` 等类型的参数不参与类型推导，但可以出现在 `shape_rules` 与 roofline 公式中，validator 检查它们的 `type`、`default` 以及在这些表达式中的用法。
 

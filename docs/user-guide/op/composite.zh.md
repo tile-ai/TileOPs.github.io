@@ -33,7 +33,7 @@ class MoEExpertMLPFwdOp(Op):
         return self.delegate_for("down", None, layout=self.layout)
 ```
 
-示例省略了类 docstring 和 `forward`，完整代码见 [`src/tileops/_ops/moe/staged.py`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_ops/moe/staged.py)。子 op 遵循与 kernel 相同的规则：先在类上声明，再经基类的方法取得。
+示例省略了类 docstring、`forward`、roofline 基类 `MoELayoutRowsRoofline` 与 `contraction_dtype_from`，完整代码见 [`src/tileops/_ops/moe/staged.py`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_ops/moe/staged.py)。子 op 遵循与 kernel 相同的规则：先在类上声明，再经基类的方法取得。
 
 - **声明。** `delegate_types` 按 **stage** 名映射组合 op 可能持有的子 op 类；validator 检查它与 manifest 条目的 composition 一致。
     - 映射的顺序就是 stage 的顺序，与 manifest 的 composition 一致。

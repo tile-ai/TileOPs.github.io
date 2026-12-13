@@ -167,7 +167,9 @@ kernel 是这六处中唯一不受 spec 约束的一处：kernel 不读取 spec�
 
 ```python
 class GEMMTMAKernel(Kernel, GEMMFwdInterface):
-    def __init__(self, m, n, k, dtype, config=None, trans_a=False, trans_b=False, ...):
+    def __init__(self, m, n, k, dtype, config=None, trans_a=False, trans_b=False,
+                 device_index=None, ...):
+        super().__init__(device_index=device_index)  # build device, arch check
         self.m, self.n, self.k, self.dtype = m, n, k, dtype
         self.trans_a, self.trans_b = trans_a, trans_b
         self.init_config(config)            # tile sizes and pipeline depth
@@ -228,7 +230,7 @@ from tileops.gemm import GEMMFwdOp
 @pytest.mark.parametrize("case", bench.cases(GEMMFwdOp), ids=lambda case: case.id)
 def test_gemm_bench(case) -> None:
     op = GEMMFwdOp(**case.arguments)
-    bench.Runner(op, case).compare({"torch-cublas": case.reference})
+    bench.Runner(op, case).compare({"torch-cublas": case.torch})
 ```
 
 `bench.cases()` 依靠该 op 在 [`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls) 中的工厂函数构造 case 的 workload，它说明如何由 manifest 调用构造 workload。新 op 需要在所属 family 的模块里加一行，否则 pytest 在收集用例时就会报错。

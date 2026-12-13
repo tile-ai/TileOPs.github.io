@@ -13,7 +13,7 @@ How to write argument types (optional inputs, arguments that are a scalar or a t
 
 ## 1. Structure of a spec {#anatomy}
 
-The SiLUAndMul spec uses only the fields above:
+The SiLUAndMul spec, reduced to the fields above:
 
 ```yaml
 SiLUAndMulFwdOp:
@@ -62,7 +62,7 @@ The following lists every top-level field a spec can contain. Each comment gives
   - `implemented` means an implementation that conforms to the spec exists;
   - `spec-only` means no conforming implementation exists yet; the code may be absent or only partly done. Checks that depend on code are skipped only for `spec-only` ops.
 - `status` decides only which code-dependent checks run, and does not affect the methods generated from the signature: any class that has a spec gets all the generated methods, including `eval_roofline()`.
-- `ref_api` is optional and records the fully qualified name of the API the op follows semantically, for example `torch.matmul`. The validator checks its format, and when the corresponding module can be imported, it also checks that the name exists.
+- `ref_api` is optional and records the fully qualified name of the API the op follows semantically, for example `torch.matmul`. The validator checks that it is a qualified name; the opt-in `refs` level, run in the nightly image, also imports it and checks that the name resolves.
 
 ## 3. forall and kind {#forall}
 
@@ -97,7 +97,7 @@ Construction parameters can appear directly in types without extra annotation:
 - a `list[int]` or `tuple[int, ...]` parameter can be expanded in a shape as `*p`, for example `normalized_shape` in RMSNorm;
 - a dtype parameter (whose `type` is a union of dtype names) can be used directly as a tensor's `dtype`, for example `out_dtype` in Alibi;
 - how to write an `int | None` parameter is in [Extensions § 1](extensions.md#presence);
-- a `list[X]` or `tuple[X, ...]` parameter takes elements of any `type` in the mapping below; a list of values outside the type system, such as `list[float]`, is read only through its length, for example `not present(rescale_factors) or len(rescale_factors) == D // 2`.
+- a `list[X]` or `tuple[X, ...]` parameter takes elements of any `type` in the mapping below; a list of values outside the type system, such as `list[float]`, is read only through its length, for example `not present(rescale_factors) or len(rescale_factors) == rotary_dim // 2`.
 
 The full mapping from `type` to kind is in the design document [Manifest Table 3](../../design/manifest.md#t-types). Parameters of types such as `float` or an unconstrained `str` do not take part in type inference, but they can appear in `shape_rules` and roofline formulas; the validator checks their `type`, `default`, and how they are used in those expressions.
 

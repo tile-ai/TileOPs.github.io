@@ -25,7 +25,7 @@ Take `BatchNormFwdOp` as an example. The op selects the interface `batch_norm_fw
 The op describes each kernel call with a **call spec**, which records the facts of this call that affect selection and building. It calls `self.kernel_for(interface, call)`, where `call` is a function of no argument that returns the call spec. The call's Op plan holds the spec, so `call` runs only on the first call of each specialization:
 
 ```python
-# src/tileops/_ops/norm/_layer_norm_base.py
+# src/tileops/_ops/norm/_base.py
 (interface,) = self.interfaces
 kernel = self.kernel_for(
     interface,
@@ -73,7 +73,7 @@ A backend does not add a single kernel; it replaces a whole op, see [How a backe
 | 1 | kernel interface | a place where an op calls a kernel, which fixes the call contract at that place | a subclass of `KernelInterface`; the op's `interfaces` |
 | 2 | implementation | a kernel class that subclasses a kernel interface, registered under a key | a `Kernel` subclass; a key of `kernel_types` |
 | 3 | call spec | the immutable facts of one call that affect selection and building | a frozen dataclass subclass of `CallSpec` |
-| 4 | device facts | the architecture, the SM count, the calibrated board model the device belongs to, and the shared memory limit per block, read from the call's device only on a miss | `arch`, `sm_count`, `calibration`, `smem_budget` |
+| 4 | device facts | the architecture, the SM count, the calibrated board model the device belongs to, and the shared memory limit per block, read from the call's device only on a miss | `arch`, `sm_count`, `calibration`, `smem_budget`, among others |
 | 5 | availability | which devices the implementation can run on | `devices`, `supported_archs` |
 | 6 | applicability | which calls the implementation serves | `refusal` |
 | 7 | precedence | which implementation is selected when several are available and applicable | `general`, `preferred_over` |

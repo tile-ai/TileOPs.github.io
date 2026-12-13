@@ -236,7 +236,9 @@ splits them like this:
 
 ```python
 class GEMMTMAKernel(Kernel, GEMMFwdInterface):
-    def __init__(self, m, n, k, dtype, config=None, trans_a=False, trans_b=False, ...):
+    def __init__(self, m, n, k, dtype, config=None, trans_a=False, trans_b=False,
+                 device_index=None, ...):
+        super().__init__(device_index=device_index)  # build device, arch check
         self.m, self.n, self.k, self.dtype = m, n, k, dtype
         self.trans_a, self.trans_b = trans_a, trans_b
         self.init_config(config)            # tile sizes and pipeline depth
@@ -324,7 +326,7 @@ from tileops.gemm import GEMMFwdOp
 @pytest.mark.parametrize("case", bench.cases(GEMMFwdOp), ids=lambda case: case.id)
 def test_gemm_bench(case) -> None:
     op = GEMMFwdOp(**case.arguments)
-    bench.Runner(op, case).compare({"torch-cublas": case.reference})
+    bench.Runner(op, case).compare({"torch-cublas": case.torch})
 ```
 
 `bench.cases()` builds each case's workload through the op's factory in

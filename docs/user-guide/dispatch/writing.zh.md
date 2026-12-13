@@ -131,7 +131,7 @@ class LayerNormFwdInterface(KernelInterface):
 
     @abstractmethod
     def forward(
-        self, x: torch.Tensor, weight: Optional[torch.Tensor], bias: Optional[torch.Tensor]
+        self, x: torch.Tensor, weight: torch.Tensor | None, bias: torch.Tensor | None
     ) -> torch.Tensor:
         """Normalize each run of ``call.n`` trailing elements; nothing is written in place.
 
@@ -164,7 +164,7 @@ def test_gemm_k_too_narrow_to_vectorize_is_refused_during_selection() -> None:
     op = GEMMFwdOp()
     call = GEMMCall(arch=_SM90, sm_count=132, m=64, n=64, k=1, dtype=torch.float16, trans_b=True)
 
-    with pytest.raises(ValueError, match="k must span at least one"):
+    with pytest.raises(OpNotAvailableError, match="k must span at least one"):
         op.key_for("gemm", call)
 ```
 

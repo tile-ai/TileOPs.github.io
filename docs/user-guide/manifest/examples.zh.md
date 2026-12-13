@@ -1,13 +1,12 @@
 # 示例
 
-本页收录 manifest 中的五个真实 spec，每个 spec 之后附有一张表，列出其中各处写法对应的说明。这些 spec 摘自 `src/tileops/manifest/`，删去了注释与部分 workload 行。
+本页收录 manifest 中的五个真实 spec，每个 spec 之后附有一张表，列出其中各处写法对应的说明。这些 spec 摘自 `src/tileops/manifest/`，删去了注释与部分 workload 行。GEMM spec 只保留普通乘积，去掉了 `bias`、`activation` 与 `out_dtype`；`ref_api` 只在它指向 PyTorch 函数时保留。
 
 ## 1. GEMMFwdOp：type family {#gemm}
 
 ```yaml
 # src/tileops/manifest/spec/gemm.yaml
 GEMMFwdOp:
-  ref_api: "torch.matmul"
   family: gemm
   status: implemented
 
@@ -122,6 +121,7 @@ MeanPoolingFwdOp:
     params:
       chunk_size: {type: int}
       accum_dtype: {type: torch.dtype}
+      validate_inputs: {type: bool, default: false, kw_only: true}
     inputs:
       x: {dtype: T, shape: "[B, S, H, D]"}
       cu_seqlens: {dtype: int32, type: "Tensor | None", default: null, shape: "[NS + 1]", values: "prefix_sum(seq_lens)", requires: ["prefix_offsets(S)"]}
