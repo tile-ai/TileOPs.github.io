@@ -90,10 +90,10 @@ class RMSNormFwdOp #E9EAF0 {
     forward(x, weight=None)
 }
 
-class MoEExpertMLPFwdOp #E9EAF0 {
-    delegate_types = {gate_up, down}
+class FusedMoEExpertsFwdOp #E9EAF0 {
+    delegate_types : 5 stages
     --
-    forward(expert_input, ...)
+    forward(hidden_states, ...)
 }
 
 class _CompileBoundary #E7EEF6 {
@@ -176,8 +176,8 @@ class RMSNormOnChipKernel #EEF2E6 {
 
 ' subclasses on top
 RMSNormFwdOp -down-|> Op
-MoEExpertMLPFwdOp -down-|> Op
-MoEExpertMLPFwdOp o-right-> "2" MoEGroupedGEMMFwdOp
+FusedMoEExpertsFwdOp -down-|> Op
+FusedMoEExpertsFwdOp o-right-> "2" MoEGroupedGEMMFwdOp
 
 ' code generation below
 Op .left.> _CompileBoundary

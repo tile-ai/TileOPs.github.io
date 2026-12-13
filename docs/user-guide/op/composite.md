@@ -9,34 +9,61 @@ This page describes:
 
 ## 1. Declaring and holding {#declare}
 
-`MoEExpertMLPFwdOp` is made of two grouped GEMMs:
+`FusedMoEExpertsFwdOp` runs the routed experts through sub-ops: the permutes, two grouped
+GEMMs, and an indexed pipeline for calls with few routes.
 
 ```python
-class MoEExpertMLPFwdOp(Op):
+_TIGHT = ContiguousLayoutSpec.tight_physical_psum()
+
+
+class FusedMoEExpertsFwdOp(Op):
     delegate_types: ClassVar[Mapping[str, type[Op]]] = {
+        "pre_permute": MoEPrePermuteFwdOp,
         "gate_up": MoEGroupedGEMMFwdOp,
         "down": MoEGroupedGEMMFwdOp,
+        "post_permute": MoEPostPermuteFwdOp,
+        "indexed_small_route": IndexedExpertMLPFwdOp,
     }
 
-    def __init__(self, layout, activation="silu_and_mul", *, target=None):
-        """Configure two grouped GEMMs on ``layout``, the first fusing the gated activation."""
-        self.layout = layout
+    def __init__(
+        self,
+        routed_scaling_factor: float = 1.0,
+        *,
+        activation: str = "silu_and_mul",
+        target: Target = None,
+    ):
+        self.routed_scaling_factor = routed_scaling_factor
         self.activation = activation
         super().__init__(target=target)
         # Build the sub-ops now: a traced forward cannot build one on a miss.
         self._gate_up()
         self._down()
+        self._post_permute()
+        self._indexed_mlp()
 
     def _gate_up(self) -> Op:
-        return self.delegate_for("gate_up", None, layout=self.layout, activation=self.activation)
+        return self.delegate_for("gate_up", None, layout=_TIGHT, activation=self.activation)
 
     def _down(self) -> Op:
-        return self.delegate_for("down", None, layout=self.layout)
+        return self.delegate_for("down", None, layout=_TIGHT)
+
+    def _post_permute(self) -> Op:
+        epilogue = RoutingEpilogueSpec(routed_scaling_factor=self.routed_scaling_factor)
+        return self.delegate_for("post_permute", None, layout=_TIGHT, epilogue=epilogue)
+
+    def _indexed_mlp(self) -> Op | None:
+        if self.activation != "silu_and_mul":
+            return None
+        return self.delegate_for(
+            "indexed_small_route", None, routed_scaling_factor=self.routed_scaling_factor
+        )
 ```
 
-The example leaves out the class docstring, `forward`, the roofline base class
-`MoELayoutRowsRoofline` and `contraction_dtype_from`; the full code is in
-[`src/tileops/_ops/moe/staged.py`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_ops/moe/staged.py).
+The example leaves out the docstrings, `contraction_dtype_from`, `roofline_data_terms` and
+`forward`; the full code is in
+[`src/tileops/_ops/moe/routed_expert/fused_routed_expert.py`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_ops/moe/routed_expert/fused_routed_expert.py).
+The constructor does not build `pre_permute`: `forward` holds one per expert count, see
+[§ 3](#when).
 Sub-ops follow the same rule as kernels: declared on the class first, then obtained through a
 method of the base class.
 
@@ -99,8 +126,12 @@ Why the second row:
   builder, and `forward` calls sub-ops that have compile boundaries, each sub-op's custom op
   is a node of the graph.
 
-`FusedMoEExpertsFwdOp` is on the second row: in `forward` it holds a `pre_permute` sub-op per
-expert count of the call, so one instance serves several expert counts.
+`FusedMoEExpertsFwdOp` uses both rows:
+
+- its constructor builds `gate_up`, `down` and `post_permute`, and `indexed_small_route` when
+  `activation` is `silu_and_mul`;
+- `forward` holds a `pre_permute` sub-op per expert count of the call, so one instance serves
+  several expert counts.
 
 ## 4. Targets and composite ops {#target}
 

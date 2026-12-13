@@ -217,7 +217,7 @@ An op without effect declarations only reads its inputs and allocates new tensor
 | 4 | `mutated: "<discriminant expression>"` on an input | the op writes this input only when the expression is true | `mutated: inplace` of activation functions |
 | 5 | `alias: <input name>` on an output | when that input is written, this output is that input object itself | `alias: input` of activation functions |
 | 6 | input `out` with `mutated: true`, `write_only: true` and `kw_only: true` | the required output buffer of an op that cannot allocate its output: keyword-only without a default, last among the inputs; an output declares `alias: out` | `out` of PagedKVCacheGather |
-| 7 | `overlaps: [<input>, ...]` on a written input or a `buffer: out` output | the written tensor may share bytes with the inputs listed | `output` of MoEExpertMLPFwdOp |
+| 7 | `overlaps: [<input>, ...]` on a written input or a `buffer: out` output | the written tensor may share bytes with the inputs listed | `output` of FusedMoEExpertsFwdOp |
 
 What a call returns follows from these declarations:
 

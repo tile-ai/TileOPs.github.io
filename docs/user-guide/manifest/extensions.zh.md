@@ -217,7 +217,7 @@ primitive 是表达式中可以调用的内建函数，例如 `broadcast`、`red
 | 4 | 输入上的 `mutated: "<discriminant 表达式>"` | 仅当表达式为 true 时，op 才写入这个输入 | 激活函数的 `mutated: inplace` |
 | 5 | 输出上的 `alias: <输入名>` | 该输入被写入时，这个输出就是该输入对象本身 | 激活函数的 `alias: input` |
 | 6 | 输入 `out` 上的 `mutated: true`、`write_only: true` 与 `kw_only: true` | 无法自行分配输出的 op 所必须传入的输出缓冲：只能以关键字传入，没有默认值，位于所有输入的最后；一个输出声明 `alias: out` | PagedKVCacheGather 的 `out` |
-| 7 | 被写入的输入或 `buffer: out` 输出上的 `overlaps: [<输入名>, ...]` | 被写入的张量可以与列出的输入共享字节 | MoEExpertMLPFwdOp 的 `output` |
+| 7 | 被写入的输入或 `buffer: out` 输出上的 `overlaps: [<输入名>, ...]` | 被写入的张量可以与列出的输入共享字节 | FusedMoEExpertsFwdOp 的 `output` |
 
 调用的返回值由这些声明决定：
 

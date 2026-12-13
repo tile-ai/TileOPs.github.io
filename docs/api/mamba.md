@@ -7,6 +7,10 @@ what runs when you call `op(...)`.
 
 ## Full forward
 
+`Mamba2FwdOp` runs the chunked SSD forward as five kernels it holds itself: the chunk
+cumsum, the chunk coupling, the chunk state, the state passing and the chunk scan. None
+of the five is an op of its own.
+
 ::: tileops.mamba.Mamba2FwdOp
     options:
       show_root_heading: true
@@ -24,38 +28,6 @@ what runs when you call `op(...)`.
 ## Causal convolution
 
 ::: tileops.mamba.CausalConv1dFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
-## SSD stages
-
-::: tileops.mamba.SSDChunkCumsumFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
-::: tileops.mamba.SSDChunkCouplingFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
-::: tileops.mamba.SSDChunkStateFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
-::: tileops.mamba.SSDStatePassingFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
-::: tileops.mamba.SSDChunkScanFwdOp
     options:
       show_root_heading: true
       heading_level: 3

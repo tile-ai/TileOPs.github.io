@@ -11,12 +11,12 @@ ones. The rest are its stages, callable on their own: the op that picks each tok
 experts, the ops that move tokens into an expert-contiguous layout and back, and the
 expert GEMMs that run on it. `MoEPrePermuteWithScalesFwdOp` is the pre-permute that
 also moves each row's quantization scales and routing weight. `MoEGroupedGEMMFwdOp` is
-one grouped GEMM; `MoEExpertMLPFwdOp` is the pair of them with the gated activation
-fused into the first; `FusedMoEExpertsFwdOp` is that MLP with the permutes around it,
-on the tight (no-pad) layout, and `IndexedExpertMLPFwdOp` is the backend it picks
-instead when the routes are few enough to read the weights once per route rather than
-once per expert. `SharedExpertMLPFwdOp` is the dense gated MLP of the shared expert.
-The routing has to produce the layout the GEMM expects.
+one grouped GEMM; `FusedMoEExpertsFwdOp` runs two of them, the first with the gated
+activation fused, between the permutes, on the tight (no-pad) layout, and
+`IndexedExpertMLPFwdOp` is the backend it picks instead when the routes are few enough
+to read the weights once per route rather than once per expert.
+`SharedExpertMLPFwdOp` is the dense gated MLP of the shared expert. The routing has to
+produce the layout the GEMM expects.
 
 ## Fused forward
 
@@ -84,12 +84,6 @@ The routing has to produce the layout the GEMM expects.
       heading_level: 3
       members: ["__init__", "forward"]
 
-::: tileops.moe.MoEExpertMLPFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
 ::: tileops.moe.FusedMoEExpertsFwdOp
     options:
       show_root_heading: true
@@ -110,8 +104,8 @@ The routing has to produce the layout the GEMM expects.
 
 ## Layout and epilogue specs
 
-`MoEPrePermuteFwdOp`, `MoEGroupedGEMMFwdOp`, `MoEGroupedGEMMFP8FwdOp`,
-`MoEExpertMLPFwdOp` and `MoEPostPermuteFwdOp` take a `layout`, a `ContiguousLayoutSpec`
+`MoEPrePermuteFwdOp`, `MoEGroupedGEMMFwdOp`, `MoEGroupedGEMMFP8FwdOp`
+and `MoEPostPermuteFwdOp` take a `layout`, a `ContiguousLayoutSpec`
 or a `MaskedLayoutSpec`; `MoEPrePermuteWithScalesFwdOp` takes a `ContiguousLayoutSpec`. `MoEPostPermuteFwdOp` also takes an
 `epilogue`, a `RoutingEpilogueSpec`.
 
