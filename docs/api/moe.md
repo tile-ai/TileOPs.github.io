@@ -9,8 +9,9 @@ A routed mixture-of-experts layer is available two ways here. `FusedMoEFwdOp` ru
 the whole FFN, and `FusedMoESharedExpertFwdOp` adds a shared expert beside the routed
 ones. The rest are its stages, callable on their own: the op that picks each token's
 experts, the ops that move tokens into an expert-contiguous layout and back, and the
-expert GEMMs that run on it. `MoEPrePermuteWithScalesFwdOp` is the pre-permute that
-also moves each row's quantization scales and routing weight. `MoEGroupedGEMMFwdOp` is
+expert GEMMs that run on it. `MoEPrePermuteWithScalesFwdOp` is the pre-permute: it
+also moves each row's quantization scales and routing weight when given them, and
+returns `None` for those two outputs when not. `MoEGroupedGEMMFwdOp` is
 one grouped GEMM; `FusedMoEExpertsFwdOp` runs two of them, the first with the gated
 activation fused, between the permutes, on the tight (no-pad) layout, and
 `IndexedExpertMLPFwdOp` is the backend it picks instead when the routes are few enough
@@ -35,12 +36,6 @@ produce the layout the GEMM expects.
 ## Routing and layout
 
 ::: tileops.moe.FusedTopKFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
-::: tileops.moe.MoEPrePermuteFwdOp
     options:
       show_root_heading: true
       heading_level: 3
@@ -104,9 +99,9 @@ produce the layout the GEMM expects.
 
 ## Layout and epilogue specs
 
-`MoEPrePermuteFwdOp`, `MoEGroupedGEMMFwdOp`, `MoEGroupedGEMMFP8FwdOp`
-and `MoEPostPermuteFwdOp` take a `layout`, a `ContiguousLayoutSpec`
-or a `MaskedLayoutSpec`; `MoEPrePermuteWithScalesFwdOp` takes a `ContiguousLayoutSpec`. `MoEPostPermuteFwdOp` also takes an
+`MoEGroupedGEMMFwdOp`, `MoEGroupedGEMMFP8FwdOp` and `MoEPostPermuteFwdOp`
+take a `layout`, a `ContiguousLayoutSpec` or a `MaskedLayoutSpec`;
+`MoEPrePermuteWithScalesFwdOp` takes a `ContiguousLayoutSpec`. `MoEPostPermuteFwdOp` also takes an
 `epilogue`, a `RoutingEpilogueSpec`.
 
 ::: tileops.moe.ContiguousLayoutSpec

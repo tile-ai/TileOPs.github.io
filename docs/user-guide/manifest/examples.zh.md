@@ -47,13 +47,13 @@ GEMMFwdOp:
 | 4 | workload 行给出参数与 index 的取值；第一行展开为两个 case，id 分别是 `square-1k-float16` 与 `square-1k-bfloat16` | [写一个 spec 8](writing.md#workloads) |
 | 5 | `roofline` 只给出 `flops`；`bytes` 由签名推导，等于 `(M*K + K*N + M*N)` 乘以每个元素的字节数 | [写一个 spec 9](writing.md#roofline) |
 
-## 2. MoEPrePermuteFwdOp：ADT、let 与 generator {#moe}
+## 2. MoEPrePermuteWithScalesFwdOp：ADT、let 与 generator {#moe}
 
 `layout` 参数的类型是 `spec/types.yaml` 中定义的 ADT `MGroupedLayout`，定义见[扩展写法 3](extensions.md#adt)。
 
 ```yaml
 # src/tileops/manifest/spec/moe.yaml
-MoEPrePermuteFwdOp:
+MoEPrePermuteWithScalesFwdOp:
   family: moe
   status: implemented
   signature:
@@ -64,32 +64,36 @@ MoEPrePermuteFwdOp:
         cases:
         - {when: {contiguous: {metadata_kind: physical_psum}}, is: "[E]"}
         - {when: {contiguous: {metadata_kind: per_row}}, is: "[P]"}
-    forall: {T: Dim, H: Dim, K: Dim, D: "DType[float16 | bfloat16]"}
+    forall: {T: Dim, H: Dim, K: Dim, G: Dim, D: "DType[float16 | bfloat16 | float8_e4m3fn]", S: "DType[float32 | float8_e8m0fnu]"}
     params:
       layout: {type: MGroupedLayout}
       num_local_experts: {type: int}
     inputs:
       hidden_states: {dtype: D, shape: "[T, H]", contiguous: true}
       local_expert_ids: {dtype: int32, shape: "[T, K]", contiguous: true, values: "topk_ids(T, K, num_local_experts)", requires: ["in_range(0, num_local_experts)"]}
+      hidden_scales: {dtype: S, shape: "[T, G]", type: "Tensor | None", default: null, contiguous: true}
+      topk_weights: {dtype: float32, shape: "[T, K]", type: "Tensor | None", default: null, contiguous: true}
     let:
       P: "moe.capacity(layout, T * K, num_local_experts)"
     outputs:
       expert_input: {dtype: D, shape: "[P, H]", contiguous: true}
       layout_metadata: {dtype: int32, shape: "LayoutMetadata[layout, num_local_experts, P]", contiguous: true}
       inverse_indices: {dtype: int32, shape: "[T * K]", contiguous: true}
+      expert_scales: {dtype: S, shape: "[P, G]", contiguous: true, nullable: "present(hidden_scales)"}
+      expert_weights: {dtype: float32, shape: "[P]", contiguous: true, nullable: "present(topk_weights)"}
     shape_rules:
     - "layout.kind == 'contiguous'"
     - "num_local_experts > 0"
     - "T > 0"
     - "K > 0"
   workloads:
-  - {T: 32, H: 128, K: 2, num_local_experts: 4, layout: {contiguous: {packing: tight, metadata_kind: physical_psum, alignment: 1}}, dtype_cases: [{D: float16}, {D: bfloat16}], label: "decode-t32"}
+  - {T: 32, H: 128, K: 2, num_local_experts: 4, some: [topk_weights], layout: {contiguous: {packing: tight, metadata_kind: physical_psum, alignment: 1}}, dtype_cases: [{D: float16}, {D: bfloat16}], label: "decode-t32"}
   # 其余行省略
   roofline:
     flops: "0"
 ```
 
-**表 2** `MoEPrePermuteFwdOp` 中各处写法的说明
+**表 2** `MoEPrePermuteWithScalesFwdOp` 中各处写法的说明
 
 | No. | spec 中的写法 | 说明所在 |
 | --- | --- | --- |
@@ -100,6 +104,7 @@ MoEPrePermuteFwdOp:
 | 5 | `local_expert_ids` 的取值由 generator `topk_ids` 生成，其内容由 `requires` 约束 | [扩展写法 7](extensions.md#generators) |
 | 6 | 各张量声明了 `contiguous: true` | [扩展写法 5](extensions.md#placement) |
 | 7 | workload 行中的 `layout` 写成 ADT 值 | [扩展写法 3](extensions.md#adt) |
+| 8 | `hidden_scales` 与 `topk_weights` 是可选输入；`expert_scales` 与 `expert_weights` 是 `nullable` 输出，只在传入对应输入时存在；workload 行通过 `some` 传入 `topk_weights` | [扩展写法 1](extensions.md#presence) |
 
 ## 3. MeanPoolingFwdOp：可选输入与 metadata 张量 {#meanpool}
 

@@ -130,7 +130,7 @@ outputs:
   output: {dtype: T, shape: "ClampOut[A, L, U, member(min) == 'Tensor', member(max) == 'Tensor']"}
 ```
 
-A refinement that reads only discriminants is called a **domain restriction**. A domain restriction is checked before a type family branch is selected, and values it excludes need no corresponding case. MoEPrePermute is an example:
+A refinement that reads only discriminants is called a **domain restriction**. A domain restriction is checked before a type family branch is selected, and values it excludes need no corresponding case. MoEPrePermuteWithScales is an example:
 
 ```yaml
 types:
@@ -144,7 +144,7 @@ shape_rules:
 - "layout.kind == 'contiguous'"
 ```
 
-`layout.kind == 'contiguous'` reads only the discriminant `layout` and excludes the masked layout, so the two cases already cover every value MoEPrePermute accepts. Whether a refinement reads only discriminants is decided by all the names that appear in it, independent of the order in which the operands are written. Clamp's `present(min) or present(max)`, which requires at least one bound, is also a domain restriction.
+`layout.kind == 'contiguous'` reads only the discriminant `layout` and excludes the masked layout, so the two cases already cover every value MoEPrePermuteWithScales accepts. Whether a refinement reads only discriminants is decided by all the names that appear in it, independent of the order in which the operands are written. Clamp's `present(min) or present(max)`, which requires at least one bound, is also a domain restriction.
 
 ## 3. Parameters with fields: ADT {#adt}
 
