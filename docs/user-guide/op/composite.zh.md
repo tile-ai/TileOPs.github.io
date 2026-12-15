@@ -16,7 +16,7 @@ _TIGHT = ContiguousLayoutSpec.tight_physical_psum()
 
 class FusedMoEExpertsFwdOp(Op):
     delegate_types: ClassVar[Mapping[str, type[Op]]] = {
-        "pre_permute": MoEPrePermuteFwdOp,
+        "pre_permute": MoEPrePermuteWithScalesFwdOp,
         "gate_up": MoEGroupedGEMMFwdOp,
         "down": MoEGroupedGEMMFwdOp,
         "post_permute": MoEPostPermuteFwdOp,

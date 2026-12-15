@@ -130,7 +130,7 @@ outputs:
   output: {dtype: T, shape: "ClampOut[A, L, U, member(min) == 'Tensor', member(max) == 'Tensor']"}
 ```
 
-只读取 discriminant 的 refinement 称为**定义域限制**。定义域限制在选择 type family 分支之前检查，被它排除的取值不需要对应的 case。以 MoEPrePermute 为例：
+只读取 discriminant 的 refinement 称为**定义域限制**。定义域限制在选择 type family 分支之前检查，被它排除的取值不需要对应的 case。以 MoEPrePermuteWithScales 为例：
 
 ```yaml
 types:
@@ -144,7 +144,7 @@ shape_rules:
 - "layout.kind == 'contiguous'"
 ```
 
-`layout.kind == 'contiguous'` 只读取 discriminant `layout`，它排除了 masked layout，因此两个 case 已经覆盖了 MoEPrePermute 接受的所有取值。判断一条 refinement 是否只读取 discriminant 时，考察的是它出现的所有名字，与操作数的书写顺序无关。Clamp 要求至少传入一个界的 `present(min) or present(max)` 也是定义域限制。
+`layout.kind == 'contiguous'` 只读取 discriminant `layout`，它排除了 masked layout，因此两个 case 已经覆盖了 MoEPrePermuteWithScales 接受的所有取值。判断一条 refinement 是否只读取 discriminant 时，考察的是它出现的所有名字，与操作数的书写顺序无关。Clamp 要求至少传入一个界的 `present(min) or present(max)` 也是定义域限制。
 
 ## 3. 带字段的参数：ADT {#adt}
 
