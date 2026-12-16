@@ -20,19 +20,7 @@ and offset as tensors so a draw is reproducible.
 
 ## Logits masks
 
-::: tileops.sampling.TopKMaskFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
 ::: tileops.sampling.MinPMaskFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
-::: tileops.sampling.TopPMaskFwdOp
     options:
       show_root_heading: true
       heading_level: 3
