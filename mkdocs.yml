@@ -61,6 +61,7 @@ nav:
       - Backend Integration: user-guide/dispatch/backends.md
     - Adding a Backend: backends.md
     - Using torch.compile: torch-compile.md
+    - Using TileOPs in vLLM: user-guide/vllm.md
     - Timing Benchmarks: timing.md
     - Writing Benchmarks: user-guide/benchmark/writing.md
   # In the Benchmarks pages' order: the pointwise transforms with the positional
@@ -206,6 +207,7 @@ plugins:
             Timing Benchmarks: benchmark 的计时方法
             Writing Benchmarks: 编写 benchmark
             Using torch.compile: 接入 torch.compile
+            Using TileOPs in vLLM: 在 vLLM 中使用 TileOPs
             Adding a Backend: 接入新硬件 backend
             Manifest: manifest 规范
             Op Interfaces: op 接口

@@ -29,6 +29,9 @@
 - [Bringing an op into torch.compile](../torch-compile.md)
   What an op looks like inside a compiled graph, and the conventions a caller
   follows.
+- [Using TileOPs in vLLM](vllm.md)
+  Replace SiluAndMul with a plugin, verify dispatch in the worker, and compare
+  generated token IDs with the original implementation.
 - [How a benchmark is timed](../timing.md)
   How the numbers on the Benchmarks pages are measured.
 - [Writing benchmarks](benchmark/writing.md)

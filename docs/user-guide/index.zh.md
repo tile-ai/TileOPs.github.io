@@ -25,6 +25,8 @@
 
 - [接入 torch.compile](../torch-compile.md)
   op 在编译图中的形态，以及调用时的约定。
+- [在 vLLM 中使用 TileOPs](vllm.md)
+  用插件替换 SiluAndMul，确认 worker 调用了 TileOPs，并与原生实现对比生成的 token ID。
 - [benchmark 的计时方法](../timing.md)
   性能数据页上的数字如何测得。
 - [编写 benchmark](benchmark/writing.md)
