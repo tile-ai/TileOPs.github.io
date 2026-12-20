@@ -1,6 +1,6 @@
 # Examples
 
-This page collects five real specs from the manifest. Each spec is followed by a table that maps each form used in it to the section that describes it. The specs are taken from `src/tileops/manifest/`, with comments and some workload rows removed. The GEMM spec is reduced to the plain product, without `bias`, `activation` and `out_dtype`; `ref_api` is kept only where it names a PyTorch function.
+This page collects four real specs from the manifest. Each spec is followed by a table that maps each form used in it to the section that describes it. The specs are taken from `src/tileops/manifest/`, with comments and some workload rows removed. The GEMM spec is reduced to the plain product, without `bias`, `activation` and `out_dtype`; `ref_api` is kept only where it names a PyTorch function.
 
 ## 1. GEMMFwdOp: type family {#gemm}
 
@@ -192,41 +192,3 @@ ReLUFwdOp:
 | 1 | the kind of `S` is `Shape`, and the input and output use the same shape term `[*S]` | [Spec fields § 3](writing.md#forall), [§ 5](writing.md#tensors) |
 | 2 | `mutated: inplace` and `alias: input` mean that when `inplace` is true the op writes the input and returns it | [Extensions § 6](extensions.md#effects) |
 | 3 | `S` in the workload rows is written as a list of integers | [Spec fields § 8](writing.md#workloads) |
-
-## 5. AlibiFwdOp: no tensor inputs {#alibi}
-
-```yaml
-# src/tileops/manifest/spec/elementwise_generative.yaml
-AlibiFwdOp:
-  family: elementwise
-  status: implemented
-
-  signature:
-    params:
-      seq_len: {type: int, kw_only: true}
-      num_heads: {type: int, kw_only: true}
-      out_dtype: {type: "float16 | bfloat16 | float32", default: float32, kw_only: true}
-      device: {type: "torch.device | str | None", default: null, kw_only: true}
-    outputs:
-      output: {dtype: out_dtype, shape: "[num_heads, seq_len, seq_len]"}
-    shape_rules:
-    - "seq_len > 0"
-    - "num_heads > 0"
-
-  workloads:
-  - {seq_len: 2048, num_heads: 32, out_dtype: float16, label: "mpt-7b-2k"}
-  - {seq_len: 2048, num_heads: 32, out_dtype: bfloat16, label: "mpt-7b-2k"}
-  # remaining rows omitted
-
-  roofline:
-    flops: "3 * num_heads * seq_len * seq_len"
-```
-
-**Table 5** The forms used in `AlibiFwdOp`
-
-| No. | Form in the spec | Described in |
-| --- | --- | --- |
-| 1 | every index comes from a construction parameter, so the spec has no `forall` | [Spec fields § 4](writing.md#params) |
-| 2 | the output's `dtype` uses the dtype parameter `out_dtype` directly | [Spec fields § 7](writing.md#dtype) |
-| 3 | the op has no call-time tensor inputs, so it declares a `device` parameter | [Extensions § 5](extensions.md#placement), [Calls and validation § 4](calls.md#device) |
-| 4 | the two rows have the same `label`, and their case ids are distinguished by the value of the dtype parameter: `mpt-7b-2k-float16` and `mpt-7b-2k-bfloat16` | [Spec fields § 8](writing.md#workloads) |

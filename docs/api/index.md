@@ -30,15 +30,15 @@ a tool rather than an op, comes last. The Benchmarks pages use the same order.
 | [Convolution](convolution.md) | forward convolution over 1D, 2D and 3D inputs |
 | [GEMM](linear-algebra.md) | dense matmul — plain, batched and grouped, with the fp8, W4A16, W4A8 and INT8 W8A8 variants |
 | [Quantization & Dequantization](quantization.md) | INT8, FP8, FP4 and INT4 quantization, and INT8 dequantization |
-| [Attention](attention.md) | forward and backward attention, including the paged and decode kernels, KV compression by gated pooling, the FP8 lightning indexer and its query preparation, windowed ReLU index scores from bfloat16 queries and keys, the single-token preparation of a block indexer, merging attention states, writing and gathering the paged KV cache, and writing the MLA latent cache |
-| [MoE](moe.md) | the routed mixture-of-experts FFN and its separately callable stages |
+| [Attention](attention.md) | forward and backward attention, including the paged and decode kernels, KV compression by gated pooling, the FP8 lightning indexer and its query preparation, windowed ReLU index scores from bfloat16 queries and keys, the single-token preparation of a block indexer, gated single-token attention over the selected blocks, merging attention states, writing and gathering the paged KV cache, and writing the MLA latent cache |
+| [MoE](moe.md) | the routed mixture-of-experts FFN and its separately callable stages, including the two halves of a single-token FP8 expert MLP |
 | [Top-k & Sampling](sampling.md) | top-k selection, logits masks (top-k, top-p, min-p) and sampling, including chain speculative sampling |
 | [Linear Attention](linear-attention.md) | DeltaNet, Gated DeltaNet and its fused single-token decode step, Kimi Delta Attention and Gated Linear Attention |
 | [Mamba](mamba.md) | the Mamba-2 chunked SSD forward, the Mamba-1 selective scan and the causal convolution, and their decode steps |
 | [FFT](fft.md) | the discrete transform |
 | [Transform](transform.md) | the fast Walsh-Hadamard transform along the last axis |
 | [Indexing](indexing.md) | embedding lookup, concatenation and masked scatter |
-| [Hyper-Connections](hyper-connection.md) | Manifold-Constrained Hyper-Connections — the pre and post steps around a block, the fused step between two blocks, and the residual-stream collapse before the LM head — and the mix, branch injection and MoE merge of gated residual streams |
+| [Hyper-Connections](hyper-connection.md) | Manifold-Constrained Hyper-Connections — the pre and post steps around a block, the fused step between two blocks, and the residual-stream collapse before the LM head — and the mix, branch injection and MoE merge of gated residual streams, including the single-token routed and shared expert decode |
 | [N-gram Hash](ngram-hash.md) | the n-gram hash |
 | [Trace](trace.md) | the in-kernel timeline tracer, a tool rather than an op |
 

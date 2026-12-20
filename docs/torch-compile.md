@@ -45,8 +45,7 @@ Every implemented op that meets both must pass a cold
 op to register a cold compile test in
 [`tests/compile_contract.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/compile_contract.py).
 
-Two kinds of op have no compile boundary: ops with no call-time tensor input
-(`AlibiFwdOp`, `SinusoidalFwdOp`) and composites. When a composite is traced, dynamo
+A composite has no compile boundary. When it is traced, dynamo
 traces its `forward`, and each sub-op it calls that has a compile boundary becomes a
 node in the graph.
 

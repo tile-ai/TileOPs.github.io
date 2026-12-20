@@ -1,6 +1,6 @@
 # 示例
 
-本页收录 manifest 中的五个真实 spec，每个 spec 之后附有一张表，列出其中各处写法对应的说明。这些 spec 摘自 `src/tileops/manifest/`，删去了注释与部分 workload 行。GEMM spec 只保留普通乘积，去掉了 `bias`、`activation` 与 `out_dtype`；`ref_api` 只在它指向 PyTorch 函数时保留。
+本页收录 manifest 中的四个真实 spec，每个 spec 之后附有一张表，列出其中各处写法对应的说明。这些 spec 摘自 `src/tileops/manifest/`，删去了注释与部分 workload 行。GEMM spec 只保留普通乘积，去掉了 `bias`、`activation` 与 `out_dtype`；`ref_api` 只在它指向 PyTorch 函数时保留。
 
 ## 1. GEMMFwdOp：type family {#gemm}
 
@@ -192,41 +192,3 @@ ReLUFwdOp:
 | 1 | `S` 的 kind 是 `Shape`，输入与输出使用同一个形状项 `[*S]` | [写一个 spec 3](writing.md#forall)、[5](writing.md#tensors) |
 | 2 | `mutated: inplace` 与 `alias: input` 表示 `inplace` 为 true 时 op 写入输入并将其返回 | [扩展写法 6](extensions.md#effects) |
 | 3 | workload 行中的 `S` 写成整数列表 | [写一个 spec 8](writing.md#workloads) |
-
-## 5. AlibiFwdOp：没有张量输入 {#alibi}
-
-```yaml
-# src/tileops/manifest/spec/elementwise_generative.yaml
-AlibiFwdOp:
-  family: elementwise
-  status: implemented
-
-  signature:
-    params:
-      seq_len: {type: int, kw_only: true}
-      num_heads: {type: int, kw_only: true}
-      out_dtype: {type: "float16 | bfloat16 | float32", default: float32, kw_only: true}
-      device: {type: "torch.device | str | None", default: null, kw_only: true}
-    outputs:
-      output: {dtype: out_dtype, shape: "[num_heads, seq_len, seq_len]"}
-    shape_rules:
-    - "seq_len > 0"
-    - "num_heads > 0"
-
-  workloads:
-  - {seq_len: 2048, num_heads: 32, out_dtype: float16, label: "mpt-7b-2k"}
-  - {seq_len: 2048, num_heads: 32, out_dtype: bfloat16, label: "mpt-7b-2k"}
-  # 其余行省略
-
-  roofline:
-    flops: "3 * num_heads * seq_len * seq_len"
-```
-
-**表 5** `AlibiFwdOp` 中各处写法的说明
-
-| No. | spec 中的写法 | 说明所在 |
-| --- | --- | --- |
-| 1 | 所有 index 都来自构造参数，因此 spec 中没有 `forall` | [写一个 spec 4](writing.md#params) |
-| 2 | 输出的 `dtype` 直接使用 dtype 参数 `out_dtype` | [写一个 spec 7](writing.md#dtype) |
-| 3 | op 没有调用期张量输入，因此声明了 `device` 参数 | [扩展写法 5](extensions.md#placement)、[调用与校验 4](calls.md#device) |
-| 4 | 两行的 `label` 相同，case id 以 dtype 参数的值区分，分别是 `mpt-7b-2k-float16`、`mpt-7b-2k-bfloat16` | [写一个 spec 8](writing.md#workloads) |

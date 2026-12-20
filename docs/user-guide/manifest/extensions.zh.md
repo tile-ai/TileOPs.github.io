@@ -201,7 +201,6 @@ primitive 是表达式中可以调用的内建函数，例如 `broadcast`、`red
 - 每个张量都是调用期输入。由类型系统之外的值组成的列表是构造参数，只通过它的长度读取；例如 LongRoPE 的 `rescale_factors` 是 `list[float] | None` 参数，由 `not present(rescale_factors) or len(rescale_factors) == rotary_dim // 2` 检查。
 - 要求内存连续的张量声明 `contiguous: true`，例如 MoE staged 系列 op 的输入与输出。受支持的调用使用连续的输入（[API 稳定性](../../stability.md)）；没有这项声明的张量不连续时，不保证可用。
 - 必须位于 CPU 上的张量声明 `device: cpu`，例如 `GDNFwdOp` 的 `cu_seqlens_cpu`。
-- 没有调用期张量输入的 op 声明 `device` 参数，例如 Alibi。调用设备的确定方式见[调用与校验 4](calls.md#device)。
 
 ## 6. 对参数的写入：effect {#effects}
 

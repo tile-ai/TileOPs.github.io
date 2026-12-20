@@ -32,7 +32,7 @@
 
 满足两条的 implemented op 都必须通过冷启动的 `torch.compile(op, fullgraph=True)`。validator 检查每个 implemented 条目的 `compile_op_names` 与这两条一致；测试另外要求每个这样的 op 都在 [`tests/compile_contract.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/compile_contract.py) 中登记了冷编译测试。
 
-没有编译边界的 op 有两类：没有调用期张量输入的 op（`AlibiFwdOp`、`SinusoidalFwdOp`），以及组合 op。组合 op 被追踪时，dynamo 追踪它的 `forward`，它调用的子 op 若有编译边界，各自成为图中的节点。
+组合 op 没有编译边界。它被追踪时，dynamo 追踪它的 `forward`，它调用的子 op 若有编译边界，各自成为图中的节点。
 
 ### 编译一段调用它的代码
 

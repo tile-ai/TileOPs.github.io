@@ -402,17 +402,3 @@ or numbers. Both are documented under each op — `__init__` and `forward`, wher
       show_root_heading: true
       heading_level: 3
       members: ["__init__", "forward"]
-
-## Positional encodings
-
-::: tileops.elementwise.AlibiFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]
-
-::: tileops.elementwise.SinusoidalFwdOp
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["__init__", "forward"]

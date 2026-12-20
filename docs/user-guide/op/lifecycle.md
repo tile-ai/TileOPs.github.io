@@ -72,8 +72,7 @@ Exceptions and additions:
 
 - **When the manifest declares a dimension or a dtype as a parameter, it is a construction
   parameter.**
-    - `AlibiFwdOp`, which has no tensor input, takes `seq_len` and `out_dtype` at
-      construction.
+    - `GEMMFP8FwdOp` takes the output dtype `out_dtype` at construction.
     - `ProdFwdOp` takes the accumulation `dtype` at construction, overriding the base class's
       `dtype`, which defaults to `None`.
 - **Extra parameters:** the class attribute `injected_parameters` lists the parameter names a
@@ -203,8 +202,7 @@ Once selected:
 The call's device is settled by the signature check, taken from the first of:
 
 1. the device of the call-time tensors;
-1. the declared `device` parameter;
-1. when there is neither, the current device of the process's accelerator.
+1. when there is none, the current device of the process's accelerator.
 
 When the process has no accelerator either, and there is no constructor argument or process
 default target, the base class has nothing to select from:
