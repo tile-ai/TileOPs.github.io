@@ -145,6 +145,14 @@ what runs when you call `op(...)`.
       heading_level: 3
       members: ["__init__", "forward"]
 
+## Attention over selected blocks
+
+::: tileops.sequence_modeling.IndexedAttentionDecodeFwdOp
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: ["__init__", "forward"]
+
 ## Merging attention states
 
 ::: tileops.attention.MergeAttentionStatesFwdOp

@@ -95,7 +95,7 @@ SiLUAndMulFwdOp:
 
 - `int` 参数可以写在形状中，例如 MoE 的 `num_local_experts`；
 - `list[int]` 或 `tuple[int, ...]` 参数可以以 `*p` 的形式展开在形状中，例如 RMSNorm 的 `normalized_shape`；
-- dtype 参数（`type` 为若干 dtype 名的并集）可以直接作为张量的 `dtype`，例如 Alibi 的 `out_dtype`；
+- dtype 参数（`type` 为若干 dtype 名的并集）可以直接作为张量的 `dtype`，例如 `GEMMFP8FwdOp` 的 `out_dtype`；
 - `int | None` 参数的写法见[扩展写法 1](extensions.md#presence)；
 - `list[X]` 或 `tuple[X, ...]` 参数的元素可以是下文映射中的任一 `type`；类型系统之外的值组成的列表，例如 `list[float]`，只通过它的长度读取，例如 `not present(rescale_factors) or len(rescale_factors) == rotary_dim // 2`。
 

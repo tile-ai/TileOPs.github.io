@@ -50,7 +50,7 @@
 例外与补充：
 
 - **manifest 把一个维度或 dtype 声明为参数时，它是构造参数。**
-    - 没有张量输入的 `AlibiFwdOp` 在构造时接收 `seq_len` 与 `out_dtype`。
+    - `GEMMFP8FwdOp` 在构造时接收输出 dtype `out_dtype`。
     - `ProdFwdOp` 在构造时接收累加使用的 `dtype`，覆盖基类上默认为 `None` 的 `dtype`。
 - **额外参数：** 类属性 `injected_parameters` 列出构造函数在 manifest 参数与执行策略之外允许的参数名，例如 `FusedMoEFwdOp` 的 `experts`。它只是 manifest validator 的白名单；参数由 family 自己定义和使用，不是基类的扩展机制。
 
@@ -142,8 +142,7 @@ backend 通过 target 接管整个 op，接入方法见 [backend 如何接入 Ti
 调用设备由签名检查确定，依次取：
 
 1. 调用期张量所在的设备；
-1. 声明的 `device` 参数；
-1. 两者都没有时，取进程 accelerator 的当前设备。
+1. 没有调用期张量时，取进程 accelerator 的当前设备。
 
 进程也没有 accelerator、且没有构造参数或进程默认 target 时，基类无从选择：
 

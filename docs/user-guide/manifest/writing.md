@@ -95,7 +95,7 @@ Construction parameters can appear directly in types without extra annotation:
 
 - an `int` parameter can be written in a shape, for example `num_local_experts` in MoE;
 - a `list[int]` or `tuple[int, ...]` parameter can be expanded in a shape as `*p`, for example `normalized_shape` in RMSNorm;
-- a dtype parameter (whose `type` is a union of dtype names) can be used directly as a tensor's `dtype`, for example `out_dtype` in Alibi;
+- a dtype parameter (whose `type` is a union of dtype names) can be used directly as a tensor's `dtype`, for example `out_dtype` in `GEMMFP8FwdOp`;
 - how to write an `int | None` parameter is in [Extensions § 1](extensions.md#presence);
 - a `list[X]` or `tuple[X, ...]` parameter takes elements of any `type` in the mapping below; a list of values outside the type system, such as `list[float]`, is read only through its length, for example `not present(rescale_factors) or len(rescale_factors) == rotary_dim // 2`.
 

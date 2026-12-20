@@ -91,6 +91,18 @@ produce the layout the GEMM expects.
       heading_level: 3
       members: ["__init__", "forward"]
 
+::: tileops.moe.IndexedExpertGateUpFP8FwdOp
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: ["__init__", "forward"]
+
+::: tileops.moe.IndexedExpertDownFP8FwdOp
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: ["__init__", "forward"]
+
 ::: tileops.moe.SharedExpertMLPFwdOp
     options:
       show_root_heading: true
