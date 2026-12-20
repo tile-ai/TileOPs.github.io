@@ -35,7 +35,7 @@ interfaces、forward 与 docstring，
 |系统|
 :由签名生成调用检查、形状推导、
 dtype 检查与 eval_roofline；
-有调用期张量输入、没有 composition 的类
+没有 composition 的类
 另有编译边界的 operator 与 fake/meta;
 |开发者|
 :在 workloads/ 写 ref_program;

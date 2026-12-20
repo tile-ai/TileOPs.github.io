@@ -121,7 +121,7 @@ written by hand.
 
 `forward` is the op's computation and the only method that carries it. A caller writes
 `op(a, b)`, never `op.forward(a, b)`: `Op.__call__` runs the generated checks and then
-`forward`. An op whose spec has a call-time tensor input and no `composition` gets a
+`forward`. An op whose spec has no `composition` gets a
 compile boundary generated for it, and `__call__` runs `forward` through it: a plain eager
 call directly, any other call inside the generated operator. How that works is in [Bringing an op into torch.compile](torch-compile.md).
 
@@ -383,8 +383,7 @@ def test_gemm(m, n, k, dtype, trans_a, trans_b) -> None:
 When the op has an optional input, it needs at least one case with the input passed
 and one without, because the two often run different kernels.
 
-An op with a compile boundary, that is, one whose spec has a call-time tensor input and
-no `composition`, also needs a cold `torch.compile(op, fullgraph=True)` test, registered
+An op with a compile boundary, that is, one whose spec has no `composition`, also needs a cold `torch.compile(op, fullgraph=True)` test, registered
 through `register_compile_contract` in
 [`tests/compile_contract.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/compile_contract.py).
 A test compares the registered ops with the implemented ones that have a compile

@@ -6,7 +6,7 @@ graph, and that node does not change with the backend serving it.
 An op is brought in through a compile boundary at the op layer. Dynamo traces
 everything outside the boundary, and everything inside it is invisible to the compiler.
 The base class generates this boundary when the class is defined, for every op whose
-manifest entry has a call-time tensor input and no composition; the op writes no code
+manifest entry has no composition; the op writes no code
 for the boundary.
 
 The body covers the work of bringing an op in:
@@ -34,14 +34,11 @@ empty tuple means the class has no compile boundary.
 ('tileops::norm_rms_norm_fwd',)
 ```
 
-An op class has a compile boundary exactly when its manifest entry meets both of:
+An op class has a compile boundary exactly when its manifest entry has no composition, that
+is, the op is not a composite.
 
-1. it has a call-time tensor input;
-1. it has no composition, that is, the op is not a composite.
-
-Every implemented op that meets both must pass a cold
-`torch.compile(op, fullgraph=True)`. The validator checks each implemented entry's
-`compile_op_names` against the two conditions, and a test further requires each such
+Every such implemented op must pass a cold `torch.compile(op, fullgraph=True)`. The
+validator checks each implemented entry's `compile_op_names` against that condition, and a test further requires each such
 op to register a cold compile test in
 [`tests/compile_contract.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/compile_contract.py).
 

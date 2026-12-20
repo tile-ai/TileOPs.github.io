@@ -49,13 +49,13 @@ The following are written only when needed:
 - when one kernel interface has several implementations, a declaration on each implementation of which calls it serves (`refusal`) and which devices it runs on (`devices`, `supported_archs`); when the applicability of implementations overlaps, `preferred_over` declares which one takes precedence, and the fallback implementation declares `general = True`, see [Adding a kernel to an op](../dispatch/writing.md#rule);
 - an external backend does not modify the op. It calls `tileops.backend.register_kernel_builder` to register a target's builder for the op, and that target takes over every call of the op. Its `op` argument is the op name in the manifest, see [How a backend joins TileOPs](../dispatch/backends.md#target);
 - a composite op declares `delegate_types` on the class, matching the spec's `composition`; it declares `kernel_types` and `interfaces` only when it also runs kernels of its own;
-- an op whose spec has a call-time tensor input and no `composition` gets a compile boundary generated when the class is defined; it must pass a cold `fullgraph=True` compile, with a cold-compile test registered in `tests/compile_contract.py`.
+- an op whose spec has no `composition` gets a compile boundary generated when the class is defined; it must pass a cold `fullgraph=True` compile, with a cold-compile test registered in `tests/compile_contract.py`.
 
 **Table 2** Parts provided by the system
 
 | No. | Component | Input | Work done for the developer |
 | --- | --- | --- | --- |
-| 1 | code generation | signature, `roofline` | construction checks, call checks wrapped around `forward`, `_infer_output_shapes` and `eval_roofline()`; a class with a call-time tensor input and no `composition` also gets a compile boundary, that is, a `torch.library` operator and fake/meta functions |
+| 1 | code generation | signature, `roofline` | construction checks, call checks wrapped around `forward`, `_infer_output_shapes` and `eval_roofline()`; a class without `composition` also gets a compile boundary, that is, a `torch.library` operator and fake/meta functions |
 | 2 | Op base class | `kernel_types`, `interfaces`, call spec | at construction, checking that every implementation conforms to its kernel interface; at call time, selecting the implementation and constructing and caching the entry; holding sub-ops (`delegate_for`), target selection and tuning (`request_tune()`) |
 | 3 | workload instantiation | workload rows | expanding each row into calls according to `dtype_cases`, and generating input tensors that fit the call, including the values of shapes, dtypes, parameters and metadata |
 | 4 | `bench.Runner` | the case and the op | checking every implementation against the reference, timing, taking FLOPs and byte count from `eval_roofline()`, and recording results under the op name; see [Writing benchmarks](../benchmark/writing.md) |

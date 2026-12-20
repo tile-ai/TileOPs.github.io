@@ -37,9 +37,9 @@ from its package and tileops.<family>;
 |System|
 :Generate the call checks, shape inference,
 dtype checks and eval_roofline from the
-signature, and for a class with a call-time
-tensor input and no composition, the
-compile-boundary operator and fake/meta;
+signature, and for a class with no
+composition, the compile-boundary
+operator and fake/meta;
 |Developer|
 :Write ref_program in workloads/;
 :Write correctness tests in tests/ops/:

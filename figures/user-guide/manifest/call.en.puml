@@ -84,8 +84,8 @@ chk --> caller : outputs
 deactivate chk
 
 note over chk, kern #FBFAFE
-  An op with a compile boundary (a call-time tensor input, no
-  composition): Op.~__call~__ calls the generated _call_boundary,
+  An op with a compile boundary (no composition):
+  Op.~__call~__ calls the generated _call_boundary,
   the same steps run inside the generated torch.library operator,
   and the computation is still forward; fake/meta come from the
   same signature

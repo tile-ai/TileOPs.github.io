@@ -46,7 +46,7 @@ sub -> base : Op.~__init_subclass~__
 opt the class has a manifest entry
   base -> plan : take the _signature every instance of the class shares
   base -> base : install the generated signature checks and output-shape inference;\ninstall eval_roofline when the entry has a roofline
-  opt the entry has a call-time tensor input and no composition
+  opt the entry has no composition
     base -> cb : install the compile boundary
     cb -> cop : register a custom op per effect branch
     cb -> base : generate _call_boundary, set compile_op_names
@@ -96,7 +96,7 @@ alt step 3: at least one write, and every write holds no elements
   base -> base : step 5: build the result from the signature
 else an implementation has to run
   opt step 4: the instance has no target yet
-    base -> base : _bind_target: constructor argument → process default target → detect from the call device; with nothing to detect from, select none now and select at the next call
+    base -> base : _bind_target: constructor argument → process default target → detect from the call device
     break the selected target is not BUILTIN, registers no builder for the op,\nand the op declares kernels of its own
       base -> base : raise OpNotAvailableError;\npop the call stack, _reset_binding undoes the target selected now
       base --> caller : re-raise OpNotAvailableError; steps 5 and 6 do not run

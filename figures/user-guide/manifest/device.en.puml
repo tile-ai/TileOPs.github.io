@@ -29,7 +29,7 @@ title How the call device is chosen\n(workload instantiation places tensors by t
 
 card "A tensor declaring device: cpu stays on the CPU\nand takes no part below" as pre
 card "Any call-time tensor?\n(each element of a tensor sequence counts)" as c1
-card "The accelerator's current device;\nNone without an accelerator" as r5 #E2F6F8;line:3AA9B8
+card "The call is rejected:\nno tensor places it" as r5 #E2F6F8;line:3AA9B8
 
 rectangle "Their device; they must share one" as r1
 
@@ -37,7 +37,7 @@ pre -down-> c1
 c1 -down-> r5 : no
 c1 -right-> r1 : yes
 
-note bottom of r5 #FBFAFE
+note bottom of r1 #FBFAFE
   Once the call device is chosen, out and the outputs
   are checked or allocated on it
 end note
