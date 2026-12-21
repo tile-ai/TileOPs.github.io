@@ -49,13 +49,13 @@ TileOPs 的组件分为四层：
 - 同一个 kernel 接口有多个实现时，在各实现上声明它服务哪些调用（`refusal`）与能在哪些设备上运行（`devices`、`supported_archs`）；实现之间的适用范围有重叠时，用 `preferred_over` 声明哪个优先，兜底的实现声明 `general = True`，见[如何为 op 新增 kernel](../dispatch/writing.md#rule)；
 - 外部 backend 不修改 op，而是调用 `tileops.backend.register_kernel_builder`，为 op 注册一个 target 的 builder，由这个 target 接管 op 的全部调用。参数 `op` 是 manifest 中的 op 名，见 [backend 如何接入 TileOPs](../dispatch/backends.md#target)；
 - 组合 op 在类上声明 `delegate_types`，与 spec 的 `composition` 对应；组合 op 也运行自己的 kernel 时，才声明 `kernel_types` 与 `interfaces`；
-- spec 有调用期张量输入、且没有 `composition` 的 op 在类定义时自动生成编译边界，必须通过冷启动的 `fullgraph=True` 编译，并在 `tests/compile_contract.py` 中登记冷编译测试。
+- spec 没有 `composition` 的 op 在类定义时自动生成编译边界，必须通过冷启动的 `fullgraph=True` 编译，并在 `tests/compile_contract.py` 中登记冷编译测试。
 
 **表 2** 系统提供的部分
 
 | No. | 组件 | 输入 | 为开发者完成的工作 |
 | --- | --- | --- | --- |
-| 1 | 代码生成 | 签名、`roofline` | 构造检查、包裹 `forward` 的调用检查、`_infer_output_shapes` 与 `eval_roofline()`；有调用期张量输入、且没有 `composition` 的类还会得到编译边界，即 `torch.library` operator 与 fake/meta 函数 |
+| 1 | 代码生成 | 签名、`roofline` | 构造检查、包裹 `forward` 的调用检查、`_infer_output_shapes` 与 `eval_roofline()`；没有 `composition` 的类还会得到编译边界，即 `torch.library` operator 与 fake/meta 函数 |
 | 2 | Op 基类 | `kernel_types`、`interfaces`、call spec | 构造时检查每个实现是否符合其 kernel 接口；调用时选择实现，构造并缓存 entry；子 op 的持有（`delegate_for`）、target 选择与调优（`request_tune()`） |
 | 3 | workload 实例化 | workload 行 | 将每条行按 `dtype_cases` 展开为调用，并生成符合调用的输入张量，包括形状、dtype、参数与 metadata 的取值 |
 | 4 | `bench.Runner` | case 与 op | 用 reference 校验各实现、计时、从 `eval_roofline()` 取得 FLOPs 与字节数，并以 op 名记录结果，见[编写 benchmark](../benchmark/writing.md) |

@@ -185,7 +185,7 @@ takes; the full steps to add an op (tests, benchmarks, registration and so on) a
 
 | No. | Added | What to do | The base class guarantees |
 | --- | --- | --- | --- |
-| 1 | an op with a compile boundary | • A manifest entry of the same name, with a call-time tensor input and no composition<br>• Passing a cold `fullgraph=True` compile<br>• When it runs kernels of its own, declaring `kernel_types` and `interfaces`<br>• The constructor and `forward`<br>• Registering the cold-compile test | `_execute` does the checks, target selection, recording and failure handling |
+| 1 | an op with a compile boundary | • A manifest entry of the same name, with no composition<br>• Passing a cold `fullgraph=True` compile<br>• When it runs kernels of its own, declaring `kernel_types` and `interfaces`<br>• The constructor and `forward`<br>• Registering the cold-compile test | `_execute` does the checks, target selection, recording and failure handling |
 | 2 | an op without a compile boundary | • A manifest entry of the same name<br>• When it runs kernels of its own, declaring `kernel_types` and `interfaces`<br>• The constructor and `forward` | the same |
 | 3 | a composite op | `delegate_types`, with every sub-op held through `delegate_for` | every sub-call is filed under one stage, or the call raises |
 | 4 | a target | registering a builder for the op | the same checks, recording and failure handling as the in-tree kernels |

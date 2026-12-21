@@ -46,7 +46,7 @@ sub -> base : Op.~__init_subclass~__
 opt 类有 manifest 条目
   base -> plan : 取该类所有实例共享的 _signature
   base -> base : 安装生成的签名检查、输出 shape 推导；\n条目有 roofline 时安装 eval_roofline
-  opt 条目有调用期张量输入，且没有 composition
+  opt 条目没有 composition
     base -> cb : 安装编译边界
     cb -> cop : 为每个 effect 分支注册 custom op
     cb -> base : 生成 _call_boundary，写入 compile_op_names
@@ -96,7 +96,7 @@ alt 第 3 步：至少有一个写入，且所有写入都没有元素
   base -> base : 第 5 步　按签名构造结果
 else 需要运行实现
   opt 第 4 步：实例尚未选定 target
-    base -> base : _bind_target：构造参数 → 进程默认 target\n→ 按调用设备检测；无从检测时\n本次不选定，下次调用再选
+    base -> base : _bind_target：构造参数 → 进程默认 target\n→ 按调用设备检测
     break 选定的 target 不是 BUILTIN、没有为 op 注册 builder，\n且 op 声明了自己的 kernel
       base -> base : 抛出 OpNotAvailableError；\n弹出调用栈，_reset_binding 撤销这次选定的 target
       base --> caller : 重新抛出 OpNotAvailableError；不执行第 5、6 步

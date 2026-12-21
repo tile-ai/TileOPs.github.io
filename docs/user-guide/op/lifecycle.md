@@ -104,20 +104,19 @@ Every eager call that runs an implementation passes through one executor, `Op._e
 | 1 | `op(...)` | ops with a compile boundary | `__call__` calls the generated `_call_boundary`:<br>• a plain eager call with no execution argument runs `_execute` directly, below the in-place bookkeeping, and bumps the version of each argument it writes<br>• any other call, such as one autograd or another dispatcher mode has to see, reaches `_execute` as the custom op's eager body |
 | 2 | `op(...)` | ops without a compile boundary | `__call__` splits the arguments by `forward`'s signature, then calls `_execute` |
 | 3 | an eager `op(...)` on meta tensors | ops with a compile boundary | • Does not reach it<br>• The generated fake runs the signature check, keeps the call record, and builds the result from the signature |
-| 4 | a traced `op(...)` | ops without a compile boundary | • Does not reach it, and runs no signature check<br>• Selects a target from the arguments' device when the instance has none yet, then calls the target's kernel, or `forward` when no target serves it<br>• A composite's sub-ops' custom ops become nodes of the graph: tracing runs their fakes, and `_execute` is reached when the graph's nodes run |
+| 4 | a traced `op(...)` | ops without a compile boundary | • Does not reach it, and runs no signature check<br>• Places the call by its tensor arguments, rejecting a call no tensor places, and selects a target from that device when the instance has none yet; then calls the target's kernel, or `forward` when no target serves it<br>• A composite's sub-ops' custom ops become nodes of the graph: tracing runs their fakes, and `_execute` is reached when the graph's nodes run |
 
 Notes on Table 2:
 
 - **Which ops have a compile boundary:** at class definition, the base class generates a
-  compile boundary for an op class that meets all three conditions below; `_CompileBoundary`
+  compile boundary for an op class that meets both conditions below; `_CompileBoundary`
   registers the custom ops and their names go into the class attribute `compile_op_names`:
     1. it has a manifest entry;
-    1. the entry has a call-time tensor input;
     1. the entry has no composition, that is, it is not a composite op.
-- **This is a requirement, not an option:** every implemented op that meets the three
+- **This is a requirement, not an option:** every implemented op that meets both
   conditions must support `torch.compile(op, fullgraph=True)`, with no per-op exemption. The
   validator checks every implemented entry: the class's `compile_op_names` is non-empty if
-  and only if the entry meets the three conditions. The tests further require every such op
+  and only if the entry meets both conditions. The tests further require every such op
   to register a cold `fullgraph=True` compile test as the evidence that it compiles.
 - **Choosing between the first two rows:** `__call__` picks row 1 or row 2 of Table 2 by
   whether `compile_op_names` is empty.
@@ -149,8 +148,8 @@ The plan (the Op plan):
 
 - **What it is keyed by:** the call's specialization, that is, everything the checks read:
   each tensor's layout, dtype, device and presence, whether each call tensor starts on a
-  16-byte boundary, the type of each call-time scalar (not its value), the params, the
-  execution arguments, and the current device of a call no input places.
+  16-byte boundary, the type of each call-time scalar (not its value), the params and the
+  execution arguments.
 - **What it holds:** the checked call's facts, the effect branch, the result check, whether
   the call writes no element, and the call specs `forward` built
   (see [§ 5](#kernel)); it holds no tensor of any call.
@@ -199,17 +198,9 @@ Once selected:
     - a composite op that declares no kernel runs its own composition.
 - `serving_target` returns the selection, and `None` before one is made.
 
-The call's device is settled by the signature check, taken from the first of:
-
-1. the device of the call-time tensors;
-1. when there is none, the current device of the process's accelerator.
-
-When the process has no accelerator either, and there is no constructor argument or process
-default target, the base class has nothing to select from:
-
-- this call runs `forward`; with the call device unknown, no in-tree implementation
-  is available, and selecting one raises `OpNotAvailableError`;
-- the instance still has no target, and the next call selects again.
+The call's device is settled by the signature check: the device of the call-time tensors that
+do not declare `device: cpu`. A call with no such tensor is rejected
+([Calls and validation § Call device](../manifest/calls.md#device)).
 
 The cache of kernels a target builds:
 
@@ -227,9 +218,6 @@ things:
 1. every call tensor starts on a 16-byte boundary;
 1. a tensor the call writes shares no byte with another call tensor, except the inputs its
    manifest entry lists in `overlaps`.
-
-For an op with no call-time tensor input, the device follows the rules in
-[Calls and validation § Call device](../manifest/calls.md#device).
 
 ### Installing the implementation table {#install}
 

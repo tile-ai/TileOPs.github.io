@@ -113,7 +113,7 @@
 
 | No. | 新增 | 需要做的 | 基类保证 |
 | --- | --- | --- | --- |
-| 1 | 有编译边界的 op | • 同名的 manifest 条目，条目有调用期张量输入，且没有 composition<br>• 通过 `fullgraph=True` 的冷编译<br>• 运行自己的 kernel 时，声明 `kernel_types` 与 `interfaces`<br>• 构造函数、`forward`<br>• 登记冷编译测试 | 检查、target 选择、记录和失败处理由 `_execute` 完成 |
+| 1 | 有编译边界的 op | • 同名的 manifest 条目，条目没有 composition<br>• 通过 `fullgraph=True` 的冷编译<br>• 运行自己的 kernel 时，声明 `kernel_types` 与 `interfaces`<br>• 构造函数、`forward`<br>• 登记冷编译测试 | 检查、target 选择、记录和失败处理由 `_execute` 完成 |
 | 2 | 没有编译边界的 op | • 同名的 manifest 条目<br>• 运行自己的 kernel 时，声明 `kernel_types` 与 `interfaces`<br>• 构造函数、`forward` | 同上 |
 | 3 | 组合 op | `delegate_types`，每个子 op 经 `delegate_for` 持有 | 每个子调用归入一个 stage，否则报错 |
 | 4 | target | 为 op 注册 builder | 与 in-tree kernel 经过相同的检查、记录和失败处理 |

@@ -2,7 +2,7 @@
 
 一个 TileOPs op 接入 `torch.compile` 之后，在使用者的编译图中成为一个节点，这个节点的形态不随服务它的 backend 变化。
 
-接入的方式是 op 层的一条编译边界。边界之外由 dynamo 追踪，边界之内对编译器不可见。manifest 条目有调用期张量输入、且没有 composition 的 op，在类定义时由基类生成这条边界，op 不编写边界相关的代码。
+接入的方式是 op 层的一条编译边界。边界之外由 dynamo 追踪，边界之内对编译器不可见。manifest 条目没有 composition 的 op，在类定义时由基类生成这条边界，op 不编写边界相关的代码。
 
 正文说明接入相关的操作：
 
@@ -25,12 +25,9 @@
 ('tileops::norm_rms_norm_fwd',)
 ```
 
-一个 op 类有编译边界，当且仅当它的 manifest 条目同时满足两条：
+一个 op 类有编译边界，当且仅当它的 manifest 条目没有 composition，即不是组合 op。
 
-1. 有调用期张量输入；
-1. 没有 composition，即不是组合 op。
-
-满足两条的 implemented op 都必须通过冷启动的 `torch.compile(op, fullgraph=True)`。validator 检查每个 implemented 条目的 `compile_op_names` 与这两条一致；测试另外要求每个这样的 op 都在 [`tests/compile_contract.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/compile_contract.py) 中登记了冷编译测试。
+这样的 implemented op 都必须通过冷启动的 `torch.compile(op, fullgraph=True)`。validator 检查每个 implemented 条目的 `compile_op_names` 与这条一致；测试另外要求每个这样的 op 都在 [`tests/compile_contract.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/compile_contract.py) 中登记了冷编译测试。
 
 组合 op 没有编译边界。它被追踪时，dynamo 追踪它的 `forward`，它调用的子 op 若有编译边界，各自成为图中的节点。
 

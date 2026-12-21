@@ -74,15 +74,14 @@
 | 1 | `op(...)` | 有编译边界 | `__call__` 调用生成的 `_call_boundary`：<br>• 没有执行参数的普通 eager 调用直接运行 `_execute`，位于 in-place 记账之下，并为它写入的每个参数增加 version<br>• 其他调用，例如需要 autograd 或其他 dispatcher 模式介入的调用，作为 custom op 的 eager 本体进入 `_execute` |
 | 2 | `op(...)` | 没有编译边界 | `__call__` 按 `forward` 的签名拆分参数，再调用 `_execute` |
 | 3 | 以 meta 张量 eager 调用 `op(...)` | 有编译边界 | • 不进入<br>• 生成的 fake 运行签名检查并保存调用记录，按签名构造结果 |
-| 4 | 被 trace 的 `op(...)` | 没有编译边界 | • 不进入，也不运行签名检查<br>• 实例尚未选定 target 时，按实参所在的设备选择，再调用 target 的 kernel；没有 target 服务时调用 `forward`<br>• 组合 op 的子 op 的 custom op 成为图中的节点：trace 时运行各自的 fake，执行图中的节点时才进入 `_execute` |
+| 4 | 被 trace 的 `op(...)` | 没有编译边界 | • 不进入，也不运行签名检查<br>• 按实参中的张量确定调用设备，没有张量确定设备的调用被拒绝；实例尚未选定 target 时按这个设备选择，再调用 target 的 kernel；没有 target 服务时调用 `forward`<br>• 组合 op 的子 op 的 custom op 成为图中的节点：trace 时运行各自的 fake，执行图中的节点时才进入 `_execute` |
 
 表 2 的说明：
 
-- **哪些 op 有编译边界：** 类定义时，基类为同时满足以下三条的 op 类生成编译边界，由 `_CompileBoundary` 注册 custom op，并把它们的名字写入类属性 `compile_op_names`：
+- **哪些 op 有编译边界：** 类定义时，基类为同时满足以下两条的 op 类生成编译边界，由 `_CompileBoundary` 注册 custom op，并把它们的名字写入类属性 `compile_op_names`：
     1. 有 manifest 条目；
-    1. 条目有调用期张量输入；
     1. 条目没有 composition，即不是组合 op。
-- **这是要求，不是选项：** 满足三条的 implemented op 都必须支持 `torch.compile(op, fullgraph=True)`，没有逐个 op 的豁免。validator 检查每个 implemented 条目：类的 `compile_op_names` 非空，当且仅当条目满足三条；测试另外要求每个这样的 op 都登记了 `fullgraph=True` 的冷编译测试，作为可编译的证据。
+- **这是要求，不是选项：** 满足两条的 implemented op 都必须支持 `torch.compile(op, fullgraph=True)`，没有逐个 op 的豁免。validator 检查每个 implemented 条目：类的 `compile_op_names` 非空，当且仅当条目满足两条；测试另外要求每个这样的 op 都登记了 `fullgraph=True` 的冷编译测试，作为可编译的证据。
 - **前两行的选择：** `__call__` 按 `compile_op_names` 是否为空，选择表 2 的前两行。
 - **编译边界的细节**（custom op 如何生成、如何找回实例；被 trace 的路径受哪些限制：有编译边界时 trace 的是生成的 `_call_boundary`，没有编译边界的组合 op trace 的是 `forward`）见[接入 torch.compile](../../torch-compile.md)。
 - **只有一个执行函数：** 运行实现的调用无论经哪条路径，都运行 `_execute`，所以检查、记录和失败处理只有一份实现。
@@ -105,7 +104,7 @@
 
 plan（Op plan）：
 
-- **以什么为键：** 调用的特化，即检查读取的全部内容：每个张量的布局、dtype、设备与是否传入，每个调用张量的起始地址是否在 16 字节边界上，每个调用期标量的类型（不含它的值），参数，执行参数，以及没有输入确定设备时的当前设备。
+- **以什么为键：** 调用的特化，即检查读取的全部内容：每个张量的布局、dtype、设备与是否传入，每个调用张量的起始地址是否在 16 字节边界上，每个调用期标量的类型（不含它的值），参数与执行参数。
 - **保存什么：** 检查后的调用事实、effect branch、结果检查、是否没有写入任何元素，以及 `forward` 构造的 call spec（见[第 5 节](#kernel)）；不保存任何调用的张量。
 - **保存多久：** `_plans` 至多保存 256 个 plan，最早的先移除；被移除的特化在下一次调用时重新检查。
 - **不复用的部分：** 结果检查、version 增加、子 op 调用的收集与记录，每次调用都执行。
@@ -139,15 +138,7 @@ backend 通过 target 接管整个 op，接入方法见 [backend 如何接入 Ti
     - 不声明 kernel 的组合 op 运行自己的组合。
 - `serving_target` 返回选定的结果，选定之前为 `None`。
 
-调用设备由签名检查确定，依次取：
-
-1. 调用期张量所在的设备；
-1. 没有调用期张量时，取进程 accelerator 的当前设备。
-
-进程也没有 accelerator、且没有构造参数或进程默认 target 时，基类无从选择：
-
-- 这次调用运行 `forward`；调用设备未知，所有 in-tree 实现都不可用，选择实现时报 `OpNotAvailableError`；
-- 实例仍未选定 target，下一次调用再选择。
+调用设备由签名检查确定：取未声明 `device: cpu` 的调用期张量所在的设备。没有这种张量的调用被拒绝（[调用与校验 § 调用设备](../manifest/calls.md#device)）。
 
 target 构造的 kernel 的缓存：
 
@@ -162,8 +153,6 @@ target 被调用前，生成的检查已经运行，基类保证以下五点：
 1. 调用，包括调用方提供的输出缓冲，满足签名；
 1. 每个调用张量的起始地址都在 16 字节边界上；
 1. 被写入的张量不与其他调用张量共享字节，manifest 条目在 `overlaps` 中列出的输入除外。
-
-没有调用期张量输入的 op，按[调用与校验 § 调用设备](../manifest/calls.md#device)的规则决定设备。
 
 ### 安装实现表 {#install}
 

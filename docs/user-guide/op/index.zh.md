@@ -39,7 +39,6 @@ op 实例构造一次，调用多次：
     - 执行策略 `target`；
     - 少数 op 还接收 family 自己定义的额外参数，见下文。
 - **每次调用时才知道：** 调用时传入的张量的 shape 与 dtype，以及调用期标量的值，例如以数值传入的 `ClampFwdOp` 的 `min`。它们由这次调用决定，所以不作为构造参数。
-    - 没有张量输入的 op，这些信息由构造参数给出。
     - 张量总是在调用时传入；manifest 不在构造参数中声明张量。
 - **kernel：** 第一次需要某种特化时构造，然后缓存，之后同一种特化直接重用。in-tree 的 entry 是否重用，由实现的 `entry_for` 返回的 identity 与 build target（构造所针对的设备事实）决定；target 构造的 kernel 按调用设备与各输入的 dtype、shape 缓存。见[构造与调用 § kernel 缓存](lifecycle.md#kernel)。
 
@@ -87,7 +86,7 @@ op 实例构造一次，调用多次：
 
 | No. | 阶段 | 基类完成 | 子类提供 |
 | --- | --- | --- | --- |
-| 1 | 类定义 | • 从 manifest 条目生成签名检查、输出 shape 推导；条目提供 `roofline` 时生成 `eval_roofline`<br>• 条目有调用期张量输入、且没有 composition 时，生成 custom op，即编译边界<br>• 记下 manifest 参数的名字，调用 target 的 builder 时按这些名字传参 | • 有 manifest 条目的 op 类，类名与条目的 key 相同；中间基类可以没有条目<br>• 声明 `kernel_types`、`interfaces`、`delegate_types` |
+| 1 | 类定义 | • 从 manifest 条目生成签名检查、输出 shape 推导；条目提供 `roofline` 时生成 `eval_roofline`<br>• 条目没有 composition 时，生成 custom op，即编译边界<br>• 记下 manifest 参数的名字，调用 target 的 builder 时按这些名字传参 | • 有 manifest 条目的 op 类，类名与条目的 key 相同；中间基类可以没有条目<br>• 声明 `kernel_types`、`interfaces`、`delegate_types` |
 | 2 | 构造 | `Op.__init__` 先保存 `target`，再依次：<br>1. 加载 backend 注册表<br>2. 按 manifest 检查参数取值<br>3. 安装实现表并检查契约<br>4. 登记实例<br>5. 建立实例状态字段 | • 直接继承 `Op` 的：把 manifest 参数赋给同名属性，再调用 `super().__init__(target=target)`<br>• 经过 family 基类的：按 family 基类的签名传参，由它最终调用 `Op.__init__`<br>• 之后建立派生属性与子 op |
 | 3 | 调用：进入 `forward` 之前 | 1. 在特化的第一次调用时检查调用是否符合 manifest 签名，并把结论保存在 Op plan 中；同一特化之后的调用复用它。<br>2. 如果这次调用要写的张量都没有元素，就不运行 kernel，直接按签名返回结果。<br>3. 如果实例还没有 target，按调用设备选定一个。 | — |
 | 4 | 调用：执行 | • 空写时按签名构造结果<br>• 否则，有 target 的 builder 时运行 target 的 kernel，没有时运行子类的 `forward`<br>• `forward` 调用 `kernel_for` 时：返回 plan 保存的 entry；特化的第一次调用时构造 call spec、查缓存，未命中时选择实现、构造 entry<br>• `forward` 调用 `delegate_for` 时：构造或返回持有的子 op | • `forward`<br>• 在其中调用 `kernel_for(interface, call)` 与 `delegate_for(stage, identity, ...)` |

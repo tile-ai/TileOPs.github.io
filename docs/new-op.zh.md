@@ -104,7 +104,7 @@ class GEMMFwdOp(Op):
 
 `_infer_output_shapes` 与 `eval_roofline` 都依照 spec 生成，不需要编写。
 
-`forward` 是 op 的计算本体，也是唯一承载计算的方法。调用方写 `op(a, b)`，不直接调用 `op.forward(a, b)`：`Op.__call__` 先运行生成的检查，再运行 `forward`。spec 有调用期张量输入、且没有 `composition` 的 op，在类定义时生成编译边界，`__call__` 经编译边界运行 `forward`：普通 eager 调用直接运行，其他调用在生成的 operator 之内运行。具体机制见[接入 torch.compile](torch-compile.md)。
+`forward` 是 op 的计算本体，也是唯一承载计算的方法。调用方写 `op(a, b)`，不直接调用 `op.forward(a, b)`：`Op.__call__` 先运行生成的检查，再运行 `forward`。spec 没有 `composition` 的 op，在类定义时生成编译边界，`__call__` 经编译边界运行 `forward`：普通 eager 调用直接运行，其他调用在生成的 operator 之内运行。具体机制见[接入 torch.compile](torch-compile.md)。
 
 构造函数不接收调优参数。需要调优时，先构造 op，再调用 `op.request_tune()`。
 
@@ -290,7 +290,7 @@ def test_gemm(m, n, k, dtype, trans_a, trans_b) -> None:
 
 op 有可选输入时，传入与不传入各至少需要一条用例，因为两种情况通常走不同的 kernel。
 
-有编译边界的 op，即 spec 有调用期张量输入、且没有 `composition` 的 op，还需要一个冷启动的 `torch.compile(op, fullgraph=True)` 测试，并通过 [`tests/compile_contract.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/compile_contract.py) 中的 `register_compile_contract` 登记。一项测试比较已登记的 op 与有编译边界的 implemented op 两个集合，二者不一致即失败。
+有编译边界的 op，即 spec 没有 `composition` 的 op，还需要一个冷启动的 `torch.compile(op, fullgraph=True)` 测试，并通过 [`tests/compile_contract.py`](https://github.com/tile-ai/TileOPs/blob/main/tests/compile_contract.py) 中的 `register_compile_contract` 登记。一项测试比较已登记的 op 与有编译边界的 implemented op 两个集合，二者不一致即失败。
 
 ## 第六步：写 benchmark
 

@@ -565,7 +565,7 @@ TileOPs 把 `torch.device` 原样传给 `detect`，自己不解析它。原因�
 | 3 | 参数按名字传入 | backend 收到的参数名是 manifest `params` 的名字，值是 op 实例保存的值。manifest 中默认为 null 的参数，传入的是 op 选定的值，可能是 `None`，也可能是一个具体数值 |
 | 4 | 输入的连续性与对齐 | 本次调用不写入的输入都转成连续张量；被写入的输入按调用方传入的原样传给 backend，除非 manifest 声明它 `contiguous: true`。每个调用张量的起始地址都在 16 字节边界上：不在边界上的张量由 op 层换成对齐的副本传入，被写入的副本再拷回调用方的张量 |
 | 5 | kernel 的记忆与重用 | 构造函数对每种特化调用一次：[记忆键](#memo)相同的后续调用直接使用上一次的返回值。因此构造函数内部可以编译，op 层保证它不会被重复调用 |
-| 6 | `torch.compile` 与 CUDA graph 的边界 | 对有编译边界的 op（spec 有调用期张量输入、没有 `composition`），op 层把一次调用包装成不透明 op，并另配一个 fake，使编译器不执行也能推出输出的形状与 dtype。**backend 的 kernel 不为编译做任何事**，细节见[接入 torch.compile](torch-compile.md) |
+| 6 | `torch.compile` 与 CUDA graph 的边界 | 对有编译边界的 op（spec 没有 `composition`），op 层把一次调用包装成不透明 op，并另配一个 fake，使编译器不执行也能推出输出的形状与 dtype。**backend 的 kernel 不为编译做任何事**，细节见[接入 torch.compile](torch-compile.md) |
 | 7 | roofline、profile 与数值测试 | op 层已有的测试可以用 backend 的 kernel 运行，见[backend 的测试结论](#test-claim)；性能报告见[性能报告](#reports) |
 
 七项由 op 层统一实现，每个 target 在它所运行的设备上得到的完全相同。接入第三方 backend 时不得绕过其中任何一项，也不得另行实现。
