@@ -12,14 +12,14 @@ TileOPs 是一个面向大模型推理的探索性算子库，构建在 [TileLan
 pip install tileops
 ```
 
-每次发布在以下一组配置上验证：
+TileOPs 需要以下配置：
 
 - Linux
-- Python 3.12 或 3.13
-- PyTorch 2.14
+- Python 3.12 及以上
+- PyTorch 2.14 或 2.15
 - [TileLang](https://github.com/tile-ai/tilelang) 0.1.16
 - CUDA Toolkit 13.2，且 `nvcc` 在 `PATH` 上：TileLang 在运行时编译 kernel
-- 计算能力 9.0（SM90）的 GPU，在 H200 上测试
+- 计算能力 9.0（SM90）的 GPU，发布版本在 H200 上以 Python 3.12 与 3.13 验证
 
 部分 kernel 另有 SM80、SM86 或 SM89 路径，不在发布验证范围内。从源码构建见[开发指南](user-guide/development.md)。
 
@@ -55,7 +55,7 @@ flops, nbytes = op.eval_roofline()   # 本次调用所需的计算量与访存�
 
 - [博客](blog/index.md)：TileOPs 开发中的技术探索。
 - [用户指南](user-guide/index.md)：读写 manifest、接入 `torch.compile`、benchmark 的计时方法、接入新硬件 backend。
-- [API 参考](api/index.md)：各 op family 的构造参数与调用方式。
+- [API 参考](api/index.md)：各 op family 的构造参数与调用方式，以及由 op 组成的模型。
 - [API 稳定性](stability.md)：哪些名字是公开 API，以及一次发布可以改动什么。
 - [性能数据](benchmarks/index.md)：每晚在 H200 上实测，逐个 workload 与其他实现对比。
 

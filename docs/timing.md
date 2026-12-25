@@ -1,7 +1,6 @@
 # How a benchmark is timed
 
-This page covers timing on CUDA. Another accelerator is timed with device events, where
-`device_busy_ms` equals `latency_ms`; see
+This page covers timing on CUDA. How other accelerators are timed is in
 [Adding a hardware backend § Performance reports](backends.md#reports).
 
 The nightly benchmark measures one row per workload per op and reports
@@ -17,8 +16,9 @@ tables requires nothing more than this.**{ .keystone }
 
 The remaining sections are for reference:
 
-- [How one measurement runs](#how-it-runs): the pseudocode, and its five choices:
-  calibration, the iteration count, clearing L2, attribution, and failing closed.
+- [How one measurement runs](#how-it-runs): the pseudocode, and its six choices:
+  calibration, the iteration count, clearing L2, queuing iterations, attribution, and
+  failing closed.
 - [What is measured](#what-is-measured): the definition of `device_busy_ms`, and why
   the gaps between kernels are left out.
 - [Why not wall-clock time](#why-not-wall-clock): at decode sizes, CUDA events cannot
@@ -26,8 +26,8 @@ The remaining sections are for reference:
 - [When to change how you measure](#when-to-change): needed only when writing a
   benchmark, including the cases this method cannot measure.
 
-Every number below was measured on an H200, in the `tileops-runner:cu132-torch2.13`
-image.
+The readings quoted below were measured on an H200, in the `tileops-runner:cu132-torch2.13`
+image, before iterations were queued behind a blocking kernel.
 
 ## How one measurement runs {#how-it-runs}
 
@@ -47,11 +47,12 @@ Inside, `bench_kernel` has three stages: collect, attribute and measure.
 # Collect: each call runs under its own iteration number
 with _phase_session():                          # kernels + copies + memsets + mappings + launch APIs
     for i in range(n_repeat):
-        with _labelled(_PREPARE_ID):            # the L2 flush and other preparation
-            prepare_one(i)
+        with _labelled(_PREPARE_ID):            # i == 0 also holds the stream
+            prepare_one(i)                      # reset, then the L2 flush
         with _labelled(i):                      # push i ... pop
             run_one(i)                          # the call being timed
-        torch.cuda.synchronize()                # drain it, so the next iteration is clean
+        with _labelled(_PREPARE_ID):            # the last i releases the stream
+            finish_one(i)
     kernels, iteration_of = _flush()            # read the records once, after the loop
     dropped = _read_dropped() if _drop_counter_is_live() else None
 
@@ -72,26 +73,31 @@ for i in range(n_repeat):
     n_kernels.append(len(claimed[i]))
 ```
 
-The five choices, and the reason for each:
+The six choices, and the reason for each:
 
-1. **Calibrate.** Three calls estimate the cost of one call.
+1. **Calibrate.** Three iterations estimate the cost of one, L2 flush included.
 2. **Convert that into an iteration count.** The budgets, 25 ms of warm-up and 100 ms of
-   measurement, are divided by the per-call cost, and the result is clamped to
+   measurement, are divided by that cost, and the result is clamped to
    `[10, 200]`. A short op therefore gets more samples, and a long one does not have to
    run 200 times.
-3. **Clear L2 before every iteration, and drain the device.** Without the clear, the
+3. **Clear L2 before every iteration.** Without the clear, the
    first iteration reads from HBM and every later one from L2, so the median reports the
-   best case of a full cache hit. Draining keeps the previous iteration from overlapping
-   this one. An implementation that restores overwritten inputs does so in its `reset`,
+   best case of a full cache hit. An implementation that restores overwritten inputs does so in its `reset`,
    which runs before the clear, so the data it writes does not stay in L2.
-4. **Collect and attribute.** Each iteration pushes its iteration number as CUPTI's
+4. **Queue iterations behind a blocking kernel.** The blocking kernel holds the stream while
+   the CPU launches a block of iterations, and then releases them, so the time the CPU
+   takes to launch does not appear between kernels. A block the launch queue cannot hold
+   is measured again as smaller blocks. When the queue cannot hold one iteration, the
+   device is drained before and after every call instead. `block_samples` and `l2_flush`
+   record which case applied.
+5. **Collect and attribute.** Each iteration pushes its iteration number as CUPTI's
    external correlation id, so every launch issued inside it carries that id; the
    correlation id in a kernel record maps back to the iteration number.
    **Attribution does not use timestamps**: which iteration a kernel belongs to is
    written in its record, independent of when it ran. A kernel shorter than the host
    overhead is therefore attributed as reliably as a long one, and a call whose kernel
    count varies between iterations can still be measured.
-5. **Fail closed.** An attribution failure raises and produces no number:
+6. **Fail closed.** An attribution failure raises and produces no number:
 
 | Case | Raises | Meaning |
 | --- | --- | --- |
@@ -116,9 +122,10 @@ measure](#when-to-change)). There are three cases:
   busy.
 - **The gaps between kernels**: not counted.
 
-A gap is left out because its cause cannot be determined. The device really was idle,
-but the cause is either the op's own data dependency or the CPU not having issued the
-next kernel yet, and CUPTI's records do not distinguish the two. A quantity whose cause
+A gap is left out because its cause cannot always be determined. The device was idle
+either because of the op's own data dependency or, in an iteration the stream was not
+held for, because the CPU had not issued the next kernel yet. CUPTI's records do not
+distinguish the two. A quantity whose cause
 cannot be determined cannot be used to judge an implementation.
 
 `tflops` and `bandwidth_tbs` divide by the same quantity. They describe the throughput
@@ -157,16 +164,20 @@ twice, in the order A B C C B A, and takes the median over the samples of both p
 In a fixed order, the implementation that runs first and the one that runs last see
 different clocks and temperatures, and that difference reads as a difference between
 the implementations. A symmetric order puts each implementation's two passes in the
-first and second half of the case, which cancels monotonic drift to first order. Two
+first and second half of the case, which cancels monotonic drift to first order. Three
 details:
 
 - **The budget is split, not doubled.** Each pass gets 12.5 ms of warm-up and 50 ms of
   measurement, with half the iteration bounds. The symmetric order is meant to cancel
   drift, not to add samples, so the sample count matches that of timing one
   implementation.
-- **Both passes must use the same timing method.** When one pass uses CUPTI and the
-  other falls back to CUDA events, `compare()` raises instead of pooling the results,
-  since pooling would put two kinds of measurement into one median.
+- **Both passes must use the same method.** When one pass uses CUPTI and the other falls
+  back to CUDA events, or only one of them could queue its iterations, `compare()` raises
+  instead of pooling the results, since pooling would put two kinds of measurement into
+  one median.
+- **The nightly may time a slow reference once.** The reference's second pass is
+  skipped when the median `device_busy_ms` of its first pass is at least ten times that
+  of a baseline measured with the same method.
 
 ## When to change how you measure {#when-to-change}
 

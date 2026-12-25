@@ -32,6 +32,15 @@ pip install -e . --no-deps --no-build-isolation
 - 镜像包含 CUDA、PyTorch、TileLang 与测试工具，与 CI 的 GPU runner 出自同一构建流程。
 - `--no-deps` 跳过依赖的解析与安装，直接使用镜像中已有的依赖。
 
+开发推理引擎集成时使用另外两个镜像，其中包含引擎，TileOPs 以 editable 方式安装在 `/workspace/TileOPs`：
+
+| 引擎 | 镜像 |
+| --- | --- |
+| SGLang | `tileops-dev` 中带 `sglang<版本>-` 前缀的 tag |
+| vLLM | 由 [`.github/vllm/Dockerfile`](https://github.com/tile-ai/TileOPs/blob/main/.github/vllm/Dockerfile) 构建 |
+
+具体命令见仓库的 [development.md](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image)。这两个镜像内用 `uv pip install` 安装软件包，它会应用镜像中的版本覆盖。
+
 dev 镜像不包含 pre-commit。以下命令在宿主机或另一个已安装 Python 的环境中执行：
 
 ```bash
@@ -120,12 +129,14 @@ python -m pytest -q -p tests.privateuse1.target --tileops-device=tileops_test \
 ## 运行 benchmark { #bench }
 
 ```bash
-PIP_NO_BUILD_ISOLATION=1 pip install -e . --group dev --group bench -c constraints.txt
+UV_NO_BUILD_ISOLATION=1 uv pip install -e . --group dev --group bench \
+  -c constraints.txt --override .github/runner/overrides.txt
 python -m pytest -q <bench-file>
 ```
 
 - 改动 kernel 或 op 的 PR 需附上 benchmark 结果，对比对象是 TileOPs 以外的实现。
-- benchmark 的对比库通过 `bench` 依赖组安装，`--group` 需要 pip 25.1 及以上。FlashAttention-3（`flash_attn_interface`）不在 PyPI 上，也不在这个依赖组里：从 FlashAttention 仓库的 `hopper/` 目录编译安装，或使用 dev 镜像。
+- benchmark 的对比库通过 `bench` 依赖组安装。vLLM 固定了较旧的 TileLang，并限制了 transformers 的版本，`uv` 用 `overrides.txt` 中的版本替换这两项。
+- FlashAttention-2 与 FlashAttention-3 不在这个依赖组里。dev 镜像已包含这两个库；其他环境从 FlashAttention 仓库编译安装，FlashAttention-3 位于其 `hopper/` 目录。
 - dev 镜像在构建时也会安装这些库，其中个别库安装失败不会中止构建；容器内缺少的库按仓库声明的版本另行安装。
 - 加上 `--tileops-verify` 时，benchmark 只做正确性校验，不计时，适合在改动 kernel 后先确认数值。
 - benchmark 文件的写法见[编写 benchmark](benchmark/writing.md)，计时方式见 [benchmark 的计时方法](../timing.md)。

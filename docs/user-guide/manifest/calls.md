@@ -36,7 +36,7 @@ If every tensor a call writes (each output and each written input) has no elemen
 
 ## 2. Kernel selection {#selection}
 
-An op declares in `interfaces` the positions where it calls kernels, and each position corresponds to a kernel interface. An implementation of a kernel interface is a kernel class that inherits it. At call time, the op calls `kernel_for(interface, call)` to obtain an entry, where `call` is a function that returns the call spec; the Op plan holds the spec, so `call` runs only on the first call of each specialization. Each distinct call spec is looked up only once. When a call spec first appears, the Op base class selects exactly one implementation in the following order:
+An op declares in `interfaces` the positions where it calls kernels, and each position corresponds to a kernel interface. An implementation of a kernel interface is a kernel class that inherits it. At call time, the op calls `kernel_for(interface, call)` to obtain an entry, where `call` is a function that returns the call spec; the Op plan holds the spec, so `call` runs only on the first call of each specialization. When an argument holds a scalar, whose value may affect the call spec, `call` runs on every call. Each distinct call spec is looked up only once. When a call spec first appears, the Op base class selects exactly one implementation in the following order:
 
 1. availability: the implementation's `devices` and `supported_archs`;
 2. applicability: the implementation's `refusal`;
@@ -97,7 +97,7 @@ The conventions a caller follows under `torch.compile` are in [Bringing an op in
 
 ## 6. The validator's checks {#validator}
 
-[`scripts/validate_manifest.py`](https://github.com/tile-ai/TileOPs/blob/main/scripts/validate_manifest.py) checks each spec on every combination of discriminant values. The quantities that take part in the combinations are:
+[`scripts/validate_manifest.py`](https://github.com/tile-ai/TileOPs/blob/main/scripts/validate_manifest.py) checks each spec over the values of its discriminants. Discriminants that depend on each other are combined exhaustively; independent groups are checked one at a time. The discriminants are:
 
 - the `match` of type families;
 - the `member` of each argument with several members, and `nullable`;
@@ -105,7 +105,7 @@ The conventions a caller follows under `torch.compile` are in [Bringing an op in
 - whether output buffers are passed;
 - the quantities involved in deciding whether an index is used.
 
-For combinations excluded by a domain restriction, the validator skips only three checks: type family coverage, the solving order, and where a call-time scalar's value is read. If a spec has more value combinations accepted by its domain restrictions than the configured limit (256 by default), the validator issues an advisory-level notice but still checks the spec in full.
+For combinations excluded by a domain restriction, the validator skips the checks that apply only to a valid call, such as type family coverage, the solving order, and where a call-time scalar's value is read. If the domain restrictions of a spec accept more than 256 value combinations, the validator issues an advisory-level notice but still checks the spec in full.
 
 On each value combination, the validator checks the following:
 
@@ -122,7 +122,7 @@ For an `implemented` op, the validator also checks that the code agrees with the
 
 - CI runs the validator on the whole manifest.
 - The validator parses a spec field by field. When a field cannot be parsed, the validator reports that field and skips only the checks that depend on it; the other checks run as usual.
-- When an op is imported, the manifest is loaded in lenient mode, so the op imports normally even if the manifest is incomplete; strict checks are run only by the validator.
+- Importing an op of TileOPs does not run the validator's checks, so an op with an incomplete entry can still be imported; a manifest file that cannot be loaded raises an error. An op defined outside TileOPs states its entry in the class attribute `spec`, which is checked when the class is defined.
 
 ## 7. Rejected forms {#rejected}
 

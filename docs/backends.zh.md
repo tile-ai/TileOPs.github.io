@@ -199,7 +199,7 @@ def build_gemm(a: TensorSpec, b: TensorSpec, bias: TensorSpec | None, *,
     ...
 ```
 
-返回值只需满足一条结构约定：**它必须可调用**，能以 `(*tensors)` 的形式调用，返回一个张量、一个张量元组，或在纯原地写入时返回 `None`。op 层对它的检查就是 `callable()`。
+返回值只需满足一条结构约定：**它必须可调用**，manifest 输入按位置传入，调用方提供的 `out` 与执行参数按关键字传入，返回一个张量、一个张量元组，或在纯原地写入时返回 `None`。op 层对它的检查就是 `callable()`。
 
 **协议只传入张量的描述。** 因此协议不需要另写一条「构造时不得读取张量内容、不得保存对张量的引用」的规则，op 层也无法校验这样的规则。这条规则要防止两件事：
 
@@ -477,7 +477,7 @@ decode 路径会被 CUDA graph 捕获，因此各阶段允许执行的操作规�
 
 ## 安装之后：三种状态 {#three-states}
 
-`detect` 认领某一类设备之后，该设备上的**所有** op 都由这个 target 服务，缺少其中任何一个都会报错，不会改用 in-tree 实现。唯一的例外是不自己构造 kernel 的组合 op。
+`detect` 认领某一类设备之后，该设备上的**所有** op 都由这个 target 服务，缺少其中任何一个都会报错，不会改用 in-tree 实现。两种情况不需要 builder：不自己构造 kernel 的组合 op，以及所写入的张量都不含元素的调用。
 
 不回退的理由是：选中一个 target 意味着这块设备属于另一套硬件，in-tree kernel 在它上面无法启动。回退会把一条明确的「该 target 未实现此 op」错误变成一次难以诊断的启动失败。
 
@@ -576,7 +576,7 @@ TileOPs 把 `torch.device` 原样传给 `detect`，自己不解析它。原因�
 | --- | --- | --- |
 | dtype 与形状是否符合 manifest 签名 | op 层 | 调用不到达 backend |
 | target 是否服务签名之内的这组 dtype、形状与参数 | `build_kernel` | `build_kernel` 报错 |
-| 依赖张量取值的条件，如 RoPE 的位置越界 | target 的 kernel，在调用时；op 层不替它检查 | kernel 须与 in-tree 实现一样抛 `ValueError`，op 层把异常原样传给调用方 |
+| 依赖张量取值的条件，如 RoPE 的位置越界 | [`validate_inputs=True` 覆盖的条件](user-guide/manifest/extensions.md#generators)由 op 层检查；其余由调用方保证 | op 层在调用 kernel 之前抛出 `ValueError` |
 
 ### 性能报告 {#reports}
 
@@ -586,6 +586,8 @@ benchmark 的运行设备由 `--tileops-device` 指定，必须是 CUDA 或进�
 | --- | --- | --- |
 | CUDA | CUPTI | `cupti` |
 | CUDA，CUPTI 失败且运行带 `--tileops-allow-events-fallback` | CUDA events | `cuda-events` |
+| 昇腾 NPU | CANN FFTS/STARS 硬件 trace | `msprof` 或 `msprof-isolated` |
+| 昇腾 NPU，硬件 trace 失败且运行带 `--tileops-allow-events-fallback` | 设备事件 | `npu-events` |
 | 其他 accelerator | 设备事件（`torch.Event`） | `events` |
 
 设备事件计时不区分执行与 kernel 之间的间隙，`device_busy_ms` 与 `latency_ms` 相等。

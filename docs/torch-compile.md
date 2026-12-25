@@ -78,8 +78,8 @@ the compiled path behave differently from the eager one.
   constant and each instance has its own compiled graph, so constructing an instance
   inside a loop recompiles on every iteration. Assigning a manifest parameter a new value
   changes the key, and the next traced call compiles again.
-- **Strides are not passed through.** A non-contiguous input the op does not write is
-  made contiguous inside the node, and an output the op allocates is always contiguous.
+- **Strides are not passed through.** An output the op allocates is always contiguous,
+  whatever the strides of the inputs.
   When later work needs another layout, convert outside the op. An output that is a
   written input (`alias`) or a caller's `out` keeps that tensor's storage.
 - **Meta tensors cannot be used for warm-up.** For an op with a compile boundary, a call
@@ -94,8 +94,8 @@ the compiled path behave differently from the eager one.
   implementation's `entry_for` returns, plus the device the build compiles for: a card of
   another architecture always builds its own, and a second card of the same model reuses
   the kernel unless the identity names the device. A `target=` given to
-  the constructor also takes effect on the first compiled call, and a failed build pins
-  the op to no target.
+  the constructor also takes effect on the first compiled call, and when
+  that call fails, the selection is undone.
 
 ### The three guarantees once an op is in
 
@@ -201,16 +201,17 @@ cannot be split into schema arguments. Two details of the key are also fixed:
 
 - **The key is a string, not an integer.** A string is a constant during tracing, while
   an integer is generalised to a `SymInt`.
-- **A key is never reused.** Because the key is a constant, inductor bakes the shape the
-  fake gave into the compiled artefact, and an op that reused a key would inherit the
-  previous instance's shape.
+- **A key identifies one instance and its parameters.** Because the key is a constant,
+  inductor bakes the shape the fake gave into the compiled artefact. No two instances in a
+  process share a key. Two processes produce the same key only for the same class with equal
+  parameters, so a compiled graph reused from disk has the right shapes.
 
 **Second, the fake builds its output with `torch.empty` from the shape and dtype the
 signature check infers, not with `torch.empty_like(x)`.** The tensor the fake returns
 must match real execution in shape, dtype and stride. A mismatch either fails during
 tracing or, for a stride, makes downstream code read memory in the wrong layout and
-produce wrong results silently. The operator body makes the inputs contiguous before the
-kernel writes into a newly allocated output, so the real output is always contiguous.
+produce wrong results silently. The kernel writes into a newly
+allocated output, so the real output is always contiguous.
 `empty_like` copies the input's strides, so for a non-contiguous input the fake would
 declare a layout real execution never produces.
 
@@ -303,13 +304,8 @@ provides two interfaces for this:
   inputs' metadata and never touches real data.
 
 **Without the annotation, dynamo traces into the code and fails.** If `RMSNormFwdOp`
-had no compile boundary, it would compile in neither of its two states:
-
-- An instance that has not built a kernel builds one during the call, and dynamo
-  traces into the TileLang JIT inside the constructor.
-- An instance that already has one skips construction, but still re-parses the
-  TileLang program on every call, so dynamo traces into `@tilelang.jit` and stops at
-  `inspect.signature`.
+had no compile boundary, an instance that has not built its kernel would build one during
+the call, and dynamo would trace into the TileLang JIT.
 
 ### Why the boundary falls at the op layer {#at-op-layer}
 

@@ -40,6 +40,19 @@ pip install -e . --no-deps --no-build-isolation
 - `--no-deps` skips resolving and installing dependencies, and uses the ones the
   image already has.
 
+For work on an inference engine, two more images carry the engine and TileOPs, installed
+editable at `/workspace/TileOPs`:
+
+| Engine | Image |
+| --- | --- |
+| SGLang | the `tileops-dev` tag with an `sglang<version>-` prefix |
+| vLLM | built from [`.github/vllm/Dockerfile`](https://github.com/tile-ai/TileOPs/blob/main/.github/vllm/Dockerfile) |
+
+The commands are in the repository's
+[development.md](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image).
+Packages in these two images are installed with `uv pip install`, which applies the image's
+version overrides.
+
 The dev image does not include pre-commit. Run the following on the host, or in
 any other environment with Python:
 
@@ -145,16 +158,19 @@ Set `OMP_NUM_THREADS=1` when running these with `-n`.
 ## Running benchmarks { #bench }
 
 ```bash
-PIP_NO_BUILD_ISOLATION=1 pip install -e . --group dev --group bench -c constraints.txt
+UV_NO_BUILD_ISOLATION=1 uv pip install -e . --group dev --group bench \
+  -c constraints.txt --override .github/runner/overrides.txt
 python -m pytest -q <bench-file>
 ```
 
 - A PR that changes a kernel or an op includes benchmark results, compared against
   an implementation outside TileOPs.
-- The baseline libraries install through the `bench` dependency group; `--group` needs
-  pip 25.1 or later. FlashAttention-3 (`flash_attn_interface`) is not on PyPI and is not
-  in the group: build it from the FlashAttention repository's `hopper/` directory, or use
-  the dev image.
+- The baseline libraries install through the `bench` dependency group. vLLM pins an older
+  TileLang and caps transformers, and `uv` replaces both with the versions in
+  `overrides.txt`.
+- FlashAttention-2 and FlashAttention-3 are outside the group. The dev image includes both;
+  elsewhere, build them from the FlashAttention repository, FlashAttention-3 from its
+  `hopper/` directory.
 - The dev image installs the baseline libraries at build time too. A failed install of
   some of them does not stop the build. A baseline missing from the container is
   installed at the version the repository declares.

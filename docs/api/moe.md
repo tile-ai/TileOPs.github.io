@@ -16,6 +16,8 @@ one grouped GEMM; `FusedMoEExpertsFwdOp` runs two of them, the first with the ga
 activation fused, between the permutes, on the tight (no-pad) layout, and
 `IndexedExpertMLPFwdOp` is the backend it picks instead when the routes are few enough
 to read the weights once per route rather than once per expert.
+`MoEGroupedGateUpFP8FwdOp` runs the FP8 gate/up GEMM, its SwiGLU and the FP8
+quantization of the result in one op.
 `SharedExpertMLPFwdOp` is the dense gated MLP of the shared expert. The routing has to
 produce the layout the GEMM expects.
 
@@ -79,6 +81,12 @@ produce the layout the GEMM expects.
       heading_level: 3
       members: ["__init__", "forward"]
 
+::: tileops.moe.MoEGroupedGateUpFP8FwdOp
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: ["__init__", "forward"]
+
 ::: tileops.moe.FusedMoEExpertsFwdOp
     options:
       show_root_heading: true
@@ -111,10 +119,11 @@ produce the layout the GEMM expects.
 
 ## Layout and epilogue specs
 
-`MoEGroupedGEMMFwdOp`, `MoEGroupedGEMMFP8FwdOp` and `MoEPostPermuteFwdOp`
-take a `layout`, a `ContiguousLayoutSpec` or a `MaskedLayoutSpec`;
-`MoEPrePermuteWithScalesFwdOp` takes a `ContiguousLayoutSpec`. `MoEPostPermuteFwdOp` also takes an
-`epilogue`, a `RoutingEpilogueSpec`.
+`MoEGroupedGEMMFwdOp`, `MoEGroupedGEMMFP8FwdOp`, `MoEGroupedGEMMMXFP4FwdOp` and
+`MoEPostPermuteFwdOp` take a `layout`, a `ContiguousLayoutSpec` or a `MaskedLayoutSpec`;
+`MoEPrePermuteWithScalesFwdOp` and `MoEGroupedGateUpFP8FwdOp` take a
+`ContiguousLayoutSpec`. `MoEPostPermuteFwdOp` also takes an `epilogue`, a
+`RoutingEpilogueSpec`.
 
 ::: tileops.moe.ContiguousLayoutSpec
     options:

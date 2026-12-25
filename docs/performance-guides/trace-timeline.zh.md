@@ -16,13 +16,13 @@
 下面是一个完整的、接入了追踪的 warp specialization GEMM（示意用，单缓冲）。编号 `(1)`–`(7)` 的标记是仅有的与追踪相关的代码，各自的说明和 API 文档链接见代码下方。生产环境中的多 stage 版本见 [`src/tileops/_kernels/gemm/dense.py`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/gemm/dense.py)。
 
 ```{ .python .annotate }
-import functools
 import tilelang
 import tilelang.language as T
+from tileops._kernels.build_target import target_cache
 from tileops.trace import trace  # (1)!
 
 
-@functools.lru_cache(maxsize=32)
+@target_cache(maxsize=32)
 def build_gemm(m, n, k, dtype="float16", traced=False):
     @tilelang.jit(out_idx=trace.out_idx(1, traced))  # (2)!
     def factory(block_m=128, block_n=128, block_k=64):

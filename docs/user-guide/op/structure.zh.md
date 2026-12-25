@@ -17,7 +17,7 @@
 图例：
 
 - 实线箭头表示引用，空心菱形表示持有，虚线箭头表示依赖，空心三角表示继承；
-- 红色斜体是子类必须手写的抽象方法；蓝色斜体并标「«生成»」的，是 `Op` 上的抽象方法，由生成代码为有 manifest 条目的类实现，子类不写；其中 `eval_roofline()` 只在条目提供 `roofline` 字段时生成；斜体的类名表示抽象类；
+- 红色斜体是子类必须手写的抽象方法；蓝色斜体并标「«生成»」的，是 `Op` 的方法，由生成代码为有 manifest 条目的类实现，子类不写；其中 `eval_roofline()` 只在条目提供 `roofline` 字段时生成；斜体的类名表示抽象类；
 - 背景色按层区分：蓝灰为 op 层（`Op` 及其子类），浅蓝为代码生成（`_SignaturePlan`、`_CompileBoundary`），米色为调用记录（`SignatureCall`），浅绿为 kernel 层（kernel 基类、接口、实现类与 entry）；
 - 没有图标的方框（entry）是运行时对象，不是类；标「«Op 子类»」的类继承 `Op`，为避免连线拥挤，没有画继承箭头；标「«property»」的成员是只读属性，按属性读取，不加括号调用；
 - `Op` 框分三大块，以双线与加粗标题分隔：类属性、实例状态、方法。大块内再以虚线与斜体小标题分组：实例状态按[表 2](#state) 分为构造、绑定、运行三组；方法按[索引页 § 基类的成员](index.md#members)分为对外接口、对内接口、内部实现三层。
@@ -98,7 +98,7 @@
 | 2 | `_serving_target` | 选定的 target 名，`serving_target` 属性读取它 | 类属性默认值 `None` |
 | 3 | `_entries_by_call` | `(interface, call)` 到 entry 的缓存，命中只需一次查表 | `Op.__init__` 安装实现表时建立的空表 |
 | 4 | `_built_entries` | 每个接口下按 `(实现类, identity, build target)` 保存的 entry，`_entries_built` 读取它 | `Op.__init__` 安装实现表时建立的空表 |
-| 5 | `_target_kernels` | • target 构造的 kernel，按设备与每个输入的 dtype、shape 保存<br>• 未传入的可选输入单独占位 | `Op.__init__` 建立的空表 |
+| 5 | `_target_kernels` | • target 构造的 kernel，按设备、各输入的描述、manifest 参数与 builder 保存<br>• 未传入的可选输入单独占位 | `Op.__init__` 建立的空表 |
 
 基类的方法读写这些字段时，不判断字段是否存在，因为构造之后它们都存在：
 
@@ -117,5 +117,5 @@
 | 2 | 没有编译边界的 op | • 同名的 manifest 条目<br>• 运行自己的 kernel 时，声明 `kernel_types` 与 `interfaces`<br>• 构造函数、`forward` | 同上 |
 | 3 | 组合 op | `delegate_types`，每个子 op 经 `delegate_for` 持有 | 每个子调用归入一个 stage，否则报错 |
 | 4 | target | 为 op 注册 builder | 与 in-tree kernel 经过相同的检查、记录和失败处理 |
-| 5 | kernel 实现 | • 按[如何为 op 新增 kernel](../dispatch/writing.md#register)同时继承 `Kernel` 与 kernel 接口、注册<br>• 需要时覆盖默认的 `refusal`、`entry_for` 与优先关系 | • 不改 op<br>• entry 按 `(实现类, identity)` 缓存 |
+| 5 | kernel 实现 | • 按[如何为 op 新增 kernel](../dispatch/writing.md#register)同时继承 `Kernel` 与 kernel 接口、注册<br>• 需要时覆盖默认的 `refusal`、`entry_for` 与优先关系 | • 不改 op<br>• entry 按 `(实现类, identity, build target)` 缓存 |
 | 6 | 基类状态字段 | • 在 `Op.__init__` 中建立，或给出类属性初值<br>• 属于绑定组时，加入 `_reset_binding` 的重置清单 | • 字段在构造后始终存在<br>• 撤销 target 选择时不残留 |

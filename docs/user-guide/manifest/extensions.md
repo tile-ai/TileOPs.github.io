@@ -107,7 +107,7 @@ signature:
 - The subject of `match` must be a discriminant with finitely many values: `Bool`, an enum, an ADT, `present(...)`, `member(...)`, a boolean expression of these such as `member(min) == 'Tensor'`, or a tuple of these. When matching a tuple, `when` is written as a list, for example `when: [true, false]`.
 - A `Maybe[ADT]` discriminant matches by its value; only `_` matches it when it is absent.
 - `cases` must have no gaps and no overlaps over all values the spec accepts.
-- When several tensors apply the same type family, they always take the same branch.
+- Tensors that apply the same type family to the same arguments take the same branch.
 - References between type families must not form a cycle, and the validator reports an error if a type family is not used by any shape.
 
 Clamp is an example of matching on argument members. `min` and `max` each hold a number, a tensor or `None`, and only a tensor bound takes part in broadcasting the output:
@@ -225,7 +225,7 @@ What a call returns follows from these declarations:
 - an op with several outputs returns a tuple with one slot per declared output, in declaration order, and an absent `nullable` output is `None` in its slot;
 - an op whose only effect is writing its inputs declares no outputs and returns `None`.
 
-A tensor a call writes, `out` or a written input, shares no byte with another call tensor unless it lists that input in `overlaps`; a call that breaks this raises `CheckError` before anything runs. The check compares each tensor's byte span, from its first element to the end of its last, so two interleaved views of one buffer overlap. An entry lists an input only when every implementation finishes reading it before writing the tensor, such as a composite op whose earlier stage alone reads it.
+A tensor a call writes, `out` or a written input, shares no byte with another call tensor unless it lists that input in `overlaps`; a call that breaks this raises `CheckError` before anything runs. The check compares the bytes each tensor covers, strides included, so two slices holding different columns of one row-major buffer do not overlap; two views it cannot prove disjoint count as overlapping. An entry lists an input only when every implementation finishes reading it before writing the tensor, such as a composite op whose earlier stage alone reads it.
 
 The `inplace` parameter of activation functions is an example:
 
@@ -281,7 +281,7 @@ The rules for `requires`:
 - The validator checks `requires` at instantiation against the generated values. In an actual call, the caller guarantees these constraints and the op does not check tensor contents by default; the validator therefore also checks that the predicate is well defined on every branch where the constrained tensor exists.
 - A tensor that declares `requires` must also declare `values`.
 - An op with an input whose `requires` holds `prefix_offsets` declares `validate_inputs: {type: bool, default: false, kw_only: true}` in `params`. An op whose inputs' `requires` hold `in_range` but no `prefix_offsets` may declare it too.
-- When the caller sets `validate_inputs`, a check generated from the manifest reads the inputs on the CPU before the implementation runs and checks their `prefix_offsets` and `in_range` predicates. Every other predicate stays the caller's obligation.
+- When the caller sets `validate_inputs`, a check generated from the manifest reads the inputs on the CPU before the implementation runs and checks their `prefix_offsets` and `in_range` predicates, the `max_segment` declared with a `prefix_offsets`, and that the inputs declaring the same offsets hold equal values. Every other predicate stays the caller's obligation.
 - The check synchronizes the device, so it cannot run inside CUDA Graph capture.
 
 ## 8. dtype combinations and packed dtypes {#dtype-combos}

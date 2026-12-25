@@ -40,7 +40,7 @@ op 实例构造一次，调用多次：
     - 少数 op 还接收 family 自己定义的额外参数，见下文。
 - **每次调用时才知道：** 调用时传入的张量的 shape 与 dtype，以及调用期标量的值，例如以数值传入的 `ClampFwdOp` 的 `min`。它们由这次调用决定，所以不作为构造参数。
     - 张量总是在调用时传入；manifest 不在构造参数中声明张量。
-- **kernel：** 第一次需要某种特化时构造，然后缓存，之后同一种特化直接重用。in-tree 的 entry 是否重用，由实现的 `entry_for` 返回的 identity 与 build target（构造所针对的设备事实）决定；target 构造的 kernel 按调用设备与各输入的 dtype、shape 缓存。见[构造与调用 § kernel 缓存](lifecycle.md#kernel)。
+- **kernel：** 第一次需要某种特化时构造，然后缓存，之后同一种特化直接重用。in-tree 的 entry 是否重用，由实现的 `entry_for` 返回的 identity 与 build target（构造所针对的设备事实）决定；target 构造的 kernel 按调用设备、各输入的描述与 manifest 参数缓存。见[构造与调用 § kernel 缓存](lifecycle.md#kernel)。
 
 **额外的构造参数：** 类属性 `injected_parameters` 是 manifest validator 的白名单。
 
@@ -56,7 +56,7 @@ op 实例构造一次，调用多次：
 1. **op 实例**：op 类构造出的对象。
 1. **一次调用**：对 op 实例的一次调用。
     - op 实例是可调用对象：`Op` 定义了 `__call__`。
-    - `op(x, weight)` 调用的是 `Op.__call__`，由它进入子类的 `forward`。
+    - `op(x, weight)` 调用的是 op 的 `__call__`，由它进入子类的 `forward`。
     - `Op` 不继承 `torch.nn.Module`。
 
 一个 op 依次经过三个阶段：
@@ -67,7 +67,7 @@ op 实例构造一次，调用多次：
 | --- | --- | --- | --- | --- |
 | 1 | 类定义 | op 类 | • 导入 op 所在的模块，执行 `class` 语句<br>• `Op.__init_subclass__` 运行 | 每个 op 类一次 |
 | 2 | 构造 | op 实例 | • `op = RMSNormFwdOp(normalized_shape=(4096,))`<br>• 子类的 `__init__` 运行，其中调用 `Op.__init__` | 每个 op 实例一次 |
-| 3 | 调用 | 一次调用 | • `y = op(x, weight)`<br>• `Op.__call__` 运行 | 每次调用 |
+| 3 | 调用 | 一次调用 | • `y = op(x, weight)`<br>• `__call__` 运行 | 每次调用 |
 
 图 1 把三个阶段的关键步骤按时间顺序串起来，调用阶段分为执行与结束两段。
 

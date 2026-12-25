@@ -107,7 +107,7 @@ signature:
 - `match` 的对象必须是取值有限的 discriminant，即 `Bool`、枚举、ADT、`present(...)`、`member(...)`、由它们构成的布尔表达式（例如 `member(min) == 'Tensor'`），或由它们组成的元组。对元组做 match 时，`when` 写成列表，例如 `when: [true, false]`。
 - `Maybe[ADT]` 类型的 discriminant 按它的值匹配；只有 `_` 能匹配它缺省的情况。
 - `cases` 在 spec 接受的所有取值上必须既无遗漏也无重叠。
-- 多个张量应用同一个 type family 时，它们总是取同一个分支。
+- 多个张量以相同的实参应用同一个 type family 时，它们取同一个分支。
 - type family 之间的引用不能成环；如果某个 type family 没有被任何形状使用，validator 会报错。
 
 Clamp 是按实参成员做 match 的例子。`min` 与 `max` 各自可以持有数值、张量或 `None`，只有张量形式的界参与输出形状的广播：
@@ -225,7 +225,7 @@ primitive 是表达式中可以调用的内建函数，例如 `broadcast`、`red
 - 有多个输出的 op 返回一个 tuple，每个声明的输出按声明顺序占一个位置，缺省的 `nullable` 输出在其位置上为 `None`；
 - 唯一的 effect 是写入输入的 op 不声明输出，返回 `None`。
 
-调用写入的张量（`out` 或被写入的输入）不与其他调用张量共享任何字节，除非它在 `overlaps` 中列出了那个输入；违反这一条的调用在任何实现运行前抛出 `CheckError`。检查比较每个张量从首个元素到末个元素所占的字节区间，因此同一块内存上交错的两个视图也算重叠。只有每个实现都在写入该张量之前读完某个输入时，条目才列出这个输入，例如只由组合 op 的前一个 stage 读取的输入。
+调用写入的张量（`out` 或被写入的输入）不与其他调用张量共享任何字节，除非它在 `overlaps` 中列出了那个输入；违反这一条的调用在任何实现运行前抛出 `CheckError`。检查按 stride 比较每个张量实际占用的字节，因此同一块行优先内存中列互不相同的两个切片不算重叠；无法证明不相交的两个视图按重叠处理。只有每个实现都在写入该张量之前读完某个输入时，条目才列出这个输入，例如只由组合 op 的前一个 stage 读取的输入。
 
 以激活函数的 `inplace` 为例：
 
@@ -281,7 +281,7 @@ generator 的规则如下：
 - validator 在实例化时用生成的取值检查 `requires`。在实际调用中，这些约束由调用方保证，op 默认不检查张量的内容；因此 validator 还会检查，在被约束的张量存在的每个分支上，谓词都是良定义的。
 - 声明了 `requires` 的张量也必须声明 `values`。
 - 有输入的 `requires` 含 `prefix_offsets` 的 op，在 `params` 中声明 `validate_inputs: {type: bool, default: false, kw_only: true}`。输入的 `requires` 含 `in_range`、不含 `prefix_offsets` 的 op 也可以声明它。
-- 调用方设置 `validate_inputs` 时，由 manifest 生成的检查在实现运行前于 CPU 上读取输入，检查其中的 `prefix_offsets` 与 `in_range` 谓词。其他谓词仍由调用方保证。
+- 调用方设置 `validate_inputs` 时，由 manifest 生成的检查在实现运行前于 CPU 上读取输入，检查其中的 `prefix_offsets` 与 `in_range` 谓词、与 `prefix_offsets` 一起声明的 `max_segment`，以及声明了同一组 offsets 的各输入取值相等。其他谓词仍由调用方保证。
 - 这项检查会同步设备，不能在 CUDA Graph 捕获中运行。
 
 ## 8. dtype 组合与打包 dtype {#dtype-combos}

@@ -57,7 +57,8 @@ When using a record:
 A subclass may also override two methods:
 
 1. **`eval_roofline_read_bytes()`** returns the read part of `bytes`, for NCU's bytes audit.
-    - The base class subtracts the writes the signature settles from `bytes`.
+    - The base class subtracts the bytes written from `bytes`: the whole tensor, or what
+      `roofline_written_bytes()` gives for a tensor written only in part.
     - When the signature cannot settle the read part, a subclass overrides it and returns
       `None`.
 1. **`roofline_data_terms()`** returns the quantities through which the inputs' values decide
@@ -73,7 +74,7 @@ A subclass may also override two methods:
 | No. | Method | Returns |
 | --- | --- | --- |
 | 1 | `iter_kernels()` | • Every `Kernel` in each interface's entries and in the held sub-ops, each once<br>• Kernels a target built are not walked; `_entries_built(interface)` shows them |
-| 2 | `_entries_built(interface)` | • In-tree path: the entries built for this kernel interface, told apart by `(implementation class, identity, build target)`<br>• When a target serves the op: every target kernel of the op, told apart by device and each input's dtype and shape; `interface` does not filter |
+| 2 | `_entries_built(interface)` | • In-tree path: the entries built for this kernel interface, told apart by `(implementation class, identity, build target)`<br>• When a target serves the op: every target kernel of the op, told apart by device, the manifest parameters, and each input's dtype and shape; `interface` does not filter |
 | 3 | `_held_delegates()` | The sub-ops the composite op holds, in stage order |
 
 What the three methods are for:
@@ -113,8 +114,8 @@ reflection:
   with that device current; a target kernel built later gets it before its first call. A
   kernel that does not define it makes the base class warn, once per instance. The rules
   are in [Adding a hardware backend § build_kernel](../../backends.md#build-kernel).
-- **Subclass overrides:** the above is the base class's behavior, and a subclass may override
-  it. `GEMMW4A16FwdOp` does not support generic tuning: it overrides `request_tune()` to warn
-  and use its own calibrated selection.
+- **Kernel overrides:** a kernel class may override `autotune()`. `GEMMW4A16Kernel` does not
+  support generic tuning: its `autotune()` warns and keeps the configuration its calibrated
+  selection gives.
 - **`kernel_config()`:** returns the op's own configuration; without one, the first non-empty
   `config` among the kernels `iter_kernels()` yields, then among the kernels a target built.

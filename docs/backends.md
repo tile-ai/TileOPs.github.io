@@ -251,7 +251,8 @@ def build_gemm(a: TensorSpec, b: TensorSpec, bias: TensorSpec | None, *,
 ```
 
 The return value has one structural requirement: **it must be callable**. It is called
-as `(*tensors)` and returns a tensor, a tuple of tensors, or `None` for a pure in-place
+with the manifest inputs by position, and with `out` and execution arguments by keyword
+when the caller passes them. It returns a tensor, a tuple of tensors, or `None` for a pure in-place
 write. The op layer checks it with `callable()`.
 
 **The protocol passes only descriptions of tensors.** The protocol therefore needs no
@@ -594,8 +595,9 @@ launch completes. During capture only one path is allowed: a memo hit, then the 
 ## After install: three states {#three-states}
 
 Once `detect` claims a class of devices, **every** op on those devices is served by that
-target. A missing op is an error, with no fall back to the in-tree implementation. The
-one exception is a composite op, which builds no kernel of its own.
+target. A missing op is an error, with no fall back to the in-tree implementation. Two
+cases need no builder: a composite op, which builds no kernel of its own, and a call in
+which every tensor the op writes holds no elements.
 
 The op layer does not fall back because selecting a target means the device belongs to
 other hardware, where the in-tree kernels cannot launch at all. Falling back would replace
@@ -722,7 +724,7 @@ Item 2's checks fall in three layers:
 | --- | --- | --- |
 | The dtypes and shapes conform to the manifest signature | the op layer | the call never reaches the backend |
 | The target serves this dtype, shape and params combination inside the signature | `build_kernel` | `build_kernel` raises |
-| A condition on tensor values, such as RoPE's out-of-range positions | the target's kernel, at call time; the op layer does not check it | the kernel must raise `ValueError`, as the in-tree implementation does; the op layer passes it to the caller unchanged |
+| A condition on tensor values, such as RoPE's out-of-range positions | the op layer, for the [conditions `validate_inputs=True` covers](user-guide/manifest/extensions.md#generators); the caller guarantees the rest | the op layer raises `ValueError` before the kernel is called |
 
 ### Performance reports {#reports}
 
@@ -733,6 +735,8 @@ accelerator; `cpu` is not benchmarked.
 | --- | --- | --- |
 | CUDA | CUPTI | `cupti` |
 | CUDA, when CUPTI fails and the run passes `--tileops-allow-events-fallback` | CUDA events | `cuda-events` |
+| Ascend NPU | CANN FFTS/STARS hardware traces | `msprof` or `msprof-isolated` |
+| Ascend NPU, when the traces fail and the run passes `--tileops-allow-events-fallback` | Device events | `npu-events` |
 | Another accelerator | Device events (`torch.Event`) | `events` |
 
 Device events cannot separate execution from the gaps between kernels, so

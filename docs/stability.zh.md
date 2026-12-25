@@ -9,12 +9,13 @@
 | `tileops` | 各 family 模块、`Op`，以及它重新导出的 backend 名字。 |
 | `tileops.<family>` | 一个 family 的 op，以及这些 op 的构造函数接收的值类型（例如 `tileops.moe.MaskedLayoutSpec`）。 |
 | `tileops.backend` | target 选择，以及 in-tree 之外的 kernel 的登记。 |
-| `tileops.authoring` | `Op`、`Kernel`、`KernelInterface`、`CallSpec`、`Entry`、`SignatureCall`：TileOPs 之外的代码编写新 op 所用的类。 |
+| `tileops.authoring` | TileOPs 之外的代码编写新 op 所用的类。 |
 | `tileops.manifest` | 它的 `__all__` 中的名字、`tileops.manifest.primitives` 模块，以及 spec 格式。 |
 | `tileops.trace` | kernel 内的时间线追踪工具。 |
+| `tileops.models.<model>` | 一个模型及其配置。 |
 
 一个名字列在某个公开模块的 `__all__` 中，它就是公开的。
-名字以下划线开头的模块、函数、类、属性或方法都是内部的，包括 `tileops._ops`、`tileops._kernels`、`tileops._utils` 与 `tileops._perf`。
+名字以下划线开头的模块、函数、类、属性或方法都是内部的。
 内部名字在任何一次发布中都可能改动，不另行通知。
 
 `tileops.elementwise.HardtanhFwdOp` 这类具体 op 公开的是构造与调用，不支持继承。
@@ -27,9 +28,7 @@
 - 一次发布可以增加模块、名字、可选参数，或新接受的输入。
 - 发布说明列出每一项经过评审的不兼容改动。从 1.0 起，不兼容改动等到 major 发布。
 
-`scripts/ci/check_api_compat.py` 在每个 PR 上对照最新发布做检查：按最新发布写成的调用在 PR 上被破坏时，检查失败。
-
-检查报出的不兼容改动经过评审后，列在 [`scripts/ci/api_compat_allow.txt`](https://github.com/tile-ai/TileOPs/blob/main/scripts/ci/api_compat_allow.txt) 中，检查跳过这些条目；下一次发布时清空该文件。检查发现不了的不兼容改动，例如 spec 格式的改动，在 PR 中写明。
+`scripts/ci/check_api_compat.py` 在每个 PR 上对照最新发布做检查；经过评审的不兼容改动列在 [`scripts/ci/api_compat_allow.txt`](https://github.com/tile-ai/TileOPs/blob/main/scripts/ci/api_compat_allow.txt) 中。检查发现不了的不兼容改动，例如 spec 格式的改动，在 PR 中写明。
 
 ## 支持范围
 

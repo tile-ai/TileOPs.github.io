@@ -45,9 +45,10 @@ the next deploy, and `gh workflow run render-benchmarks.yml` starts one.
 Pages live under `docs/`. `mkdocs.yml` holds the nav, theme and plugins, and its
 nav is the current page list.
 
-Three groups of pages are not written by hand:
+Three groups of pages are generated, in whole or in part:
 
-- `docs/api/` — generated from TileOPs docstrings by mkdocstrings.
+- `docs/api/` — the op entries are generated from TileOPs docstrings by mkdocstrings;
+  the introductions, `index.md` and `models.md` are written by hand.
 - `docs/design/` — mirrored from that repo's `docs/design/` at build time.
 - `docs/benchmarks/` — rendered from the nightly snapshot at deploy time.
 

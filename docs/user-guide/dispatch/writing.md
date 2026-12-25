@@ -24,8 +24,8 @@ class BatchNormFwdOp(Op):
 
 A key belongs to the interface its class subclasses; no separate mapping is written. The implementation class also satisfies the following:
 
-- `forward` accepts all parameters of the interface's `forward`, positionally;
-- the class method `entry_for(call)` returns `(build identity, factory)`. The build identity contains every fact that changes the build result and must be hashable. The factory runs only the first time that identity appears. The default implementation uses the whole call spec as the build identity and builds with `cls(call)`;
+- `forward` accepts all parameters of the interface's `forward`: positional ones by position, keyword-only ones by name;
+- the class method `entry_for(call)` returns `(build identity, factory)`. The build identity contains every fact that changes the build result and must be hashable. The factory runs only the first time that identity appears on a build target. The default implementation uses the whole call spec as the build identity and builds with `cls(call)`;
 - the constructor is the implementation's own choice; the op never constructs an implementation directly;
 - tuning does not go through the factory: while the op is in tuned mode, it calls `request_tune()` on the built kernel on the call's device.
 
@@ -156,7 +156,7 @@ class LayerNormFwdInterface(KernelInterface):
 
 ## 5. How to test the selection, and common errors {#tests}
 
-Write one test case for each applicability range and for each boundary between adjacent ranges. Check the selected key, or the reason for the refusal, with `key_for(interface, call)`, and give the device facts explicitly so that the test does not depend on the machine that runs it:
+Write one test case for each applicability range and for each boundary between adjacent ranges. Check the selected key, or the reason for the refusal, with `key_for(interface, call)`, and give the device facts explicitly so that the selection does not depend on the model of the card that runs the test:
 
 ```python
 # tests/ops/test_family_dispatch.py

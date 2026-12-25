@@ -34,7 +34,7 @@
 
 缓存查找时以 cache line 为单位，搬运数据时以 sector 为单位：某个 sector 未命中，L1 就只向 L2 请求这一个 sector，不必把整条 cache line 都拉过来。因此**取 1 个字节和取满 32 个字节的代价相同**，一条访存指令的效率由 **sector 利用率**衡量：`真正用到的字节 / (覆盖的 sector 数 × 32)`。
 
-硬件把一个 warp 的 32 个访问合并成尽可能少的 32 字节事务。事务数降到最少需要同时满足三个条件：
+硬件把一个 warp 的 32 个访问合并成尽可能少的 32 字节事务。用最少的指令读完一行、且不浪费 sector，需要同时满足三个条件：
 
 1. **地址连续** —— 同一条指令里 32 个线程的地址首尾相接，不留空洞；
 2. **按 32 字节对齐** —— 起始地址是 32 的倍数，一段数据不会多占一个 sector；
@@ -44,7 +44,7 @@
 
 一个线程要读 $V$ 个元素时（$V$ = 一行的元素数 / 线程数），有四种 access pattern。
 
-**blocked** —— 每个线程负责一段连续的元素。固定 `c` 时相邻线程的地址相隔 $V$ 个元素，违反第一个条件，sector 利用率是 $1/V$：
+**blocked** —— 每个线程负责一段连续的元素。固定 `c` 时相邻线程的地址相隔 $V$ 个元素，违反第一个条件，sector 利用率是 $1/V$，直到每个线程各读一个 sector 为止（bf16 为 $V = 16$）：
 
 ```python
 for c in T.serial(V):
@@ -439,9 +439,9 @@ for c in T.serial(V):
 
 本节在 H200 上实测两个 workload，比较四种 access pattern 各自达到的**访存带宽**（搬运的字节数除以 kernel 耗时，单位 TB/s）。两个 workload 的计算对元素处理顺序的要求不同，这一要求决定了哪几种 access pattern 可用。
 
-测试中 SM 时钟锁在 1830 MHz；输入 bf16 的 $65536 \times 4096$（512 MB，**必须大于 L2 的 60 MiB**，否则测到的是 L2 带宽）；每个配置运行三次，三次的结果一致到 ±0.5%。staged 在表里占两列：一列不加 pad（此时 stride 恰好是 $V$ 个 word，产生 bank 冲突，见[优化 shared memory 访问](shared-memory-access.md)），一列是在若干个 pad 取值中测到的最优值。
+测试中 SM 时钟锁在 1830 MHz；输入 bf16 的 $65536 \times 4096$（512 MB，**必须大于 L2 的 60 MiB**，否则测到的是 L2 带宽）；每个配置运行三次，三次的结果一致到 ±0.5%。staged 在表里占两列：一列不加 pad（此时 stride 恰好是 $V$ 个元素，bf16 下为 $V/2$ 个 word，产生 bank 冲突，见[优化 shared memory 访问](shared-memory-access.md)），一列是在若干个 pad 取值中测到的最优值。
 
-**workload 1，按行求乘积**：一行的元素相乘，先后顺序不影响结果，每行只输出一个值，四种 access pattern 都可用。
+**workload 1，按行求乘积**：一行的元素相乘，除舍入误差外，结果与先后顺序无关，每行只输出一个值，四种 access pattern 都可用。
 
 | 线程数 | $V$ | blocked<br>TB/s | striped<br>TB/s | blocked + 向量化<br>TB/s | staged 不加 pad<br>TB/s | staged 加 pad<br>TB/s |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -463,11 +463,11 @@ for c in T.serial(V):
 
 ## access pattern 的取舍
 
-1. **逐元素的 blocked 在 $V > 1$ 时总是最差的 access pattern。** 固定 `c` 时相邻线程的地址相隔 $V$ 个元素，sector 利用率是 $1/V$，所以 $V$ 越大越差：workload 1 的表中从 $V = 8$ 的 3.02 降到 $V = 64$ 的 0.48。这个关系由访存合并的规则决定，不随形状改变。
+1. **逐元素的 blocked 在 $V > 1$ 时总是最差的 access pattern。** 固定 `c` 时相邻线程的地址相隔 $V$ 个元素，bf16 的 sector 利用率在 $V = 16$ 时降到 $1/16$，之后不再变化。workload 1 的带宽从 $V = 8$ 的 3.02 降到 $V = 64$ 的 0.48，其中 $V = 16$ 之后的下降不能只用 sector 利用率解释。
 
 2. **$V$ 小时用向量化的 blocked；$V$ 大到寄存器压力压低占用率时，改用加了 pad 的 staged。** 向量化把整段留在寄存器里（bf16 是每线程 $V/2$ 个），staged 把它放进 shared memory，以一次同步为代价节省寄存器。翻转点取决于 kernel 其余部分剩下的寄存器预算，没有固定的 $V$：上面两个 workload 在同一个行宽下分别落在 $V = 64$ 与 $V = 32$。**翻转点需要在具体的 kernel 上实测。**
 
-3. **staged 的 shared 缓冲要避开 bank 冲突。** 声明成 `(threads, V)` 时 stride 恰好是 $V$ 个 word，$V$ 为 2 的幂就一定产生冲突；pad 的算法与候选见[优化 shared memory 访问](shared-memory-access.md#pad-per-chunk)。workload 2 的表里，同一个配置不加 pad 是 0.46，加 pad 是 3.69。
+3. **staged 的 shared 缓冲要避开 bank 冲突。** 声明成 `(threads, V)` 时 stride 恰好是 $V$ 个元素，在本节实测的各个 $V$ 上都产生冲突；pad 的算法与候选见[优化 shared memory 访问](shared-memory-access.md#pad-per-chunk)。workload 2 的表里，同一个配置不加 pad 是 0.46，加 pad 是 3.69。
 
 4. **striped 完全合并，但每个元素需要一条指令。** 因此它好于逐元素的 blocked、差于向量化的 blocked（$V = 16$ 上 3.31 对 1.83 与 3.81），适合改动量比最后一点带宽更重要的场合。它使每个线程持有的元素不连续，因此不能用于要求线程持有连续一段元素的计算，例如串行前缀积。
 
