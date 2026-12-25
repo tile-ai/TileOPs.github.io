@@ -200,7 +200,7 @@ Some cases cannot be checked numerically, and the report shows which rows were:
 | `Exact` | All outputs are compared. | The report includes a normal row and a ratio. |
 | `Partial` | Only the first few outputs are compared. | The report notes which outputs were not checked and includes a ratio. |
 | `Custom` | A case-specific assertion checks the outputs. | The report notes how they were checked and includes a ratio. |
-| `Unestablished`, `ReferenceInfeasible`, `Noncomparable` | No numerical comparison is made. | The report marks the row as unverified and omits the ratio. |
+| `Unestablished` | No numerical comparison is made. | The report marks the row as unverified and omits the ratio. |
 
 If the reference runs out of memory, every implementation in that case is also marked
 unverified. A row with timing results is therefore not necessarily verified. Check its
@@ -218,9 +218,9 @@ Two kinds of implementation are never checked numerically:
 ### Timing {#timing}
 
 `benchmarks.timing.bench_kernel()` handles calibration, warm-up, the L2 flush, sampling,
-and recording the time: CUPTI records on CUDA, device events on another accelerator. `Runner` determines the order in which implementations are timed.
+and recording the time: CUPTI records on CUDA, hardware traces on an Ascend NPU, device events on another accelerator. `Runner` determines the order in which implementations are timed.
 Each implementation is timed twice in the order A B C C B A, with the time budget split
-between the two passes. [How a benchmark is timed](../../timing.md#comparing) explains
+between the two passes; the nightly may skip the second pass of a slow reference. [How a benchmark is timed](../../timing.md#comparing) explains
 why this order is used.
 
 Every calibration, warm-up, and sampling round follows this sequence:
@@ -233,8 +233,9 @@ This sequence ensures that:
 
 - Every round starts with the same input data.
 - Restoring state does not add to the measurement. On CUDA, the copies `reset` issues are
-  not attributed to that round's CUPTI records; on another accelerator, `reset` runs
-  before the round's start event.
+  not attributed to that round's CUPTI records; on an Ascend NPU,
+  trace markers or separate profiler sessions exclude them; with device events, `reset`
+  runs before the round's start event.
 - Restored data does not remain in L2. If `reset` ran inside the timed function, the
   inputs it rewrites would be warm in L2, giving that implementation a cache advantage.
 

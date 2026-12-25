@@ -1,6 +1,6 @@
 # benchmark 的计时方法
 
-本页说明 CUDA 上的计时；其他 accelerator 用设备事件计时，`device_busy_ms` 与 `latency_ms` 相等，见[接入新硬件 backend § 性能报告](backends.md#reports)。
+本页说明 CUDA 上的计时；其他 accelerator 的计时方式见[接入新硬件 backend § 性能报告](backends.md#reports)。
 
 nightly benchmark 为每个 op 的每个 workload 各测一行，报出的 `device_busy_ms` 是这次调用产生的全部 kernel 与 memset 在设备上的执行区间的并集。CUPTI 记录每个 kernel 与 memset 的执行起止时间，并按 external correlation id 把它归到某一次迭代。每次迭代之前清空 L2，预热 25 ms、测量 100 ms，结果取中位数。
 
@@ -8,12 +8,12 @@ nightly benchmark 为每个 op 的每个 workload 各测一行，报出的 `devi
 
 其余各节供需要时查阅：
 
-- [一次测量的流程](#how-it-runs)：伪代码，以及校准、迭代次数、清空 L2、归属与失败即停五项安排。
+- [一次测量的流程](#how-it-runs)：伪代码，以及校准、迭代次数、清空 L2、迭代排队、归属与失败即停六项安排。
 - [被测量的量](#what-is-measured)：`device_busy_ms` 的定义，以及 kernel 之间的空隙不计入的原因。
 - [为什么不是墙钟时间](#why-not-wall-clock)：在 decode 尺度上，CUDA events 测不出小 kernel 的执行时间。
 - [何时需要改变测法](#when-to-change)：只在自行编写 benchmark 时用到，包括这套测法测不到的几种情形。
 
-下文的数字都在 H200 上实测，镜像为 `tileops-runner:cu132-torch2.13`。
+下文引用的读数在 H200 上实测，镜像为 `tileops-runner:cu132-torch2.13`，测量时迭代还没有排在阻塞 kernel 之后。
 
 ## 一次测量的流程 {#how-it-runs}
 
@@ -31,11 +31,12 @@ samples = bench_kernel(op, args=(x, weight))   # 每次迭代一个 Sample
 # 采集：每次调用在自己的迭代号下执行
 with _phase_session():                          # kernel + 拷贝 + memset + 映射 + launch 类 API
     for i in range(n_repeat):
-        with _labelled(_PREPARE_ID):            # 准备工作用专用 id 标记
-            prepare_one(i)
+        with _labelled(_PREPARE_ID):            # i == 0 时先阻塞 stream
+            prepare_one(i)                      # 先 reset，再清空 L2
         with _labelled(i):                      # push i ... pop
             run_one(i)                          # 被测调用
-        torch.cuda.synchronize()                # 等它排空，下次迭代不与它重叠
+        with _labelled(_PREPARE_ID):            # 最后一个 i 释放 stream
+            finish_one(i)
     kernels, iteration_of = _flush()            # 循环结束后取一次记录
     dropped = _read_dropped() if _drop_counter_is_live() else None
 
@@ -56,13 +57,14 @@ for i in range(n_repeat):
     n_kernels.append(len(claimed[i]))
 ```
 
-五项安排及其原因如下：
+六项安排及其原因如下：
 
-1. **校准。** 先运行 3 次，估计单次调用的耗时。
+1. **校准。** 先运行 3 次迭代，估计单次迭代的耗时，其中包含清空 L2 的时间。
 2. **换算迭代次数。** 用预热 25 ms、测量 100 ms 的预算除以单次耗时，结果限制在 `[10, 200]` 之内。耗时短的 op 因此采样更多，耗时长的 op 不必运行满 200 次。
-3. **每次迭代之前清空 L2，并等待设备排空。** 不清空 L2 时，第一次迭代从 HBM 读取，之后的迭代都从 L2 读取，中位数反映的是缓存全部命中的最好情况。等待排空使上一次迭代不与这一次重叠。实现需要恢复被改写的输入时，恢复在它的 `reset` 中完成；`reset` 在清空 L2 之前执行，写入的数据因此不会留在 L2 中。
-4. **采集与归属。** 每次迭代把迭代号标记为 CUPTI 的 external correlation id，区间内发出的每次 launch 都带上这个 id；kernel 记录中的 correlation id 再经这层映射对应回迭代号。**归属不依据时间戳**：一个 kernel 属于哪次迭代写在记录里，与它何时执行无关。因此比主机开销还短的 kernel 同样能被可靠归属，一次调用的 kernel 数在迭代之间变化时也能测出。
-5. **失败即停。** 归属失败时直接报错，不产出数字。
+3. **每次迭代之前清空 L2。** 不清空 L2 时，第一次迭代从 HBM 读取，之后的迭代都从 L2 读取，中位数反映的是缓存全部命中的最好情况。实现需要恢复被改写的输入时，恢复在它的 `reset` 中完成；`reset` 在清空 L2 之前执行，写入的数据因此不会留在 L2 中。
+4. **迭代排在阻塞 kernel 之后。** 阻塞 kernel 占住 stream，CPU 在此期间发出一组迭代，然后一起释放，CPU 发起调用的耗时因此不会出现在 kernel 之间。启动队列放不下整组时，分成更小的组重新测量；一次迭代也放不下时，改为在每次调用前后等待设备排空。`block_samples` 与 `l2_flush` 记录实际采用的方式。
+5. **采集与归属。** 每次迭代把迭代号标记为 CUPTI 的 external correlation id，区间内发出的每次 launch 都带上这个 id；kernel 记录中的 correlation id 再经这层映射对应回迭代号。**归属不依据时间戳**：一个 kernel 属于哪次迭代写在记录里，与它何时执行无关。因此比主机开销还短的 kernel 同样能被可靠归属，一次调用的 kernel 数在迭代之间变化时也能测出。
+6. **失败即停。** 归属失败时直接报错，不产出数字。
 
 | 情形 | 报什么 | 含义 |
 | --- | --- | --- |
@@ -79,7 +81,7 @@ for i in range(n_repeat):
 - **多 kernel 的调用**：各执行区间的并集，即设备上至少有一个属于该调用的 kernel 在执行的总时长。两个并发的 kernel 不计为两份，因为两份之和是 SM 时间，不是设备忙碌的时间。
 - **kernel 之间的空隙**：不计入。
 
-空隙不计入，是因为无法确定它的成因。设备在那段时间确实空闲，但成因可能是 op 自身的数据依赖，也可能是 CPU 尚未发出下一个 kernel，两者在 CUPTI 的记录中没有区别。成因无法区分的量不能用来判断一个实现的好坏。
+空隙不计入，是因为它的成因不一定能确定。设备在那段时间空闲，成因可能是 op 自身的数据依赖；stream 没有被占住的迭代中，也可能是 CPU 尚未发出下一个 kernel。两者在 CUPTI 的记录中没有区别。成因无法区分的量不能用来判断一个实现的好坏。
 
 `tflops` 与 `bandwidth_tbs` 的分母也是这个量。它们描述设备执行期间达到的吞吐，分母若包含调用内的空闲时间，会把吞吐系统性地压低。
 
@@ -102,10 +104,11 @@ for i in range(n_repeat):
 
 在同一个用例中比较多个实现时，`bench.Runner.compare()` 按 A B C C B A 的顺序让每个实现各运行两段，两段样本合并后取中位数。
 
-在固定顺序下，先运行和后运行的实现处在不同的时钟与温度状态，这个差别会被误读为实现之间的差别。对称顺序让每个实现的两段分别位于全程的前半和后半，单调漂移在一阶上相互抵消。有两个细节：
+在固定顺序下，先运行和后运行的实现处在不同的时钟与温度状态，这个差别会被误读为实现之间的差别。对称顺序让每个实现的两段分别位于全程的前半和后半，单调漂移在一阶上相互抵消。有三个细节：
 
 - **预算拆分，不翻倍。** 每段预热 12.5 ms、测量 50 ms，迭代次数的上下限各取一半。对称顺序的目的是抵消漂移，不是增加样本，因此样本量与单个实现计时时相当。
-- **两段的计时方法必须一致。** 一段使用 CUPTI、另一段退回 CUDA events 时直接报错，不合并结果，否则一个中位数会混合两种测量方法。
+- **两段的测量方法必须一致。** 一段使用 CUPTI、另一段退回 CUDA events，或只有一段的迭代能够排队时，直接报错，不合并结果，否则一个中位数会混合两种测量方法。
+- **nightly 中较慢的 reference 可能只测一段。** reference 第一段的 `device_busy_ms` 中位数达到某个测量方法相同的 baseline 的十倍及以上时，跳过它的第二段。
 
 ## 何时需要改变测法 {#when-to-change}
 

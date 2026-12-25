@@ -47,7 +47,7 @@
 子类还可以覆盖两个方法：
 
 1. **`eval_roofline_read_bytes()`** 返回 `bytes` 中读的部分，供 NCU 的字节审计使用。
-    - 基类用 `bytes` 减去签名确定的写入量。
+    - 基类用 `bytes` 减去写入量：默认按整个张量计，只写入一部分的张量按 `roofline_written_bytes()` 给出的字节数计。
     - 签名无法确定读的部分时，子类覆盖并返回 `None`。
 1. **`roofline_data_terms()`** 返回由输入的值决定 FLOPs 或 bytes 的那些量。
     - 例如 DSA 这次调用选中的 key 数，与访问到的不同 `kv` 行数。
@@ -61,7 +61,7 @@
 | No. | 方法 | 返回 |
 | --- | --- | --- |
 | 1 | `iter_kernels()` | • 各接口的 entry 和持有的子 op 中的每个 `Kernel`，每个只返回一次<br>• 不遍历 target 构造的 kernel，它们由 `_entries_built(interface)` 查看 |
-| 2 | `_entries_built(interface)` | • in-tree 路径：返回这个 kernel 接口已构造的 entry，按 `(实现类, identity, build target)` 区分<br>• target 服务时：返回这个 op 的全部 target kernel，按设备与每个输入的 dtype、shape 区分，`interface` 不参与筛选 |
+| 2 | `_entries_built(interface)` | • in-tree 路径：返回这个 kernel 接口已构造的 entry，按 `(实现类, identity, build target)` 区分<br>• target 服务时：返回这个 op 的全部 target kernel，按设备、manifest 参数与每个输入的 dtype、shape 区分，`interface` 不参与筛选 |
 | 3 | `_held_delegates()` | 组合 op 持有的子 op，按 stage 顺序 |
 
 三个方法的用途：
@@ -88,5 +88,5 @@
     - 对已构造的每个 kernel 调用 `Kernel.request_tune()`：程序已构建的 kernel 立即调优，尚未构建的在构建程序的那次启动时调优；没有 `autotune_configs` 的 kernel 不调优。
     - 之后构造的 entry，基类构造后立即对其中每个 `Kernel` 调用 `request_tune()`。
 - **target：** target 构造的 kernel 可选定义 `request_tune()`。`request_tune()` 对已构造的每个 target kernel，在它所属的每个设备上各调用一次，调用时该设备是当前设备；之后构造的 target kernel 在首次调用之前调用。kernel 没有定义它时发出警告，每个实例只警告一次。约定见[接入新硬件 backend § build_kernel](../../backends.md#build-kernel)。
-- **子类覆盖：** 以上是基类的行为，子类可以覆盖。`GEMMW4A16FwdOp` 不支持通用调优：覆盖 `request_tune()`，发出警告，改用自己校准过的选择。
+- **kernel 覆盖：** kernel 类可以覆盖 `autotune()`。`GEMMW4A16Kernel` 不支持通用调优：它的 `autotune()` 发出警告，保留由校准过的选择给出的配置。
 - **`kernel_config()`：** 返回 op 自己的配置；没有时，先在 `iter_kernels()` 枚举的 kernel 中、再在 target 构造的 kernel 中，返回第一个非空的 `config`。

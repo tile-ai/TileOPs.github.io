@@ -36,7 +36,7 @@
 
 ## 2. kernel 的选择 {#selection}
 
-op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一个 kernel 接口；一个 kernel 接口的实现，是继承它的 kernel 类。调用时，op 调用 `kernel_for(interface, call)` 取得 entry，其中 `call` 是返回 call spec 的函数；Op plan 保存这个 call spec，所以 `call` 只在每个特化的第一次调用时运行。同一个 call spec 再次出现时只做一次查找；首次出现时，Op 基类按以下顺序选出唯一一个实现：
+op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一个 kernel 接口；一个 kernel 接口的实现，是继承它的 kernel 类。调用时，op 调用 `kernel_for(interface, call)` 取得 entry，其中 `call` 是返回 call spec 的函数；Op plan 保存这个 call spec，所以 `call` 只在每个特化的第一次调用时运行；有实参持有标量时，标量的取值可能影响 call spec，`call` 每次调用都运行。同一个 call spec 再次出现时只做一次查找；首次出现时，Op 基类按以下顺序选出唯一一个实现：
 
 1. 可用性：实现的 `devices` 与 `supported_archs`；
 2. 适用性：实现的 `refusal`；
@@ -97,7 +97,7 @@ op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一�
 
 ## 6. validator 的检查项 {#validator}
 
-[`scripts/validate_manifest.py`](https://github.com/tile-ai/TileOPs/blob/main/scripts/validate_manifest.py) 在 discriminant 的每一种取值组合上检查每个 spec。参与组合的量包括：
+[`scripts/validate_manifest.py`](https://github.com/tile-ai/TileOPs/blob/main/scripts/validate_manifest.py) 按 discriminant 的取值检查每个 spec。相互依赖的 discriminant 逐一检查所有组合，互相独立的各组分别检查。discriminant 包括：
 
 - type family 的 `match`；
 - 每个有多个成员的实参的 `member`，以及 `nullable`；
@@ -105,7 +105,7 @@ op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一�
 - 输出缓冲是否传入；
 - 判断 index 是否被用到时涉及的量。
 
-对于被定义域限制排除的组合，validator 只跳过三项检查：type family 覆盖、求解顺序，以及调用期标量的取值在哪里被读取。如果一个 spec 中被定义域限制接受的取值组合超过配置的上限（默认 256），validator 给出 advisory 级别的提示，但仍然完整地检查这个 spec。
+对于被定义域限制排除的组合，validator 跳过只适用于有效调用的检查，例如 type family 覆盖、求解顺序，以及调用期标量的取值在哪里被读取。如果一个 spec 中被定义域限制接受的取值组合超过 256 种，validator 给出 advisory 级别的提示，但仍然完整地检查这个 spec。
 
 在每一种取值组合上，validator 检查以下各项：
 
@@ -122,7 +122,7 @@ op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一�
 
 - CI 对整份 manifest 运行 validator。
 - validator 逐字段解析 spec。某个字段无法解析时，validator 报告这个字段，并只跳过依赖该字段的检查，其余检查照常进行。
-- 导入 op 时，manifest 以宽松模式加载，即使 manifest 不完整，op 也能正常导入；严格的检查只由 validator 执行。
+- 导入 TileOPs 的 op 时不运行 validator 的检查，因此条目不完整的 op 也能导入；manifest 文件无法加载时报错。在 TileOPs 之外定义的 op 用类属性 `spec` 给出条目，定义类时即检查该条目。
 
 ## 7. 不被接受的写法 {#rejected}
 

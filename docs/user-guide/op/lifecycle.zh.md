@@ -71,7 +71,7 @@
 
 | No. | 入口 | 适用的 op | 进入 `_execute` 的方式 |
 | --- | --- | --- | --- |
-| 1 | `op(...)` | 有编译边界 | `__call__` 调用生成的 `_call_boundary`：<br>• 没有执行参数的普通 eager 调用直接运行 `_execute`，位于 in-place 记账之下，并为它写入的每个参数增加 version<br>• 其他调用，例如需要 autograd 或其他 dispatcher 模式介入的调用，作为 custom op 的 eager 本体进入 `_execute` |
+| 1 | `op(...)` | 有编译边界 | `__call__` 就是生成的 `_call_boundary`：<br>• 没有执行参数的普通 eager 调用直接运行 `_execute`，位于 in-place 记账之下，并为它写入的每个参数增加 version<br>• 其他调用，例如需要 autograd 或其他 dispatcher 模式介入的调用，作为 custom op 的 eager 本体进入 `_execute` |
 | 2 | `op(...)` | 没有编译边界 | `__call__` 按 `forward` 的签名拆分参数，再调用 `_execute` |
 | 3 | 以 meta 张量 eager 调用 `op(...)` | 有编译边界 | • 不进入<br>• 生成的 fake 运行签名检查并保存调用记录，按签名构造结果 |
 | 4 | 被 trace 的 `op(...)` | 没有编译边界 | • 不进入，也不运行签名检查<br>• 按实参中的张量确定调用设备，没有张量确定设备的调用被拒绝；实例尚未选定 target 时按这个设备选择，再调用 target 的 kernel；没有 target 服务时调用 `forward`<br>• 组合 op 的子 op 的 custom op 成为图中的节点：trace 时运行各自的 fake，执行图中的节点时才进入 `_execute` |
@@ -95,11 +95,11 @@
 | No. | 步骤 | 内容 |
 | --- | --- | --- |
 | 1 | 开启调用 | • 确定这次调用的特化，在 `_plans` 中查找它的 plan<br>• 压入当前线程的调用栈<br>• 收集本次调用期间子 op 完成的调用 |
-| 2 | 检查签名 | • plan 未命中：运行 `_SignaturePlan` 生成的检查，把检查的结论保存为 plan<br>• 命中：复用 plan，不再运行检查<br>• 每次调用：被写入的张量与另一个调用张量有共享字节、且 manifest 条目的 `overlaps` 没有列出后者时，抛出 `CheckError`<br>• 以 `validate_inputs=True` 构造的 op，每次调用都在 CPU 上检查打包的 offsets 与 `in_range` 上下界 |
+| 2 | 检查签名 | • plan 未命中：运行 `_SignaturePlan` 生成的检查，把检查的结论保存为 plan<br>• 命中：重用 plan 及其中的结论<br>• 每次调用：检查读取调用期标量取值的 refinement<br>• 每次调用：被写入的张量与另一个调用张量有共享字节、且 manifest 条目的 `overlaps` 没有列出后者时，抛出 `CheckError`<br>• 以 `validate_inputs=True` 构造的 op，每次调用都在 CPU 上检查打包的 offsets 与 `in_range` 上下界 |
 | 3 | 判断空写 | plan 表明至少有一个写入、且所有写入都没有元素时，不运行任何实现，按签名构造结果 |
 | 4 | 选择 target | 实例尚未选定 target、且这次调用需要运行实现时选择，见[第 4 节](#target) |
 | 5 | 执行 | • 运行空写结果、target 的 kernel 或 `forward`，三者取一<br>• 起始地址不在 16 字节边界上的调用张量以对齐的副本运行，被写入的副本在第 6 步之后拷回 |
-| 6 | 检查结果 | 每次调用都用 plan 中的结果检查核对返回值：返回结构，每个输出的 shape、dtype、设备与布局，以及 `out` 与被写入输入的身份 |
+| 6 | 检查结果 | 每次运行了实现的调用，都用 plan 中的结果检查核对返回值：返回结构，每个输出的 shape、dtype、设备与布局，以及 `out` 与被写入输入的身份 |
 | 7 | 记录 | 1. 弹出调用栈<br>2. 把子 op 的记录按 stage 归档<br>3. 把这次调用的记录提交为 `_last_call`<br>4. 报告给外层调用 |
 
 plan（Op plan）：
@@ -107,7 +107,7 @@ plan（Op plan）：
 - **以什么为键：** 调用的特化，即检查读取的全部内容：每个张量的布局、dtype、设备与是否传入，每个调用张量的起始地址是否在 16 字节边界上，每个调用期标量的类型（不含它的值），参数与执行参数。
 - **保存什么：** 检查后的调用事实、effect branch、结果检查、是否没有写入任何元素，以及 `forward` 构造的 call spec（见[第 5 节](#kernel)）；不保存任何调用的张量。
 - **保存多久：** `_plans` 至多保存 256 个 plan，最早的先移除；被移除的特化在下一次调用时重新检查。
-- **不复用的部分：** 结果检查、version 增加、子 op 调用的收集与记录，每次调用都执行。
+- **不重用的部分：** version 增加、子 op 调用的收集与记录，每次调用都执行；结果检查在每次运行了实现的调用中执行。
 
 签名检查与 dtype：
 
@@ -131,18 +131,18 @@ backend 通过 target 接管整个 op，接入方法见 [backend 如何接入 Ti
 
 - **没有 backend 认领这个设备：** 运行 in-tree kernel，`serving_target` 为 `BUILTIN`。
 - **有 backend 认领：** 运行这个 target 为 op 注册的 builder 构造的 kernel，子类的 `forward` 不运行。
-    - 基类调用 builder 时，按 `signature.inputs` 的顺序传入参数：出现的输入传 `TensorSpec`，未传入的可选输入传 `None`。
+    - 基类调用 builder 时，按 `signature.inputs` 的顺序传入参数：张量传 `TensorSpec`，张量序列传由 `TensorSpec` 组成的元组，调用期标量传它的 Python 类型，未传入的可选输入传 `None`。
     - 实例上的 manifest 参数以关键字传入，见 [backend 如何接入 TileOPs § 替换整个 op](../dispatch/backends.md#target)。
 - **选定的 target 没有为 op 注册 builder：**
     - 声明了自己 kernel 的 op 报 `OpNotServedError`，不退回 in-tree 实现；
     - 不声明 kernel 的组合 op 运行自己的组合。
-- `serving_target` 返回选定的结果，选定之前为 `None`。
+- target 的 builder 服务这个 op 时，`serving_target` 为 target 的名字；运行 in-tree 实现或组合 op 自己的组合时为 `BUILTIN`；选定之前为 `None`。
 
 调用设备由签名检查确定：取未声明 `device: cpu` 的调用期张量所在的设备。没有这种张量的调用被拒绝（[调用与校验 § 调用设备](../manifest/calls.md#device)）。
 
 target 构造的 kernel 的缓存：
 
-- 缓存键是调用设备，加上每个输入的 dtype 与 shape；
+- 缓存键由调用设备、builder 收到的各输入描述、manifest 参数与 builder 组成；
 - 未传入的可选输入单独占位；
 - 输出缓冲不进入缓存键。
 

@@ -108,7 +108,7 @@ SiLUAndMulFwdOp:
 - 形状写作 `"[" 轴, ... "]"`，或者写成 type family 的应用。每个轴可以是表达式、`*S` 或 `*primitive(...)`；`"[]"` 表示零维张量。
 - 形状相同的张量使用同一个形状项，例如逐元素 op 的输入与输出都写作 `[*S]`。
 - 每个 spec 只有一份签名，因此每次调用返回的输出名字与数量都相同。如果一个 op 的输出数量随某个开关变化，这个 op 应拆分为多个 spec。一个实参在一种写法中是标量、在另一种写法中是张量时，它是一个 `type` 为并集的实参，例如 Clamp 的 `min: {type: "Number | Tensor | None"}`。
-- op 根据参数以及每个调用期实参持有的成员来选择实现；张量的内容与调用期标量的取值只作为计算的输入，不影响实现的选择。
+- op 根据参数以及每个调用期实参持有的成员来选择实现；张量的内容只作为计算的输入，不影响实现的选择；调用期标量的取值可能影响选择。
 
 ## 6. shape_rules {#refinement}
 
@@ -177,7 +177,7 @@ workloads:
   例如上例第一个 case 的 id 是 `llama-8b-ffn-prefill-float16`。
 - nightly 的历史数据以 case id 为键，因此修改 `label` 会使这条行的历史记录中断。
 - 一个 float16 case 与只在 dtype 上不同的 bfloat16 case 同时存在时，nightly benchmark 只跑 bfloat16 那一个；写了 `nightly: every-dtype` 的行两者都跑，写了 `nightly: skip` 的行不进入 nightly benchmark。
-- `label` 不能为空，长度不超过 24 个字符，只能包含 `[A-Za-z0-9._-]` 中的字符。`label` 只描述这条行所建模的场景，即模型及其用途或合成目的，再加上区分同类行所需的限定词，例如 `llama-8b-ffn-prefill`；op 名与 dtype 已经出现在 case id 中，不必重复。共用同一个 `label` 的行只能在 dtype 上不同。
+- `label` 不能为空，长度不超过 24 个字符，只能包含 `[A-Za-z0-9._-]` 中的字符。`label` 只描述这条行所建模的场景，即模型及其用途或合成目的，再加上区分同类行所需的限定词，例如 `llama-8b-ffn-prefill`；dtype 已经出现在 case id 中，op 名与 case id 一同记录，二者都不必重复。共用同一个 `label` 的行只能在 dtype 上不同。
 - 同一个 spec 内的 case id 互不相同。
 - 实例化时，workload 行确定形状、dtype、参数取值、每个实参持有的成员、调用期标量的取值，以及 metadata 张量的取值。其余部分按固定规则生成：设备的确定方式见[调用与校验 4](calls.md#device)，stride 连续，张量之间没有别名，普通数据随机生成。
 - validator 会根据实例化后的输入重新推断这次调用，并要求结果与 workload 行一致。
@@ -198,6 +198,7 @@ roofline:
 - 内联公式使用表达式语言书写，可以引用签名中的 index、构造参数与 `let`，以及 `present(t)`、`bytes(t)`（张量 `t` 的字节数）和内建 primitive。如果代价取决于某个张量是否传入，公式可以使用 `present(...)` 区分。
 - 省略 `bytes` 时，字节数按每个张量完整读写一次推导：
   - 未被写入的输入计一次读，输出计一次写，`mutated` 的输入读写各计一次，`write_only` 的输入只计一次写；
+  - 内容由自身的 `requires` 确定的输入不计读，例如另一个输入的前缀和；
   - 签名中的每个张量名按一块独立的存储计算，即使调用方把同一个张量传给两个参数；只有签名中声明的别名（`buffer`、`alias`）视为同一块存储；
   - 每个张量的字节数为 `prod(shape) * bits(dtype) / 8`，打包 dtype 按载体计算。
 - 字节数表示算法的最少访存量：中间结果不计入，算法只读取一部分的输入按实际读取的不同元素计数；两者在每条 workload 行上相差不到 1% 时，可以按整个张量计。
@@ -211,7 +212,7 @@ roofline:
   | --- | --- | --- |
   | 1 | `call.indices` | 参数、本次调用求得的 index 与 dtype index、用到的 `let`，即内联公式可以引用的名字 |
   | 2 | `call.present(t)` | 张量 `t` 是否传入、持有或返回；`call.present("out")` 表示调用方是否传入了 `out` |
-  | 3 | `call.tensors[t]` | 张量 `t` 的 `(形状, dtype 名)` |
+  | 3 | `call.tensors[t]` | 张量 `t` 的 `(形状, dtype 名)`；张量序列对应一个对象，其 `items` 逐元素保存这样的二元组 |
   | 4 | `call.bytes(t)` | 张量 `t` 的字节数 |
   | 5 | `call.metadata_values(t)` | metadata 张量 `t` 的内容；在 meta 张量上调用时报错，因为 meta 张量没有取值 |
   | 6 | `call.stages` | 组合 op 的各子 op 在本次调用中完成的调用，按 stage 名索引 |

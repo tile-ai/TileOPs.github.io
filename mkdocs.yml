@@ -71,7 +71,7 @@ nav:
   # follow: FFT, Transform, Indexing, Hyper-Connections and N-gram Hash. Top-k shares the Sampling page, though its op is
   # exported from `tileops.attention` and its benchmark sits on Attention. Pages are not one per family. The FP8
   # lightning indexer is a section of the Attention page, where its single op is
-  # used. Trace comes last — a tool rather than an op.
+  # used. Models and Trace come last: the first is composed from the ops, the second is a tool.
   - API Reference:
     - api/index.md
     - API Stability: stability.md
@@ -93,6 +93,7 @@ nav:
     - Indexing: api/indexing.md
     - Hyper-Connections: api/hyper-connection.md
     - N-gram Hash: api/ngram-hash.md
+    - Models: api/models.md
     - Trace: api/trace.md
   - Benchmarks:
     - benchmarks/index.md
@@ -236,6 +237,7 @@ plugins:
             Sampling: Sampling
             N-gram Hash: N-gram Hash
             Top-k & Sampling: Top-k & Sampling
+            Models: 模型
             Trace: Trace
             Conv & Pool: Conv & Pool
             SSM: SSM

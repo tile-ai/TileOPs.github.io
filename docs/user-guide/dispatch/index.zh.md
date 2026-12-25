@@ -22,7 +22,7 @@ op 先按语义选定一个 **kernel 接口**，派发机制再按调用的 shap
 
 ## 2. 一次调用如何找到 kernel {#call-path}
 
-op 用一个 **call spec** 描述每次 kernel 调用，它记录这次调用中影响选择与构建的事实。op 调用 `self.kernel_for(interface, call)`，其中 `call` 是一个不接受参数、返回 call spec 的函数。调用的 Op plan 保存这个 call spec，所以 `call` 只在每个特化的第一次调用时运行：
+op 用一个 **call spec** 描述每次 kernel 调用，它记录这次调用中影响选择与构建的事实。op 调用 `self.kernel_for(interface, call)`，其中 `call` 是一个不接受参数、返回 call spec 的函数。调用的 Op plan 保存这个 call spec，所以 `call` 只在每个特化的第一次调用时运行；有实参持有标量时，每次调用都运行：
 
 ```python
 # src/tileops/_ops/norm/_base.py
@@ -77,4 +77,4 @@ backend 不新增单个 kernel，而是替换整个 op，见 [backend 如何接�
 | 5 | 可用性 | 实现能在哪些设备上运行 | `devices`、`supported_archs` |
 | 6 | 适用范围 | 实现服务哪些调用 | `refusal` |
 | 7 | 优先关系 | 多个实现都可用且都适用时谁被选中 | `general`、`preferred_over` |
-| 8 | build identity 与 entry | 决定两次构建是否相同的值，以及构建出的 entry，它包含一个或多个 kernel | `entry_for` 返回的二元组 |
+| 8 | build identity 与 entry | 决定两次构建是否相同的值，以及构建出的 entry，它包含一个或多个 kernel | `entry_for`，它返回 identity 与构建 entry 的函数 |

@@ -22,7 +22,7 @@ Take `BatchNormFwdOp` as an example. The op selects the interface `batch_norm_fw
 
 ## 2. How a call finds its kernel {#call-path}
 
-The op describes each kernel call with a **call spec**, which records the facts of this call that affect selection and building. It calls `self.kernel_for(interface, call)`, where `call` is a function of no argument that returns the call spec. The call's Op plan holds the spec, so `call` runs only on the first call of each specialization:
+The op describes each kernel call with a **call spec**, which records the facts of this call that affect selection and building. It calls `self.kernel_for(interface, call)`, where `call` is a function of no argument that returns the call spec. The call's Op plan holds the spec, so `call` runs only on the first call of each specialization, or on every call when an argument holds a scalar:
 
 ```python
 # src/tileops/_ops/norm/_base.py
@@ -77,4 +77,4 @@ A backend does not add a single kernel; it replaces a whole op, see [How a backe
 | 5 | availability | which devices the implementation can run on | `devices`, `supported_archs` |
 | 6 | applicability | which calls the implementation serves | `refusal` |
 | 7 | precedence | which implementation is selected when several are available and applicable | `general`, `preferred_over` |
-| 8 | build identity and entry | the value that decides whether two builds are the same, and the entry built from it, which contains one or more kernels | the pair returned by `entry_for` |
+| 8 | build identity and entry | the value that decides whether two builds are the same, and the entry built from it, which contains one or more kernels | `entry_for`, which returns the identity and the factory that builds the entry |

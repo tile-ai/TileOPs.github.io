@@ -62,8 +62,8 @@ efficiency of a memory instruction is measured by its **sector utilization**:
 `bytes actually used / (sectors touched × 32)`.
 
 The hardware coalesces a warp's 32 accesses into as few 32-byte transactions as
-it can. Reaching the minimum number of transactions requires three conditions
-at once:
+it can. Reading a row with no wasted sectors and the fewest instructions requires
+three conditions at once:
 
 1. **Contiguous addresses** — the 32 threads of one instruction address a run
    with no holes in it;
@@ -79,7 +79,8 @@ patterns available.
 
 **blocked** — each thread takes one contiguous run. For a fixed `c`, adjacent
 threads are $V$ elements apart. This breaks the first condition, and sector
-utilization is $1/V$:
+utilization is $1/V$, until each thread reads from a sector of its own ($V = 16$ for
+bf16):
 
 ```python
 for c in T.serial(V):
@@ -501,12 +502,12 @@ The SM clock is locked at 1830 MHz. The input is bf16 $65536 \times 4096$
 (512 MB, which **must exceed the 60 MiB L2**; otherwise the measured number is
 L2 bandwidth). Each configuration runs three times, with the three results
 agreeing to within ±0.5%. staged uses two columns: one without padding, where
-the stride is exactly $V$ words and produces bank conflicts (see
+the stride is exactly $V$ elements ($V/2$ words for bf16) and produces bank conflicts (see
 [Optimizing Shared Memory Access](shared-memory-access.md)), and one using the
 best value among several measured padding choices.
 
 **Workload 1, product along a row**: the elements of each row are multiplied
-together. Order does not affect the result, and each row writes one value. All
+together. The product can be taken in any order, up to rounding, and each row writes one value. All
 four access patterns are available.
 
 | Threads | $V$ | blocked<br>TB/s | striped<br>TB/s | blocked + vectorized<br>TB/s | staged, no pad<br>TB/s | staged, padded<br>TB/s |
@@ -533,9 +534,9 @@ back. striped is unavailable here because a thread cannot hold a contiguous run.
 
 1. **Element-by-element blocked is the worst access pattern whenever $V > 1$.**
    For a fixed `c`, adjacent threads are $V$ elements apart and sector
-   utilization is $1/V$, so performance drops as $V$ grows. In workload 1, it
-   falls from 3.02 at $V = 8$ to 0.48 at $V = 64$. That relation follows from
-   the coalescing rules and does not change with shape.
+   utilization falls to $1/16$ at $V = 16$ for bf16 and stays there. In
+   workload 1, bandwidth falls from 3.02 at $V = 8$ to 0.48 at $V = 64$; sector
+   utilization alone does not account for the drop past $V = 16$.
 
 2. **Use vectorized blocked at small $V$; once $V$ grows enough that register
    pressure cuts occupancy, switch to padded staged.** Vectorized blocked keeps
@@ -546,8 +547,8 @@ back. striped is unavailable here because a thread cannot hold a contiguous run.
    $V = 64$ and $V = 32$. **Measure that crossover on the target kernel.**
 
 3. **The shared buffer of staged has to avoid bank conflicts.** Declared as
-   `(threads, V)` the stride is exactly $V$ words, which conflicts whenever $V$
-   is a power of two; the padding rule and its candidates are in
+   `(threads, V)` the stride is exactly $V$ elements, which conflicts at every $V$
+   measured here; the padding rule and its candidates are in
    [Optimizing Shared Memory Access](shared-memory-access.md#pad-per-chunk).
    In workload 2 the same configuration measures 0.46 unpadded and 3.69 padded.
 

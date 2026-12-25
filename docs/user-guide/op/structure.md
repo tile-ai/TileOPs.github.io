@@ -21,7 +21,7 @@ Legend:
 - A solid arrow is a reference, a hollow diamond is holding, a dashed arrow is a dependency,
   and a hollow triangle is inheritance;
 - red italics are abstract methods a subclass must write by hand; blue italics marked
-  «generated» are abstract methods on `Op` that the generated code implements for a class
+  «generated» are methods of `Op` that the generated code implements for a class
   with a manifest entry, so a subclass does not write them; of these, `eval_roofline()` is
   generated only when the entry has a `roofline` field; an italic class name is an abstract
   class;
@@ -165,7 +165,7 @@ Notes on Table 2:
 | 2 | `_serving_target` | The selected target's name, which the `serving_target` property reads | class-attribute default `None` |
 | 3 | `_entries_by_call` | The cache from `(interface, call)` to entry; a hit is one lookup | an empty table `Op.__init__` builds when it installs the implementation table |
 | 4 | `_built_entries` | The entries under each interface, keyed by `(implementation class, identity, build target)`; `_entries_built` reads it | an empty table `Op.__init__` builds when it installs the implementation table |
-| 5 | `_target_kernels` | • The kernels a target built, keyed by device and each input's dtype and shape<br>• An optional input that is not passed holds its own slot | an empty table `Op.__init__` builds |
+| 5 | `_target_kernels` | • The kernels a target built, keyed by device, the description of each input, the manifest parameters and the builder<br>• An optional input that is not passed holds its own slot | an empty table `Op.__init__` builds |
 
 The base class's methods read and write these fields without asking whether they exist,
 because after construction they all do:
@@ -189,5 +189,5 @@ takes; the full steps to add an op (tests, benchmarks, registration and so on) a
 | 2 | an op without a compile boundary | • A manifest entry of the same name<br>• When it runs kernels of its own, declaring `kernel_types` and `interfaces`<br>• The constructor and `forward` | the same |
 | 3 | a composite op | `delegate_types`, with every sub-op held through `delegate_for` | every sub-call is filed under one stage, or the call raises |
 | 4 | a target | registering a builder for the op | the same checks, recording and failure handling as the in-tree kernels |
-| 5 | a kernel implementation | • Inheriting both `Kernel` and the kernel interface, and registering, as in [Adding a kernel to an op](../dispatch/writing.md#register)<br>• Overriding the default `refusal`, `entry_for` and precedence where needed | • The op does not change<br>• Entries are cached by `(implementation class, identity)` |
+| 5 | a kernel implementation | • Inheriting both `Kernel` and the kernel interface, and registering, as in [Adding a kernel to an op](../dispatch/writing.md#register)<br>• Overriding the default `refusal`, `entry_for` and precedence where needed | • The op does not change<br>• Entries are cached by `(implementation class, identity, build target)` |
 | 6 | a base class state field | • Building it in `Op.__init__`, or giving it a class-attribute initial value<br>• When it belongs to the binding group, adding it to `_reset_binding`'s reset list | • The field always exists after construction<br>• Nothing of it remains after a target selection is undone |

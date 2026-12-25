@@ -101,7 +101,7 @@ Every eager call that runs an implementation passes through one executor, `Op._e
 
 | No. | Entry point | Applies to | How it reaches `_execute` |
 | --- | --- | --- | --- |
-| 1 | `op(...)` | ops with a compile boundary | `__call__` calls the generated `_call_boundary`:<br>• a plain eager call with no execution argument runs `_execute` directly, below the in-place bookkeeping, and bumps the version of each argument it writes<br>• any other call, such as one autograd or another dispatcher mode has to see, reaches `_execute` as the custom op's eager body |
+| 1 | `op(...)` | ops with a compile boundary | `__call__` is the generated `_call_boundary`:<br>• a plain eager call with no execution argument runs `_execute` directly, below the in-place bookkeeping, and bumps the version of each argument it writes<br>• any other call, such as one autograd or another dispatcher mode has to see, reaches `_execute` as the custom op's eager body |
 | 2 | `op(...)` | ops without a compile boundary | `__call__` splits the arguments by `forward`'s signature, then calls `_execute` |
 | 3 | an eager `op(...)` on meta tensors | ops with a compile boundary | • Does not reach it<br>• The generated fake runs the signature check, keeps the call record, and builds the result from the signature |
 | 4 | a traced `op(...)` | ops without a compile boundary | • Does not reach it, and runs no signature check<br>• Places the call by its tensor arguments, rejecting a call no tensor places, and selects a target from that device when the instance has none yet; then calls the target's kernel, or `forward` when no target serves it<br>• A composite's sub-ops' custom ops become nodes of the graph: tracing runs their fakes, and `_execute` is reached when the graph's nodes run |
@@ -137,11 +137,11 @@ Where the seven steps sit in time is shown in Figure 1 of
 | No. | Step | What happens |
 | --- | --- | --- |
 | 1 | Begin the call | • Observe the call's specialization and look up its plan in `_plans`<br>• Push the current thread's call stack<br>• Collect the calls sub-ops complete during this call |
-| 2 | Check the signature | • On a plan miss: run the checks `_SignaturePlan` generated, and hold what they decide as the plan<br>• On a hit: reuse the plan and run no check again<br>• On every call: raise `CheckError` when a tensor the call writes shares a byte with another call tensor its manifest entry does not list in `overlaps`<br>• On every call of an op constructed with `validate_inputs=True`: check the packed offsets and `in_range` bounds on the CPU |
+| 2 | Check the signature | • On a plan miss: run the checks `_SignaturePlan` generated, and hold what they decide as the plan<br>• On a hit: reuse the plan and what it decided<br>• On every call: check the refinements that read a call-time scalar's value<br>• On every call: raise `CheckError` when a tensor the call writes shares a byte with another call tensor its manifest entry does not list in `overlaps`<br>• On every call of an op constructed with `validate_inputs=True`: check the packed offsets and `in_range` bounds on the CPU |
 | 3 | Detect an empty write | When the plan says there is at least one write and every write holds no elements, run no implementation and build the result from the signature |
 | 4 | Select the target | Select one when the instance has none yet and this call needs to run an implementation; see [§ 4](#target) |
 | 5 | Run | • Run one of the three: the empty-write result, the target's kernel, or `forward`<br>• A call tensor off a 16-byte boundary runs as an aligned copy; a written copy is copied back after step 6 |
-| 6 | Check the result | Check the return value with the plan's result check, on every call: the returned structure, each output's shape, dtype, device and layout, and the identities of `out` and the written inputs |
+| 6 | Check the result | Check the return value with the plan's result check, on every call that runs an implementation: the returned structure, each output's shape, dtype, device and layout, and the identities of `out` and the written inputs |
 | 7 | Record | 1. Pop the call stack<br>2. File the sub-ops' records under their stages<br>3. Commit the call's record as `_last_call`<br>4. Report it to the enclosing call |
 
 The plan (the Op plan):
@@ -155,8 +155,8 @@ The plan (the Op plan):
   (see [§ 5](#kernel)); it holds no tensor of any call.
 - **How long it lives:** `_plans` holds up to 256 plans, oldest out first; an evicted
   specialization is checked again on its next call.
-- **What is not reused:** the result check, the version bumps, the sub-op collection and the
-  record run on every call.
+- **What is not reused:** the version bumps, the sub-op collection and the record run on
+  every call, and the result check on every call that runs an implementation.
 
 The signature check and dtypes:
 
@@ -189,14 +189,17 @@ Once selected:
 - **A backend claims it:** the kernel built by the builder this target registered for the op
   runs, and the subclass's `forward` does not.
     - The base class calls the builder with arguments in `signature.inputs` order: a
-      `TensorSpec` for an input that is present, `None` for an optional input that is not.
+      `TensorSpec` for a tensor, a tuple of them for a tensor sequence, the Python type for a
+      call-time scalar, and `None` for an optional input that is not passed.
     - The manifest parameters on the instance are passed by keyword; see
       [How a backend joins TileOPs § Replace a whole op](../dispatch/backends.md#target).
 - **The selected target registered no builder for the op:**
     - an op that declares kernels of its own raises `OpNotServedError` and does not fall
       back to the in-tree implementation;
     - a composite op that declares no kernel runs its own composition.
-- `serving_target` returns the selection, and `None` before one is made.
+- `serving_target` is the target's name when its builder serves the op, `BUILTIN` when the
+  in-tree implementation or a composite's own composition runs, and `None` before a target
+  is selected.
 
 The call's device is settled by the signature check: the device of the call-time tensors that
 do not declare `device: cpu`. A call with no such tensor is rejected
@@ -204,7 +207,8 @@ do not declare `device: cpu`. A call with no such tensor is rejected
 
 The cache of kernels a target builds:
 
-- the key is the call's device plus each input's dtype and shape;
+- the key is the call's device, the description of each input as the builder receives it, the
+  manifest parameters and the builder;
 - an optional input that is not passed holds its own slot;
 - output buffers are not part of the key.
 
@@ -290,7 +294,8 @@ function of no argument that returns the call spec:
       order, matched by interface and by the code of `call`.
     - `call` runs only when the plan lacks the request, that is, on the specialization's
       first call; a request that already resolved to an entry returns that entry.
-    - Outside a call, such as in a traced `forward`, `call` runs on every request.
+    - `call` runs on every request when an argument holds a scalar, and outside a call, such as
+      in a traced `forward`.
 1. **Look up by call.**
     - When the call spec gives no device and the process has an accelerator, the base class
       fills in the accelerator's current device, so the cache key names a device.

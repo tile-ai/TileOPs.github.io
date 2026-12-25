@@ -17,15 +17,15 @@ repository — the source of truth — pulled in at site build time.
 ## Building an op
 
 - [Op Interface Design](ops-design.md)
-  Playbook for scaffolding a new op from a manifest entry.
+  The decisions an op's interface follows, and its compile boundary.
 - [Op Interface Reference](ops-design-reference.md)
-  Interface tables, codegen, naming, and the family-base protocol.
+  Kernel contracts, family bases, naming, and generated code.
 - [Slot Rules](op-slot-rules.md)
   The authoritative rule, example, and common mistakes per op-file slot.
 
 ## Acceptance
 
 - [Testing & Benchmarking](testing.md)
-  Separation of correctness tests and profiling benchmarks.
+  How tests and benchmarks verify an op, and the reporting rules.
 - [Roofline](roofline.md)
   Performance model and the `roofline` manifest field.

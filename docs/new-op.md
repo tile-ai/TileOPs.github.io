@@ -158,7 +158,8 @@ before is returned from the table, and otherwise the kernel is built and stored.
   (`arch`, `sm_count`, `calibration`, `smem_budget`) from the spec's `device` on a cache
   miss; the caller does not fill them in. The call's Op plan holds the spec, so `call`
   runs only on the first call of each specialization, and a repeated specialization gets
-  its entry without building a spec or looking one up.
+  its entry without building a spec or looking one up. When an argument holds a scalar,
+  `call` runs on every call.
 
 The op calls the returned kernel with the parameters of the kernel interface's
 abstract `forward`, in that order.
@@ -423,7 +424,9 @@ is in [How a benchmark is timed](timing.md).
 
 ## Step 7: flip the status, and let CI take over
 
-With the other six places written, run the three commands below to check the work:
+With the other six places written, change the spec's `status` from `spec-only` to
+`implemented`. That one edit turns on the checks that read code. Then run the three commands
+below:
 
 ```bash
 python scripts/validate_manifest.py --check-op GEMMFwdOp   # spec and code agree
@@ -431,9 +434,7 @@ python -m pytest tests/ops/test_gemm.py -v                # numerics match ref_p
 python -m pytest benchmarks/ops/bench_gemm.py             # the benchmark produces numbers
 ```
 
-When all three pass, change the spec's `status` from `spec-only` to `implemented`.
-That one edit turns on the checks that read code and brings the op under CI: from then
-on, the validator, the tests and the nightly benchmark check every change against the
+When all three pass, the op is ready to merge. CI covers it from then on: the validator, the tests and the nightly benchmark check every change against the
 spec.
 
 ## Afterwards

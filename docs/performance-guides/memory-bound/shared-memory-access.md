@@ -370,7 +370,7 @@ differ only in the pad:
 | $512 \times 28672$ | 512 × 56 | 1.32 | **2.33**{ .win } |
 
 Those four widths are the hidden size of Qwen2-7B, the hidden size of
-Llama-3-70B, and the FFN intermediate dimensions of Llama-3-8B and
+DeepSeek-V3, and the FFN intermediate dimensions of Llama-3-8B and
 Llama-3-70B. All four come from real models.
 
 The shared memory side of these measurements is a 64-bit read. `cuobjdump`
@@ -401,9 +401,9 @@ show the conflict degree predicted by the formula:
 | 64 | 64 | 0.46 (32-way) | 3.63 (1-way) | **3.70**{ .win } (2-way) | 2.74 (4-way) | 1.62 (8-way) |
 | 128 | 32 | 0.46 (32-way) | 3.25 (1-way) | **3.31**{ .win } (2-way) | 2.76 (4-way) | 1.61 (8-way) |
 
-Across the 20 configurations, 1-way and 2-way stay above 3.0, 4-way drops to
-around 2.6, and 8-way and worse fall below 1.6. Bandwidth decreases
-monotonically with the predicted degree, so under these conditions the formula
+Across the 20 configurations, 1-way and 2-way reach 2.99 to 3.70, 4-way drops to
+2.57 to 2.76, and 8-way and worse stay at or below 1.63. From 2-way on, bandwidth
+decreases with the predicted degree, so under these conditions the formula
 can be used directly to narrow the padding candidates.
 
 ## Things to watch when applying this

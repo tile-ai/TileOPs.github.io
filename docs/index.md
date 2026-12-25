@@ -25,14 +25,15 @@ serves three goals:
 pip install tileops
 ```
 
-A release is verified on one configuration:
+TileOPs requires the following configuration:
 
 - Linux
-- Python 3.12 or 3.13
-- PyTorch 2.14
+- Python 3.12 or later
+- PyTorch 2.14 or 2.15
 - [TileLang](https://github.com/tile-ai/tilelang) 0.1.16
 - CUDA Toolkit 13.2, with `nvcc` on `PATH`: TileLang compiles kernels at run time
-- A GPU with compute capability 9.0 (SM90), tested on H200
+- A GPU with compute capability 9.0 (SM90); releases are verified on H200 with
+  Python 3.12 and 3.13
 
 Some kernels also have SM80, SM86 or SM89 paths, which are outside the release
 verification. To build from source, see the
@@ -76,7 +77,7 @@ flops, nbytes = op.eval_roofline()   # what the call had to do and move
 - [User Guide](user-guide/index.md): reading and writing the manifest, bringing an op
   into `torch.compile`, how a benchmark is timed, and adding a hardware backend.
 - [API Reference](api/index.md): the constructor parameters and call signatures of
-  each op family.
+  each op family, and the models composed from the ops.
 - [API Stability](stability.md): which names are public, and what a release may
   change.
 - [Benchmarks](benchmarks/index.md): measured nightly on an H200, each workload

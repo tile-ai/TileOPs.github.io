@@ -24,8 +24,8 @@ class BatchNormFwdOp(Op):
 
 一个 key 属于它的类所继承的接口，不需要另写映射。实现类还要满足：
 
-- `forward` 按位置接受接口 `forward` 的全部参数；
-- 类方法 `entry_for(call)` 返回 `(build identity, 构建函数)`。build identity 包含一切会改变构建结果的事实，必须可哈希，构建函数只在它第一次出现时运行。默认实现以整个 call spec 为 build identity、以 `cls(call)` 构建；
+- `forward` 接受接口 `forward` 的全部参数：位置参数按位置传入，仅限关键字的参数按名字传入；
+- 类方法 `entry_for(call)` 返回 `(build identity, 构建函数)`。build identity 包含一切会改变构建结果的事实，必须可哈希，构建函数只在它于某个 build target 上第一次出现时运行。默认实现以整个 call spec 为 build identity、以 `cls(call)` 构建；
 - 构造函数由实现自行决定，op 从不直接构造实现；
 - 调优不经过构建函数：op 处于调优模式时，在调用的设备上对构建出的 kernel 调用 `request_tune()`。
 
@@ -156,7 +156,7 @@ class LayerNormFwdInterface(KernelInterface):
 
 ## 5. 如何测试选择结果，以及常见报错 {#tests}
 
-为每个适用范围以及相邻范围的边界各写一个用例，用 `key_for(interface, call)` 检查选中的 key 或拒绝的原因，并显式给出设备事实，使测试不依赖运行它的机器：
+为每个适用范围以及相邻范围的边界各写一个用例，用 `key_for(interface, call)` 检查选中的 key 或拒绝的原因，并显式给出设备事实，使选择结果不依赖运行测试的卡的型号：
 
 ```python
 # tests/ops/test_family_dispatch.py

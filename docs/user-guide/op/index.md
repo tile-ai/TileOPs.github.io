@@ -52,7 +52,7 @@ An op instance is constructed once and called many times:
   specialization is reused afterwards. Whether an in-tree entry is reused is decided by the
   identity the implementation's `entry_for` returns and by the build target, the device
   facts the build compiles for; a kernel a target builds is cached by
-  the call's device and each input's dtype and shape. See
+  the call's device, the description of each input and the manifest parameters. See
   [Construction and calls § Kernel cache](lifecycle.md#kernel).
 
 **Extra construction parameters:** the class attribute `injected_parameters` is the manifest
@@ -72,7 +72,7 @@ This guide distinguishes three subjects:
 1. **op instance**: an object an op class constructs.
 1. **a call**: one call of an op instance.
     - An op instance is callable: `Op` defines `__call__`.
-    - `op(x, weight)` calls `Op.__call__`, which enters the subclass's `forward`.
+    - `op(x, weight)` calls the op's `__call__`, which enters the subclass's `forward`.
     - `Op` does not inherit `torch.nn.Module`.
 
 An op passes through three stages in order:
@@ -83,7 +83,7 @@ An op passes through three stages in order:
 | --- | --- | --- | --- | --- |
 | 1 | Class definition | op class | • Importing the op's module runs the `class` statement<br>• `Op.__init_subclass__` runs | Once per op class |
 | 2 | Construction | op instance | • `op = RMSNormFwdOp(normalized_shape=(4096,))`<br>• The subclass's `__init__` runs and calls `Op.__init__` | Once per op instance |
-| 3 | Call | a call | • `y = op(x, weight)`<br>• `Op.__call__` runs | Every call |
+| 3 | Call | a call | • `y = op(x, weight)`<br>• `__call__` runs | Every call |
 
 Figure 1 strings the key steps of the three stages together in time order, with the call
 stage split into running and ending.

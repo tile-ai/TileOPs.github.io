@@ -117,7 +117,7 @@ kernel 是编译产物，构造一次需要几百毫秒到几秒，而一个 op 
 `kernel_for` 接受两个参数：
 
 - **`interface`**：`interfaces` 的一个 key，指 op 发出的某一个 kernel 调用。`GEMMFwdOp` 只发出一个 kernel 调用，因此只声明一个 `"gemm"`。只有语义或调用契约改变时才新增一个 kernel 接口，例如 `BatchNormFwdOp` 的 `batch_norm_fwd_train` 与 `batch_norm_fwd_infer` 返回的内容不同。在某个形状范围或某个架构上更快的 kernel 是已有 kernel 接口的另一个实现。
-- **`call`**：一个不接受参数、返回 call spec 的函数。call spec 是一个冻结的 `CallSpec` 子类，包含选择实现和构造 kernel 所需的信息，即形状、dtype、op 的语义参数与设备，它必须是这个 kernel 接口的 `request` 指定的类型。设备事实（`arch`、`sm_count`、`calibration`、`smem_budget`）由派发机制在缓存未命中时从 call spec 的 `device` 推出，调用方不填写。调用的 Op plan 保存这个 call spec，所以 `call` 只在每个特化的第一次调用时运行，重复的特化不构造 call spec、也不查缓存就取得 entry。
+- **`call`**：一个不接受参数、返回 call spec 的函数。call spec 是一个冻结的 `CallSpec` 子类，包含选择实现和构造 kernel 所需的信息，即形状、dtype、op 的语义参数与设备，它必须是这个 kernel 接口的 `request` 指定的类型。设备事实（`arch`、`sm_count`、`calibration`、`smem_budget`）由派发机制在缓存未命中时从 call spec 的 `device` 推出，调用方不填写。调用的 Op plan 保存这个 call spec，所以 `call` 只在每个特化的第一次调用时运行，重复的特化不构造 call spec、也不查缓存就取得 entry。有实参持有标量时，`call` 每次调用都运行。
 
 op 按 kernel 接口的抽象 `forward` 方法所声明的参数及其顺序调用取得的 kernel。
 
@@ -315,7 +315,7 @@ benchmark 至少还需要记录一个非 TileOPs 的实现，否则这一行没�
 
 ## 第七步：更新实现状态，让 op 进入 CI 校验
 
-其余六处都写完之后，先运行以下三条命令自查：
+其余六处都写完之后，把 spec 的 `status` 从 `spec-only` 改为 `implemented`，这一改动启用所有需要读取代码的检查。然后运行以下三条命令：
 
 ```bash
 python scripts/validate_manifest.py --check-op GEMMFwdOp   # spec and code agree
@@ -323,7 +323,7 @@ python -m pytest tests/ops/test_gemm.py -v                # numerics match ref_p
 python -m pytest benchmarks/ops/bench_gemm.py             # the benchmark produces numbers
 ```
 
-三条命令都通过后，再把 spec 的 `status` 从 `spec-only` 改为 `implemented`。这一改动启用所有需要读取代码的检查，op 由此进入 CI 的保护范围：此后每次改动，spec 校验器、测试与 nightly benchmark 都会对照 spec 检查一遍。
+三条命令都通过后，op 可以合入，并由 CI 持续检查：此后每次改动，spec 校验器、测试与 nightly benchmark 都会对照 spec 检查一遍。
 
 ## 后续步骤
 

@@ -75,7 +75,7 @@ An op call has two phases: construction and call. In the figure below, cyan part
 
 - In the construction phase, the generated checks check the parameters against their `type`, and run the checks that can already be evaluated at construction.
 - In the call phase, the generated checks first determine the inputs, select the branch and infer the indices, and only then call the implementation written by the developer. After the implementation returns, they check the number, shape, dtype, device and memory layout of the outputs, and verify that `out` and `alias` outputs are the corresponding tensor objects. The implementation therefore does not repeat checks the spec already declares.
-- The implementation obtains the entry to call through `kernel_for(interface, call)`, where `call` is a function that returns the call spec; the entry is usually a single kernel. The Op base class looks up each distinct call spec only once. When a call spec first appears, the Op base class selects exactly one of the kernel interface's implementations, whose `entry_for(call)` returns the build identity and the factory. Within one kernel interface, an entry with the same implementation class and the same build identity is constructed only once. The selection rules are in [Calls and validation § 2](calls.md#selection).
+- The implementation obtains the entry to call through `kernel_for(interface, call)`, where `call` is a function that returns the call spec; the entry is usually a single kernel. The Op base class looks up each distinct call spec only once. When a call spec first appears, the Op base class selects exactly one of the kernel interface's implementations, whose `entry_for(call)` returns the build identity and the factory. Within one kernel interface, an entry with the same implementation class, build identity and build target is constructed only once. The selection rules are in [Calls and validation § 2](calls.md#selection).
 - For an op with a compile boundary, `Op.__call__` calls the generated `_call_boundary`, which runs `forward` inside the node through the operator; for an op without one, `Op.__call__` runs `forward` directly. Either way, the computation is written in `forward`.
 - When a target has registered a builder for the op through `register_kernel_builder`, the kernel returned by the target is called after the generated checks, and the op's `forward` does not run.
 - If every tensor a call writes (each output and each written input) has no elements, neither the in-tree implementation nor the target runs: new outputs are created on the call device with the checked shapes and dtypes, and `out` and the written inputs are returned unchanged. When the inputs are empty but the outputs are not, the implementation runs as usual.
@@ -94,7 +94,7 @@ The left side of the figure below shows the developer's steps; the right side sh
     - Correctness tests use the `BUILTIN` target by default and take their device from `workloads.device.run_device()`. Device availability is checked with `workloads.device.run_device_available()`, not `torch.cuda.is_available()`.
     - A test that depends on in-tree kernel state is marked `pytest.mark.in_tree_kernels` or passes `target=BUILTIN` explicitly.
     - A test that needs CUDA to run is marked `pytest.mark.cuda_only(<reason>)`, with one reason: `cuda-graph`, `cuda-kernel` or `cuda-reference`. A test whose `sm*` mark already needs CUDA carries no `cuda_only`, and a test in `tests/ops` that needs CUDA only because the in-tree kernels do is marked `in_tree_kernels` alone.
-    - Benchmarks also accept `--tileops-target` and `--tileops-device`, and use `BUILTIN` by default. They run on CUDA or on the process's accelerator, timed with CUPTI on CUDA and with device events elsewhere.
+    - Benchmarks also accept `--tileops-target` and `--tileops-device`, and use `BUILTIN` by default. They run on CUDA or on the process's accelerator, timed with CUPTI on CUDA, with hardware traces on an Ascend NPU and with device events elsewhere.
 4. After `status` changes to `implemented`, the validator starts checking the code against the spec, and CI runs the manifest tests and the correctness tests on GPU. When a check fails, the implementation is changed, not the spec.
 5. After the change is merged into main, nightly runs the benchmarks by case id, the roofline tools compute efficiency, and the docs site is updated accordingly.
 
@@ -131,7 +131,7 @@ The following belong to the implementation, are decided by code, and do not appe
 
 - source paths;
 - the choice of kernels, and the order in which several kernels are called;
-- accumulation dtype, workspace, tile sizes and autotune configuration.
+- workspace, tile sizes and autotune configuration.
 
 ## 6. File layout {#layout}
 
