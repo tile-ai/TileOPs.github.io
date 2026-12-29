@@ -1,12 +1,6 @@
 # 构造与调用
 
-本页说明一个 op 实例从构造到每次调用，在 `Op` 基类内部经过的步骤：
-
-- `Op.__init__` 做什么；
-- 调用从哪个入口进入基类；
-- 一次调用的七步；
-- 基类如何选择 target、安装实现表、缓存 kernel；
-- 调用失败时撤销什么。
+本页说明一个 op 实例从构造到每次调用，在 `Op` 基类内部经过的步骤，以及调用失败时撤销什么。
 
 ## 1. 构造：`Op.__init__` {#construct}
 
@@ -15,9 +9,7 @@
 - **直接继承 `Op`：** 先把 manifest 参数赋给同名属性，再调用 `super().__init__(target=target)`。没有 manifest 参数的 op 不写构造函数。
 - **经过 family 基类：** 按 family 基类的签名传递参数，例如归约类传 `dim`、`keepdim`；由 family 基类赋值这些参数，最终调用 `Op.__init__`。
 
-两种写法都要在 `Op.__init__` 运行之前确定 manifest 参数的取值。
-
-`Op.__init__` 保存 `target`，然后依次完成以下五步。每一步放在构造时各有原因；它不选择、也不构造任何 kernel。
+`Op.__init__` 保存 `target`，然后依次完成以下五步。
 
 **表 1** `Op.__init__` 的步骤
 
@@ -29,7 +21,7 @@
 | 4 | 登记实例为 `_instance_identity`，由它得到 `_instance_key`；有编译边界的 op，key 还包含各 manifest 参数的值 | • 编译边界的 custom op 按这个字符串 key 找回实例<br>• key 必须在 trace 之前存在，作为编译期常量；不会分给其他实例<br>• 有编译边界的 op 在 manifest 参数被赋值时重新计算它 |
 | 5 | 建立绑定组的 `_target_kernels`、构造组的锁 `_building`，以及运行组的 `_delegates`、`_delegate_stages`、`_effect_branches`、`_plans`，全部为空，见[类结构与实例状态 § 实例状态](structure.md#state) | 基类读写这些字段时不判断字段是否存在 |
 
-选择实现与构造 kernel 要等到调用时张量的 dtype、shape 与设备都已知：运行 in-tree kernel 时由 `kernel_for` 选择实现并取得 entry，见[第 5 节](#kernel)；由 target 服务时由基类调用 target 的 builder 构造 kernel，见[第 4 节](#target)。
+以上步骤不选择、也不构造 kernel。这两件事在调用时进行，那时张量的 dtype、shape 与设备都已知；target 的 kernel 见[第 4 节](#target)，in-tree kernel 见[第 5 节](#kernel)。
 
 **构造的顺序要求：**
 
@@ -39,33 +31,25 @@
 - **不属于 manifest 参数的派生属性，可以在 `super().__init__` 之后赋值。** 例如池化 op 按维度展开的 kernel 大小。
 - **组合 op 在 `super().__init__` 之后，通过 `delegate_for` 构造子 op。**
 
-**构造参数：** 构造接收 manifest 参数、执行策略 `target`，以及 `injected_parameters` 列出的额外参数。调优不是构造参数，构造后用 `request_tune()` 请求。调用张量携带的以下两类事实不作为构造参数：
+**构造参数：** 构造接收 manifest 参数、执行策略 `target`，以及类列出的[额外参数](#extra-params)。调优不是构造参数，构造后用 `request_tune()` 请求。调用张量携带的以下两类事实不作为构造参数：
 
-1. **张量的 shape。** 张量携带的维度随调用到达。构造时再接收一次，实例就可能与传入的张量不一致。
-1. **输入张量的 dtype。**
-    - 基类从本次调用的输入张量读取 dtype，用于签名检查；子类把它写进 call spec。
-    - 选中哪个实现、是否复用已构造的 entry，由实现的选择规则与 `entry_for` 返回的 identity 决定，见[第 5 节](#kernel)。
-    - 输出 dtype 由签名中的 dtype 表达式给出，见[调用与校验 § type inference](../manifest/calls.md#inference)。
+1. **张量的 shape。**
+1. **输入张量的 dtype。** 基类读取它们用于签名检查，子类把它们写进 call spec。输出 dtype 由签名中的 dtype 表达式给出，见[调用与校验 § type inference](../manifest/calls.md#inference)。
 
 例外与补充：
 
 - **manifest 把一个维度或 dtype 声明为参数时，它是构造参数。**
     - `GEMMFP8FwdOp` 在构造时接收输出 dtype `out_dtype`。
     - `ProdFwdOp` 在构造时接收累加使用的 `dtype`，覆盖基类上默认为 `None` 的 `dtype`。
-- **额外参数：** 类属性 `injected_parameters` 列出构造函数在 manifest 参数与执行策略之外允许的参数名，例如 `FusedMoEFwdOp` 的 `experts`。它只是 manifest validator 的白名单；参数由 family 自己定义和使用，不是基类的扩展机制。
+- **额外参数：**{ #extra-params } 两个类属性列出 manifest 没有声明的构造参数。manifest validator 只接受列出的名字，参数由 op 自己定义和使用。
+    - `injected_parameters` 列出调用方传入的实现对象，例如 `FusedMoEFwdOp` 的 `experts`。
+    - `launch_parameters` 列出启动选项，它们不改变计算内容。目前只有 `pdl`（programmatic dependent launch）一项，默认为 `False`，它允许 kernel 与 stream 上相邻的 kernel 重叠执行。下一个 kernel 必须等待它：不以 PDL 启动、或用 `T.pdl_sync()` 构建的 kernel 会等待；没有用 `T.pdl_sync()` 构建的 TileLang cluster kernel 不会等待。
 
-**构造不探测设备：**
-
-- 安装实现表只解析类，不读取设备属性。
-- 调用期张量在构造之后才到达，可能位于进程还没有使用过的设备上。
-- 不能运行 op 的设备，在第一次选择、构造或调用 kernel 时才被拒绝。
+**构造不探测设备。** 不能运行 op 的设备，在第一次选择、构造或调用 kernel 时被拒绝。
 
 ## 2. 调用入口 {#entry}
 
-需要运行实现的 eager 调用都经过同一个执行函数 `Op._execute`：
-
-- 它运行子类的计算本体 `forward`（每个 op 只写这一个方法），或 target 的 kernel；
-- 进入 `_execute` 的方式，取决于子类是否有编译边界。
+需要运行实现的 eager 调用都经过同一个执行函数 `Op._execute`，它运行子类的 `forward` 或 target 的 kernel。进入它的方式取决于 op 是否有编译边界。
 
 **表 2** 调用入口
 
@@ -82,9 +66,7 @@
     1. 有 manifest 条目；
     1. 条目没有 composition，即不是组合 op。
 - **这是要求，不是选项：** 满足两条的 implemented op 都必须支持 `torch.compile(op, fullgraph=True)`，没有逐个 op 的豁免。validator 检查每个 implemented 条目：类的 `compile_op_names` 非空，当且仅当条目满足两条；测试另外要求每个这样的 op 都登记了 `fullgraph=True` 的冷编译测试，作为可编译的证据。
-- **前两行的选择：** `__call__` 按 `compile_op_names` 是否为空，选择表 2 的前两行。
-- **编译边界的细节**（custom op 如何生成、如何找回实例；被 trace 的路径受哪些限制：有编译边界时 trace 的是生成的 `_call_boundary`，没有编译边界的组合 op trace 的是 `forward`）见[接入 torch.compile](../../torch-compile.md)。
-- **只有一个执行函数：** 运行实现的调用无论经哪条路径，都运行 `_execute`，所以检查、记录和失败处理只有一份实现。
+- **编译边界的细节**，包括 custom op 如何找回实例、被 trace 的路径受哪些限制，见[接入 torch.compile](../../torch-compile.md)。
 
 ## 3. 一次调用的七步 {#serve}
 
@@ -109,11 +91,7 @@ plan（Op plan）：
 - **保存多久：** `_plans` 至多保存 256 个 plan，最早的先移除；被移除的特化在下一次调用时重新检查。
 - **不重用的部分：** version 增加、子 op 调用的收集与记录，每次调用都执行；结果检查在每次运行了实现的调用中执行。
 
-签名检查与 dtype：
-
-- 签名检查判断调用是否满足 manifest，dtype 在内。
-- 调用期输入张量的 dtype 由这次调用决定，构造时无从比较；签名检查也会用到构造时已确定的内容，例如 dtype 参数的取值。
-- 通过检查的调用仍可能在选择 kernel 时被拒绝，例如没有实现支持这个 dtype，见 [op 如何选择 kernel § 一次调用如何找到 kernel](../dispatch/index.md#call-path)。
+签名检查判断调用是否满足 manifest，dtype 在内。通过检查的调用仍可能在选择 kernel 时被拒绝，例如没有实现支持这个 dtype，见 [op 如何选择 kernel § 一次调用如何找到 kernel](../dispatch/index.md#call-path)。
 
 ## 4. target 与实现表 {#target}
 
@@ -194,10 +172,7 @@ target 被调用前，生成的检查已经运行，基类保证以下五点：
 
 `register_kernel_builder` 登记的 builder 直接构造 target 的 kernel，不经过 kernel type 的选择，见[第 4 节](#target)。
 
-子类通过 `self.kernel_for(interface, call)` 取得 kernel，其中 `call` 是一个不接受参数、返回 call spec 的函数：
-
-- 参数的写法见[添加新 op § kernel_for](../../new-op.md#kernel-selection)；
-- kernel 接口、实现、call spec 与 entry 的定义见 [op 如何选择 kernel § 术语](../dispatch/index.md#terms)。
+子类通过 `self.kernel_for(interface, call)` 取得 kernel，其中 `call` 是一个不接受参数、返回 call spec 的函数，参数的写法见[添加新 op § kernel_for](../../new-op.md#kernel-selection)。
 
 `kernel_for` 依次完成：
 
@@ -207,7 +182,7 @@ target 被调用前，生成的检查已经运行，基类保证以下五点：
 1. **复用 plan 中的请求。**
     - 在有 plan 的调用中，plan 按请求顺序保存 `forward` 发出的每个请求，按接口和 `call` 的代码对应。
     - 只有 plan 中没有这个请求时才运行 `call`，即特化的第一次调用；已经对应到 entry 的请求直接返回该 entry。
-    - 在调用之外，例如被 trace 的 `forward` 中，每次请求都运行 `call`。
+    - 有实参持有标量时，以及在调用之外（例如被 trace 的 `forward` 中），每次请求都运行 `call`。
 1. **按调用查找。**
     - call spec 没有给出设备、而进程有 accelerator 时，基类填入它的当前设备，使缓存键带有设备。
     - `_entries_by_call` 以 `(interface, call spec)` 为键。
@@ -225,9 +200,7 @@ target 被调用前，生成的检查已经运行，基类保证以下五点：
 
 补充说明：
 
-- **dtype 与 entry：** 不同 dtype 的 call spec 分别派发；是否复用已构造的 entry，由选中实现的 `entry_for` 返回的 identity 与 build target 决定。
-- **identity 只有实现知道：** 子类不定义 identity，也不维护自己的缓存。
-- **entry 只由基类持有：** 子类在 `forward` 中用局部变量接收 `kernel_for` 返回的 entry，不保存到实例上；第二次调用再经 `kernel_for` 取得，返回 plan 保存的 entry。
+- **entry 由基类持有：** 子类不维护自己的缓存，也不把 entry 保存到实例上，每次调用都经 `kernel_for` 取得。
 - **在 `forward` 中读取 call spec：** `forward` 自己需要 call spec 中的事实（例如缓冲区大小）时，用 `call_spec(interface, call)` 取得，plan 以同样方式保存它；之后把 `lambda: spec` 传给 `kernel_for`。
 
 ## 6. 失败与撤销 {#failure}

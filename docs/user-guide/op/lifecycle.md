@@ -1,13 +1,7 @@
 # Construction and calls
 
 This page describes the steps an op instance goes through inside the `Op` base class, from
-construction to each call:
-
-- what `Op.__init__` does;
-- through which entry point a call reaches the base class;
-- the seven steps of a call;
-- how the base class selects a target, installs the implementation table and caches kernels;
-- what a failed call undoes.
+construction to each call, and what a failed call undoes.
 
 ## 1. Construction: `Op.__init__` {#construct}
 
@@ -20,10 +14,7 @@ A subclass's constructor is written one of two ways, by its direct parent class:
   `dim` and `keepdim` for a reduction. The family base assigns them and ends by calling
   `Op.__init__`.
 
-Either way, the manifest parameters' values are settled before `Op.__init__` runs.
-
-`Op.__init__` stores `target`, then takes the five steps below in order. Each step has its
-reason to be at construction; none of them selects or builds a kernel.
+`Op.__init__` stores `target`, then takes the five steps below in order.
 
 **Table 1** The steps of `Op.__init__`
 
@@ -35,10 +26,9 @@ reason to be at construction; none of them selects or builds a kernel.
 | 4 | Register the instance as `_instance_identity`, and build `_instance_key` from it; in an op with a compile boundary, the key also encodes the manifest parameters' values | • The compile boundary's custom ops look the instance up by this string key<br>• The key must exist before tracing, as a compile-time constant; no other instance gets it<br>• In an op with a compile boundary, assigning a manifest parameter recomputes it |
 | 5 | Build the binding group's `_target_kernels`, the construction group's lock `_building`, and the running group's `_delegates`, `_delegate_stages`, `_effect_branches` and `_plans`, all empty; see [Class structure and instance state § Instance state](structure.md#state) | The base class reads and writes these fields without asking whether they exist |
 
-Selecting an implementation and building a kernel wait until the call, when the tensors'
-dtypes, shapes and device are known: with in-tree kernels, `kernel_for` selects the
-implementation and gets the entry, see [§ 5](#kernel); with a target, the base class calls the
-target's builder to build the kernel, see [§ 4](#target).
+No step selects or builds a kernel. That happens at the call, when the tensors' dtypes,
+shapes and device are known; see [§ 4](#target) for a target's kernels and [§ 5](#kernel) for
+the in-tree ones.
 
 **Ordering requirements of construction:**
 
@@ -53,20 +43,14 @@ target's builder to build the kernel, see [§ 4](#target).
 - **A composite op builds its sub-ops through `delegate_for` after `super().__init__`.**
 
 **Construction parameters:** construction takes the manifest parameters, the execution policy
-`target`, and the extra parameters `injected_parameters` lists. Tuning is not a construction
+`target`, and the [extra parameters](#extra-params) the class lists. Tuning is not a construction
 parameter; it is requested after construction with `request_tune()`. Two kinds of fact the
 call's tensors carry are not construction parameters:
 
-1. **The tensors' shapes.** A tensor's dimensions arrive with the call. Taking them again at
-   construction would let the instance disagree with the tensors passed.
-1. **The input tensors' dtypes.**
-    - The base class reads the dtypes from this call's input tensors for the signature check;
-      the subclass writes them into the call spec.
-    - Which implementation is selected, and whether a built entry is reused, are decided by
-      the implementations' selection rules and the identity `entry_for` returns; see
-      [§ 5](#kernel).
-    - The output dtype is given by the dtype expression in the signature; see
-      [Calls and validation § type inference](../manifest/calls.md#inference).
+1. **The tensors' shapes.**
+1. **The input tensors' dtypes.** The base class reads them for the signature check, and the
+   subclass writes them into the call spec. The signature's dtype expression gives the output
+   dtype; see [Calls and validation § type inference](../manifest/calls.md#inference).
 
 Exceptions and additions:
 
@@ -75,27 +59,25 @@ Exceptions and additions:
     - `GEMMFP8FwdOp` takes the output dtype `out_dtype` at construction.
     - `ProdFwdOp` takes the accumulation `dtype` at construction, overriding the base class's
       `dtype`, which defaults to `None`.
-- **Extra parameters:** the class attribute `injected_parameters` lists the parameter names a
-  constructor may take beyond the manifest parameters and the execution policy, such as
-  `FusedMoEFwdOp`'s `experts`. It is only the manifest validator's allowlist; the family
-  defines and uses the parameters, and they are not an extension mechanism of the base
-  class.
+- **Extra parameters:**{ #extra-params } two class attributes list the constructor parameters
+  the manifest does not declare. The manifest validator accepts only the listed names; the op
+  defines and uses the parameters.
+    - `injected_parameters` names implementation objects the caller passes, such as
+      `FusedMoEFwdOp`'s `experts`.
+    - `launch_parameters` names launch options, which leave the computation unchanged. The one
+      option is `pdl` (programmatic dependent launch), `False` by default, which lets the
+      kernel overlap its neighbours on the stream. The next kernel must wait for it: one
+      launched without PDL or built with `T.pdl_sync()` does; a TileLang cluster kernel built
+      without `T.pdl_sync()` does not.
 
-**Construction probes no device:**
-
-- Installing the implementation table resolves classes and reads no device property.
-- Call-time tensors arrive after construction, possibly on a device the process has not used
-  yet.
-- A device that cannot run the op is refused only when a kernel is first selected, built or
-  called.
+**Construction probes no device.** A device that cannot run the op is refused when a kernel is
+first selected, built or called.
 
 ## 2. Call entry points {#entry}
 
-Every eager call that runs an implementation passes through one executor, `Op._execute`:
-
-- it runs the subclass's computation `forward`, the one method every op writes, or the
-  target's kernel;
-- how the call reaches `_execute` depends on whether the subclass has a compile boundary.
+Every eager call that runs an implementation passes through one executor, `Op._execute`, which
+runs the subclass's `forward` or the target's kernel. How the call reaches it depends on
+whether the op has a compile boundary.
 
 **Table 2** Call entry points
 
@@ -118,14 +100,9 @@ Notes on Table 2:
   validator checks every implemented entry: the class's `compile_op_names` is non-empty if
   and only if the entry meets both conditions. The tests further require every such op
   to register a cold `fullgraph=True` compile test as the evidence that it compiles.
-- **Choosing between the first two rows:** `__call__` picks row 1 or row 2 of Table 2 by
-  whether `compile_op_names` is empty.
-- **Details of the compile boundary** (how the custom ops are generated and find the
-  instance; the limits on the traced path: with a compile boundary what is traced is the
-  generated `_call_boundary`, and for a composite op without one it is `forward`) are in
+- **Details of the compile boundary**, including how the custom ops find the instance and the
+  limits on the traced path, are in
   [Bringing an op into torch.compile](../../torch-compile.md).
-- **One executor:** a call that runs an implementation runs `_execute`, whichever route
-  reaches it, so the check, the record and the failure handling exist once.
 
 ## 3. The seven steps of a call {#serve}
 
@@ -158,15 +135,10 @@ The plan (the Op plan):
 - **What is not reused:** the version bumps, the sub-op collection and the record run on
   every call, and the result check on every call that runs an implementation.
 
-The signature check and dtypes:
-
-- The signature check decides whether the call satisfies the manifest, dtypes included.
-- The dtypes of call-time input tensors are decided by the call, so construction has nothing
-  to compare them with; the signature check also uses what construction settles, such as
-  a dtype parameter's value.
-- A call that passes the check may still be refused when its kernel is selected, for example
-  when no implementation supports the dtype; see
-  [How an op selects a kernel § How a call finds its kernel](../dispatch/index.md#call-path).
+The signature check decides whether the call satisfies the manifest, dtypes included. A call
+that passes may still be refused when its kernel is selected, for example when no
+implementation supports the dtype; see
+[How an op selects a kernel § How a call finds its kernel](../dispatch/index.md#call-path).
 
 ## 4. Targets and the implementation table {#target}
 
@@ -277,12 +249,8 @@ example:
 without selecting among kernel types; see [§ 4](#target).
 
 A subclass gets a kernel through `self.kernel_for(interface, call)`, where `call` is a
-function of no argument that returns the call spec:
-
-- how to write the arguments is in
-  [Adding a new op § kernel_for](../../new-op.md#kernel-selection);
-- kernel interfaces, implementations, call specs and entries are defined in
-  [How an op selects a kernel § Terms](../dispatch/index.md#terms).
+function of no argument that returns the call spec; see
+[Adding a new op § kernel_for](../../new-op.md#kernel-selection) for the arguments.
 
 `kernel_for` takes these steps in order:
 
@@ -322,14 +290,8 @@ function of no argument that returns the call spec:
 
 Further notes:
 
-- **Dtypes and entries:** call specs with different dtypes are dispatched separately; whether
-  a built entry is reused is decided by the identity the selected implementation's
-  `entry_for` returns and by the build target.
-- **Only the implementation knows the identity:** a subclass defines no identity and keeps no
-  cache of its own.
-- **Only the base class holds entries:** in `forward`, a subclass receives the entry
-  `kernel_for` returns in a local variable and does not store it on the instance; the next
-  call gets it through `kernel_for` again, which returns the entry the plan holds.
+- **The base class holds the entries:** a subclass keeps no cache of its own and does not store
+  an entry on the instance. Each call gets it through `kernel_for`.
 - **Reading the call spec in `forward`:** a `forward` that needs the spec's facts itself,
   such as a buffer size, gets the spec with `call_spec(interface, call)`, which the plan
   holds the same way, then passes `lambda: spec` to `kernel_for`.

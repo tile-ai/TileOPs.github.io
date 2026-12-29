@@ -18,7 +18,7 @@ the other six places are written from it.**{ .keystone }
 | 7 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<name>.py` | the validator's `bench` level | the benchmark |
 
 The steps below take `GEMMFwdOp`, the simplest matmul, through all seven places, reduced
-to the plain product: the shipped op also takes `bias`, `out_dtype` and `activation`.
+to the plain product: the shipped op also takes `bias`, `out_dtype`, `activation` and `pdl`.
 
 ## Step 1: write the spec
 
@@ -136,12 +136,9 @@ offsets and `in_range` bounds, and the pairing of a `Bwd` op with its forward, a
 
 ### `kernel_for`, and choosing among kernels {#kernel-selection}
 
-A kernel is a compiled artefact that takes hundreds of milliseconds to seconds to
-build, while an op instance is called many times at different shapes and dtypes. The
-op layer therefore keeps a cache table: a kernel this call needs that has been built
-before is returned from the table, and otherwise the kernel is built and stored.
-`kernel_for` is the only way in-tree implementations reach that table; a
-[target](backends.md) serves the whole op and does not go through `kernel_for`.
+Building a kernel takes hundreds of milliseconds to seconds, so the op layer caches the
+kernels it builds. In-tree implementations reach that cache only through `kernel_for`; a
+[target](backends.md) serves the whole op and does not go through it.
 
 `kernel_for` takes two arguments:
 
@@ -156,10 +153,8 @@ before is returned from the table, and otherwise the kernel is built and stored.
   shapes, the dtype, the op's semantic parameters, and the device. The spec must be the
   type the kernel interface names in `request`. The dispatcher derives the device facts
   (`arch`, `sm_count`, `calibration`, `smem_budget`) from the spec's `device` on a cache
-  miss; the caller does not fill them in. The call's Op plan holds the spec, so `call`
-  runs only on the first call of each specialization, and a repeated specialization gets
-  its entry without building a spec or looking one up. When an argument holds a scalar,
-  `call` runs on every call.
+  miss; the caller does not fill them in. `call` runs on the first call of each
+  specialization, and on every call when an argument holds a scalar.
 
 The op calls the returned kernel with the parameters of the kernel interface's
 abstract `forward`, in that order.
@@ -278,9 +273,8 @@ kernel = AttnKernel(num_heads, head_dim, dtype)
 out = kernel(q, k, v)                       # seq_len is read off the tensor shapes
 ```
 
-With the first form, the build identity `entry_for` returns contains `seq_len`, so
-every step misses the cache and compiles once, and decode cannot run at a usable
-speed.
+With the first form, the build identity contains `seq_len`, so every step misses the cache and
+compiles a kernel.
 
 ## Step 4: write the workload {#workload}
 

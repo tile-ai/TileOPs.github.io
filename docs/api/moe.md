@@ -1,25 +1,20 @@
 # MoE Operators
 
-Every op on this page is used the same way: construct it once, then call it. The
-constructor takes what the kernel is compiled with; the call takes the tensors.
-Both are documented under each op — `__init__` and `forward`, where `forward` is
-what runs when you call `op(...)`.
+Under each op, `__init__` documents the construction and `forward` the call `op(...)`.
 
-A routed mixture-of-experts layer is available two ways here. `FusedMoEFwdOp` runs
-the whole FFN, and `FusedMoESharedExpertFwdOp` adds a shared expert beside the routed
-ones. The rest are its stages, callable on their own: the op that picks each token's
-experts, the ops that move tokens into an expert-contiguous layout and back, and the
-expert GEMMs that run on it. `MoEPrePermuteWithScalesFwdOp` is the pre-permute: it
-also moves each row's quantization scales and routing weight when given them, and
-returns `None` for those two outputs when not. `MoEGroupedGEMMFwdOp` is
-one grouped GEMM; `FusedMoEExpertsFwdOp` runs two of them, the first with the gated
-activation fused, between the permutes, on the tight (no-pad) layout, and
-`IndexedExpertMLPFwdOp` is the backend it picks instead when the routes are few enough
-to read the weights once per route rather than once per expert.
-`MoEGroupedGateUpFP8FwdOp` runs the FP8 gate/up GEMM, its SwiGLU and the FP8
-quantization of the result in one op.
-`SharedExpertMLPFwdOp` is the dense gated MLP of the shared expert. The routing has to
-produce the layout the GEMM expects.
+`FusedMoEFwdOp` runs a whole routed mixture-of-experts FFN, and
+`FusedMoESharedExpertFwdOp` adds a shared expert. The other ops are its stages, each
+callable on its own. The layout the routing produces must be the one the GEMM takes.
+
+| Op | What it runs |
+| --- | --- |
+| `FusedTopKFwdOp` | picks each token's experts |
+| `MoEPrePermuteWithScalesFwdOp` | moves tokens into the expert-contiguous layout, with their quantization scales and routing weights when given |
+| `MoEGroupedGEMMFwdOp` | one grouped GEMM |
+| `MoEGroupedGateUpFP8FwdOp` | the FP8 gate/up GEMM, its SwiGLU and the FP8 quantization of the result |
+| `FusedMoEExpertsFwdOp` | the routed expert MLP: the permutes and both expert GEMMs on the tight (no-pad) layout, or `IndexedExpertMLPFwdOp` for an eligible call with few routes |
+| `IndexedExpertMLPFwdOp` | the routed expert MLP with `silu_and_mul` and no bias, one GEMM row per route |
+| `SharedExpertMLPFwdOp` | the dense gated MLP of the shared expert |
 
 ## Fused forward
 

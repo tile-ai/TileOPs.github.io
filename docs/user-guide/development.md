@@ -31,30 +31,26 @@ docker run --rm -it --gpus all \
 pip install -e . --no-deps --no-build-isolation
 ```
 
-- The dev image is published at [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev). Its tag names the
-  CUDA, PyTorch and TileLang versions, in the form `cuda<version>-torch<version>-tilelang<version>`.
-- Pull the tag whose TileLang version matches the `tilelang` pin in `pyproject.toml`
-  on `main`, not a floating tag. The command above uses the current one.
-- The image carries CUDA, PyTorch, TileLang and the test tools, and comes from the
-  same build as the CI's GPU runners.
-- `--no-deps` skips resolving and installing dependencies, and uses the ones the
-  image already has.
+- The image is published at [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev)
+  under tags of the form `cuda<version>-torch<version>-tilelang<version>`. The TileLang
+  version in the tag matches the `tilelang` pin in `pyproject.toml` on `main`.
+- It carries CUDA, PyTorch, TileLang and the test tools. CI's GPU jobs run in the dev
+  images.
+- `--no-deps` keeps the dependencies the image already has.
 
-For work on an inference engine, two more images carry the engine and TileOPs, installed
-editable at `/workspace/TileOPs`:
+Two more tags of the same package carry an inference engine, with TileOPs installed editable
+at `/workspace/TileOPs`:
 
-| Engine | Image |
-| --- | --- |
-| SGLang | the `tileops-dev` tag with an `sglang<version>-` prefix |
-| vLLM | built from [`.github/vllm/Dockerfile`](https://github.com/tile-ai/TileOPs/blob/main/.github/vllm/Dockerfile) |
+| Engine | Tag prefix | Commands |
+| --- | --- | --- |
+| SGLang | `sglang<version>-` | [SGLang dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image) |
+| vLLM | `vllm<version>-` | [vLLM dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#vllm-dev-image) |
 
-The commands are in the repository's
-[development.md](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image).
 Packages in these two images are installed with `uv pip install`, which applies the image's
 version overrides.
 
-The dev image does not include pre-commit. Run the following on the host, or in
-any other environment with Python:
+pre-commit is not in the dev image. It is installed on the host, or in another Python
+environment:
 
 ```bash
 pip install pre-commit
@@ -109,11 +105,9 @@ d = op(a, b)   # the same call: reuses the cache
 
 - Installing TileOPs compiles no kernels. TileLang compiles a kernel the first time
   an op is called.
-- An op looks up the entry serving a call by the whole call; what is compiled is
-  cached by build identity and build target, and calls that select the same
-  implementation class with the same build identity on the same build target share one
-  entry. TileLang compiles when no entry matches. Build identity and build target are
-  defined in [How an op selects a kernel](dispatch/index.md).
+- The compiled result is cached by build identity and build target, and calls that agree on
+  the implementation and on both share it. The terms are defined in
+  [How an op selects a kernel](dispatch/index.md).
 - Under an editable install, changes to Python source take effect directly; a
   change to dependencies or build configuration needs the install command run
   again.
@@ -171,11 +165,9 @@ python -m pytest -q <bench-file>
 - FlashAttention-2 and FlashAttention-3 are outside the group. The dev image includes both;
   elsewhere, build them from the FlashAttention repository, FlashAttention-3 from its
   `hopper/` directory.
-- The dev image installs the baseline libraries at build time too. A failed install of
-  some of them does not stop the build. A baseline missing from the container is
-  installed at the version the repository declares.
-- With `--tileops-verify`, a benchmark only checks correctness and times nothing, which
-  is a quick way to confirm the numerics after changing a kernel.
+- The dev image installs the baseline libraries too, but its build continues when some of them
+  fail. One missing from the container is installed at the version the repository declares.
+- With `--tileops-verify`, a benchmark checks correctness and times nothing.
 - How to write a benchmark file is in [Writing benchmarks](benchmark/writing.md); how the
   numbers are timed is in [How a benchmark is timed](../timing.md).
 
@@ -207,15 +199,18 @@ python scripts/test_node_delta.py --base upstream/main
 
 ### CI { #ci }
 
-- A draft PR runs the PR title check and the manifest statistics only, and skips
-  the CPU checks and GPU smoke tests below. They run once the PR is marked
-  **Ready for review**.
+A PR to `main` runs these checks:
+
+- The PR title check and the manifest statistics run on draft PRs too. The CPU checks and GPU
+  smoke tests below run once the PR is marked **Ready for review**.
 - The CPU checks are pre-commit, gitleaks, manifest validation, actionlint, the
   compile contract check, the off-CUDA tests and the packaging check, plus the benchmark
   contract tests when a change touches the benchmarks.
 - The GPU smoke tests run once pre-commit, gitleaks and actionlint pass, scoped by
   the files the PR changes. A PR that changes no Python, manifest or native source
-  skips them.
+  skips them, unless its author has no write access and it changes build or workflow files.
+- The SGLang and vLLM plugin tests run when a change touches `integrations/` or
+  `src/tileops/models/`, on draft PRs too.
 
 ## FAQ { #faq }
 

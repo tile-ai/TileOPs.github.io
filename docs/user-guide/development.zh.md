@@ -27,21 +27,20 @@ docker run --rm -it --gpus all \
 pip install -e . --no-deps --no-build-isolation
 ```
 
-- dev 镜像发布在 [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev)，tag 写明 CUDA、PyTorch 与 TileLang 的版本，格式为 `cuda<版本>-torch<版本>-tilelang<版本>`。
-- 拉取的 tag 中 TileLang 版本应与 `main` 上 `pyproject.toml` 固定的 `tilelang` 版本一致，不用浮动 tag。上面的命令使用的是当前的 tag。
-- 镜像包含 CUDA、PyTorch、TileLang 与测试工具，与 CI 的 GPU runner 出自同一构建流程。
-- `--no-deps` 跳过依赖的解析与安装，直接使用镜像中已有的依赖。
+- 镜像发布在 [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev)，tag 的格式为 `cuda<版本>-torch<版本>-tilelang<版本>`，其中 TileLang 版本与 `main` 上 `pyproject.toml` 固定的 `tilelang` 版本一致。
+- 镜像包含 CUDA、PyTorch、TileLang 与测试工具。CI 的 GPU 任务在 dev 镜像中运行。
+- `--no-deps` 保留镜像中已有的依赖。
 
-开发推理引擎集成时使用另外两个镜像，其中包含引擎，TileOPs 以 editable 方式安装在 `/workspace/TileOPs`：
+同一个包中另有两个 tag 包含推理引擎，TileOPs 以 editable 方式安装在 `/workspace/TileOPs`：
 
-| 引擎 | 镜像 |
-| --- | --- |
-| SGLang | `tileops-dev` 中带 `sglang<版本>-` 前缀的 tag |
-| vLLM | 由 [`.github/vllm/Dockerfile`](https://github.com/tile-ai/TileOPs/blob/main/.github/vllm/Dockerfile) 构建 |
+| 引擎 | tag 前缀 | 命令 |
+| --- | --- | --- |
+| SGLang | `sglang<版本>-` | [SGLang dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image) |
+| vLLM | `vllm<版本>-` | [vLLM dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#vllm-dev-image) |
 
-具体命令见仓库的 [development.md](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image)。这两个镜像内用 `uv pip install` 安装软件包，它会应用镜像中的版本覆盖。
+这两个镜像内用 `uv pip install` 安装软件包，它会应用镜像中的版本覆盖。
 
-dev 镜像不包含 pre-commit。以下命令在宿主机或另一个已安装 Python 的环境中执行：
+dev 镜像不包含 pre-commit，它安装在宿主机或另一个 Python 环境中：
 
 ```bash
 pip install pre-commit
@@ -89,7 +88,7 @@ d = op(a, b)   # 相同的调用：复用缓存
 ```
 
 - 安装 TileOPs 时不编译 kernel。kernel 在 op 首次被调用时由 TileLang 编译。
-- op 按完整的调用信息查找服务这次调用的 entry；编译结果按 build identity 与 build target 缓存，选中同一实现类、在同一 build target 上 build identity 相同的调用共用同一个 entry。没有对应的 entry 时，TileLang 执行编译。build identity 与 build target 的定义见 [op 如何选择 kernel](dispatch/index.md)。
+- 编译结果按 build identity 与 build target 缓存，实现类与这两项都相同的调用共用同一份。两个术语的定义见 [op 如何选择 kernel](dispatch/index.md)。
 - editable 安装下，Python 源码的改动直接生效；依赖或构建配置变更后，需要重新执行安装命令。
 
 ## 运行测试 { #tests }
@@ -137,8 +136,8 @@ python -m pytest -q <bench-file>
 - 改动 kernel 或 op 的 PR 需附上 benchmark 结果，对比对象是 TileOPs 以外的实现。
 - benchmark 的对比库通过 `bench` 依赖组安装。vLLM 固定了较旧的 TileLang，并限制了 transformers 的版本，`uv` 用 `overrides.txt` 中的版本替换这两项。
 - FlashAttention-2 与 FlashAttention-3 不在这个依赖组里。dev 镜像已包含这两个库；其他环境从 FlashAttention 仓库编译安装，FlashAttention-3 位于其 `hopper/` 目录。
-- dev 镜像在构建时也会安装这些库，其中个别库安装失败不会中止构建；容器内缺少的库按仓库声明的版本另行安装。
-- 加上 `--tileops-verify` 时，benchmark 只做正确性校验，不计时，适合在改动 kernel 后先确认数值。
+- dev 镜像也安装了这些库，但个别库安装失败时镜像构建不会中止。容器内缺少的库按仓库声明的版本另行安装。
+- 加上 `--tileops-verify` 时，benchmark 只做正确性校验，不计时。
 - benchmark 文件的写法见[编写 benchmark](benchmark/writing.md)，计时方式见 [benchmark 的计时方法](../timing.md)。
 
 ## 提交 PR { #pr }
@@ -164,9 +163,12 @@ python scripts/test_node_delta.py --base upstream/main
 
 ### CI { #ci }
 
-- Draft PR 只运行 PR 标题检查与 manifest 统计，跳过下面的 CPU 检查与 GPU smoke 测试。PR 转为 **Ready for review** 后，这些检查才会运行。
+提交到 `main` 的 PR 运行以下检查：
+
+- PR 标题检查与 manifest 统计在 draft PR 上也会运行。下面的 CPU 检查与 GPU smoke 测试在 PR 转为 **Ready for review** 后运行。
 - CPU 检查包括 pre-commit、gitleaks、manifest 校验、actionlint、编译约定检查、CUDA 之外的测试与打包检查；改动涉及 benchmark 时，另含 benchmark 约定测试。
-- GPU smoke 测试在 pre-commit、gitleaks 与 actionlint 通过后运行，测试范围由改动的文件决定。没有改动 Python、manifest 或原生代码的 PR 跳过 GPU smoke。
+- GPU smoke 测试在 pre-commit、gitleaks 与 actionlint 通过后运行，测试范围由改动的文件决定。没有改动 Python、manifest 或原生代码的 PR 跳过 GPU smoke；作者没有写权限、且改动了构建或 workflow 文件的 PR 仍会运行。
+- 改动涉及 `integrations/` 或 `src/tileops/models/` 时，运行 SGLang 与 vLLM 插件的测试，draft PR 也会运行。
 
 ## 常见问题 { #faq }
 

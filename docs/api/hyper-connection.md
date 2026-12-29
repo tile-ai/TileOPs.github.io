@@ -1,9 +1,6 @@
 # Hyper-Connection Operators
 
-Every op on this page is used the same way: construct it once, then call it. The
-constructor takes what the kernel is compiled with; the call takes the tensors.
-Both are documented under each op — `__init__` and `forward`, where `forward` is
-what runs when you call `op(...)`.
+Under each op, `__init__` documents the construction and `forward` the call `op(...)`.
 
 ## Manifold-Constrained Hyper-Connections
 
@@ -40,6 +37,18 @@ what runs when you call `op(...)`.
       members: ["__init__", "forward"]
 
 ::: tileops.sequence_modeling.GatedResidualProjectionFwdOp
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: ["__init__", "forward"]
+
+::: tileops.sequence_modeling.GatedStreamMeanFwdOp
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: ["__init__", "forward"]
+
+::: tileops.sequence_modeling.ResidualStreamInjectFwdOp
     options:
       show_root_heading: true
       heading_level: 3

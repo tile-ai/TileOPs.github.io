@@ -3,8 +3,8 @@
 `tileops.models` holds published models composed from the public ops. Each model runs on
 one device and advances one request at a time.
 
-The models are installed from TileOPs `main`. The `models` extra adds `safetensors`, which
-loading a checkpoint needs:
+The models are installed from TileOPs `main`. The `models` extra adds `safetensors`, used
+to load a checkpoint:
 
 ```bash
 pip install "tileops[models] @ git+https://github.com/tile-ai/TileOPs"
@@ -65,13 +65,13 @@ keywords `pixel_values`, `image_grid_thw`, `pixel_values_videos` and `video_grid
 ## Serving in an inference engine
 
 Two plugin packages in the TileOPs repository run the Qwen3.8-27B text decoder inside an
-inference engine. The engine loads the weights, schedules requests, manages the cache and
-samples tokens. Both plugins run one request at a time on one GPU.
+inference engine, one request at a time on one GPU. The engine loads the weights, schedules
+requests, manages the cache and samples tokens.
 
 | Engine | Package | How the model is selected |
 | --- | --- | --- |
 | SGLang 1.0.1 | [`integrations/sglang`](https://github.com/tile-ai/TileOPs/tree/main/integrations/sglang) | the plugin replaces SGLang's model of the same architecture |
 | vLLM 0.35.0 | [`integrations/vllm`](https://github.com/tile-ai/TileOPs/tree/main/integrations/vllm) | `hf_overrides` names the architecture `TileOpsQwen3_8ForCausalLM` |
 
-Each package's README gives the install and launch commands, the required flags and the
-unsupported features.
+Each package's README gives the install and launch commands, the required flags, the decode
+CUDA graph settings and the unsupported features.

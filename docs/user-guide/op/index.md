@@ -1,18 +1,12 @@
 # Op base class developer guide
 
-This guide describes TileOPs' `Op` base class:
-
-- what it does for every op;
-- what an op subclass declares to it;
-- the steps construction and a call go through inside the base class.
-
-It is written for developers who change the `Op` base class and the code generated for it,
-and for developers who need to know how the op layer works inside.
+This guide describes TileOPs' `Op` base class: what it does for every op, what a subclass
+declares to it, and the steps of construction and of a call. It is written for developers who
+change the base class or need to know how the op layer works inside.
 
 ## 1. Scope of this guide {#scope}
 
-This guide covers the `Op` base class only. The topics below each have a guide of their own;
-where this guide uses one of their conclusions it links to it rather than repeating it.
+This guide covers the `Op` base class only. The topics below each have a guide of their own.
 
 **Table 1** Related guides
 
@@ -42,27 +36,14 @@ An op instance is constructed once and called many times:
 - **Passed at construction:**
     - the parameters the manifest declares;
     - the execution policy `target`;
-    - for a few ops, extra parameters their family defines, described below.
+    - for a few ops, [extra parameters](lifecycle.md#extra-params) the manifest does not declare.
 - **Known only at each call:** the shapes and dtypes of the tensors the call passes, and the
   values of the call-time scalars, such as `ClampFwdOp`'s `min` passed as a number. The
   call decides them, so they are not construction parameters.
     - A tensor is always passed at call time; the manifest declares no tensor among the
       construction parameters.
-- **Kernels:** built the first time a specialization is needed, then cached, so the same
-  specialization is reused afterwards. Whether an in-tree entry is reused is decided by the
-  identity the implementation's `entry_for` returns and by the build target, the device
-  facts the build compiles for; a kernel a target builds is cached by
-  the call's device, the description of each input and the manifest parameters. See
+- **Kernels:** built the first time a specialization is needed, then cached; see
   [Construction and calls § Kernel cache](lifecycle.md#kernel).
-
-**Extra construction parameters:** the class attribute `injected_parameters` is the manifest
-validator's allowlist.
-
-- Of the constructor parameters the manifest does not declare, only those listed here are
-  allowed, besides the execution policy `target`.
-- The family defines and uses these parameters; they are not an extension mechanism of the
-  base class, which only lets their names through.
-- MoE's `FusedMoE` lists `experts`.
 
 ## 3. The lifecycle of an op {#lifecycle}
 
@@ -125,15 +106,8 @@ Notes on Table 3:
 - **The call rows describe eager calls.** Traced inside `torch.compile`, an op without a
   compile boundary skips the signature check; see
   [Construction and calls § Call entry points](lifecycle.md#entry).
-- **Construction does not touch kernels.** It selects and builds no kernel and reads no
-  device property.
-- **Selecting an implementation and building a kernel happen at call time**, once the
-  tensors' dtypes, shapes and device are known:
-    - when in-tree kernels run, `kernel_for` selects the implementation and gets the entry;
-    - when a target serves the op, the base class calls the target's builder to build the
-      kernel and caches it.
-- Why each step of `Op.__init__` is at construction is in
-  [Construction and calls § Construction](lifecycle.md#construct).
+- **Kernels are selected and built at call time**, once the tensors' dtypes, shapes and device
+  are known. Construction selects and builds none and reads no device property.
 
 Two more duties belong to no single call:
 
@@ -186,7 +160,7 @@ The base class's members fall into three layers by who uses them:
 | --- | --- | --- | --- |
 | 1 | `Op.__init__(*, target=None)` | • Called as `super().__init__(...)` once the subclass has assigned its manifest parameters<br>• Derived attributes and sub-ops are built after it | [Construction and calls § Construction](lifecycle.md#construct) |
 | 2 | `kernel_types`, `interfaces` | The subclass's kernel interfaces and implementations | [Construction and calls § Kernel cache](lifecycle.md#kernel) |
-| 3 | `injected_parameters` | • The manifest validator's allowlist: the parameter names a constructor may take beyond the manifest parameters and the execution policy<br>• The family defines and uses the parameters; they are not an extension mechanism of the base class | [Construction and calls § Construction](lifecycle.md#construct) |
+| 3 | `injected_parameters`, `launch_parameters` | The constructor parameters the manifest does not declare, besides `target` | [Construction and calls § Construction](lifecycle.md#extra-params) |
 | 4 | `dtype` | • Declared on the base class with default `None`<br>• A subclass taking a `dtype` construction parameter overrides it | [Construction and calls § Construction](lifecycle.md#construct) |
 | 5 | `forward` | The computation, the one method every op writes; the base class runs it inside `_execute`, which, with a compile boundary, the generated `_call_boundary` reaches directly or through the custom op | [Construction and calls § Call entry points](lifecycle.md#entry) |
 | 6 | `kernel_for(interface, call)`, `call_spec(interface, call)`, `key_for(interface, call)` | • `kernel_for` gets the entry that serves this call; its `call` is a function returning the call spec<br>• `call_spec` returns the call spec the plan holds, for a `forward` that reads it<br>• `key_for` returns only the selected implementation's key and builds no entry; tests use it to check the selection | [Construction and calls § Kernel cache](lifecycle.md#kernel) |
