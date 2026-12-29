@@ -1,16 +1,10 @@
 # Op 基类开发者指南
 
-本指南说明 TileOPs 的 `Op` 基类：
-
-- 它替每个 op 完成什么；
-- op 子类向它声明什么；
-- 构造和调用在基类内部经过哪些步骤。
-
-读者是修改 `Op` 基类及其生成代码的开发者，以及需要了解 op 层内部实现的开发者。
+本指南说明 TileOPs 的 `Op` 基类：它替每个 op 完成什么，子类向它声明什么，构造和调用经过哪些步骤。读者是修改基类的开发者，以及需要了解 op 层内部实现的开发者。
 
 ## 1. 本指南的范围 {#scope}
 
-本指南只覆盖 `Op` 基类。以下主题各有自己的指南；本指南用到其中的结论时引用，不重复其内容。
+本指南只覆盖 `Op` 基类。以下主题各有自己的指南。
 
 **表 1** 相关指南
 
@@ -40,7 +34,7 @@ op 实例构造一次，调用多次：
     - 少数 op 还接收 manifest 没有声明的[额外参数](lifecycle.md#extra-params)。
 - **每次调用时才知道：** 调用时传入的张量的 shape 与 dtype，以及调用期标量的值，例如以数值传入的 `ClampFwdOp` 的 `min`。它们由这次调用决定，所以不作为构造参数。
     - 张量总是在调用时传入；manifest 不在构造参数中声明张量。
-- **kernel：** 第一次需要某种特化时构造，然后缓存，之后同一种特化直接重用。in-tree 的 entry 是否重用，由实现的 `entry_for` 返回的 identity 与 build target（构造所针对的设备事实）决定；target 构造的 kernel 按调用设备、各输入的描述与 manifest 参数缓存。见[构造与调用 § kernel 缓存](lifecycle.md#kernel)。
+- **kernel：** 第一次需要某种特化时构造，然后缓存，见[构造与调用 § kernel 缓存](lifecycle.md#kernel)。
 
 ## 3. op 的生命周期 {#lifecycle}
 
@@ -90,11 +84,7 @@ op 实例构造一次，调用多次：
 表 3 的说明：
 
 - **调用各行描述 eager 调用。** 在 `torch.compile` 中被 trace 时，没有编译边界的 op 跳过签名检查，见[构造与调用 § 调用入口](lifecycle.md#entry)。
-- **构造阶段不碰 kernel。** 它不选择、也不构造任何 kernel，不读取设备属性。
-- **选择实现与构造 kernel 在调用时进行。** 要等张量的 dtype、shape 与设备都已知：
-    - 运行 in-tree kernel 时，由 `kernel_for` 选择实现并取得 entry；
-    - 由 target 服务时，基类调用 target 的 builder 构造 kernel 并缓存。
-- `Op.__init__` 的各步为什么放在构造时，见[构造与调用 § 构造](lifecycle.md#construct)。
+- **选择与构造 kernel 在调用时进行**，那时张量的 dtype、shape 与设备都已知。构造阶段不选择、也不构造 kernel，不读取设备属性。
 
 另有两类职责不属于某一次调用：
 

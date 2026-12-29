@@ -112,12 +112,12 @@ class GEMMFwdOp(Op):
 
 ### `kernel_for` 与 kernel 的选择 {#kernel-selection}
 
-kernel 是编译产物，构造一次需要几百毫秒到几秒，而一个 op 实例会以不同的形状与 dtype 被反复调用。因此 op 层维护一张缓存表：本次调用所需的 kernel 已经构造过时直接取出，否则构造后存入表中。`kernel_for` 是 in-tree 实现访问这张表的唯一入口；[target](backends.md) 服务的是整个 op，不经过 `kernel_for`。
+构造一次 kernel 需要几百毫秒到几秒，因此 op 层缓存构造过的 kernel。in-tree 实现只经 `kernel_for` 访问这份缓存；[target](backends.md) 服务的是整个 op，不经过它。
 
 `kernel_for` 接受两个参数：
 
 - **`interface`**：`interfaces` 的一个 key，指 op 发出的某一个 kernel 调用。`GEMMFwdOp` 只发出一个 kernel 调用，因此只声明一个 `"gemm"`。只有语义或调用契约改变时才新增一个 kernel 接口，例如 `BatchNormFwdOp` 的 `batch_norm_fwd_train` 与 `batch_norm_fwd_infer` 返回的内容不同。在某个形状范围或某个架构上更快的 kernel 是已有 kernel 接口的另一个实现。
-- **`call`**：一个不接受参数、返回 call spec 的函数。call spec 是一个冻结的 `CallSpec` 子类，包含选择实现和构造 kernel 所需的信息，即形状、dtype、op 的语义参数与设备，它必须是这个 kernel 接口的 `request` 指定的类型。设备事实（`arch`、`sm_count`、`calibration`、`smem_budget`）由派发机制在缓存未命中时从 call spec 的 `device` 推出，调用方不填写。调用的 Op plan 保存这个 call spec，所以 `call` 只在每个特化的第一次调用时运行，重复的特化不构造 call spec、也不查缓存就取得 entry。有实参持有标量时，`call` 每次调用都运行。
+- **`call`**：一个不接受参数、返回 call spec 的函数。call spec 是一个冻结的 `CallSpec` 子类，包含选择实现和构造 kernel 所需的信息，即形状、dtype、op 的语义参数与设备，它必须是这个 kernel 接口的 `request` 指定的类型。设备事实（`arch`、`sm_count`、`calibration`、`smem_budget`）由派发机制在缓存未命中时从 call spec 的 `device` 推出，调用方不填写。`call` 在每个特化的第一次调用时运行；有实参持有标量时，每次调用都运行。
 
 op 按 kernel 接口的抽象 `forward` 方法所声明的参数及其顺序调用取得的 kernel。
 
@@ -199,7 +199,7 @@ kernel = AttnKernel(num_heads, head_dim, dtype)
 out = kernel(q, k, v)                       # seq_len 从张量形状里读
 ```
 
-在前一种写法下，`entry_for` 返回的 build identity 包含 `seq_len`，每一步都无法命中缓存，每一步都编译一次，decode 因此无法正常运行。
+在前一种写法下，build identity 包含 `seq_len`，每一步都无法命中缓存，都要编译一次。
 
 ## 第四步：写 workload {#workload}
 

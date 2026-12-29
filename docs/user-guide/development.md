@@ -105,11 +105,9 @@ d = op(a, b)   # the same call: reuses the cache
 
 - Installing TileOPs compiles no kernels. TileLang compiles a kernel the first time
   an op is called.
-- An op looks up the entry serving a call by the whole call; what is compiled is
-  cached by build identity and build target, and calls that select the same
-  implementation class with the same build identity on the same build target share one
-  entry. TileLang compiles when no entry matches. Build identity and build target are
-  defined in [How an op selects a kernel](dispatch/index.md).
+- The compiled result is cached by build identity and build target, and calls that agree on
+  the implementation and on both share it. The terms are defined in
+  [How an op selects a kernel](dispatch/index.md).
 - Under an editable install, changes to Python source take effect directly; a
   change to dependencies or build configuration needs the install command run
   again.
@@ -167,11 +165,9 @@ python -m pytest -q <bench-file>
 - FlashAttention-2 and FlashAttention-3 are outside the group. The dev image includes both;
   elsewhere, build them from the FlashAttention repository, FlashAttention-3 from its
   `hopper/` directory.
-- The dev image installs the baseline libraries at build time too. A failed install of
-  some of them does not stop the build. A baseline missing from the container is
-  installed at the version the repository declares.
-- With `--tileops-verify`, a benchmark only checks correctness and times nothing, which
-  is a quick way to confirm the numerics after changing a kernel.
+- The dev image installs the baseline libraries too, but its build continues when some of them
+  fail. One missing from the container is installed at the version the repository declares.
+- With `--tileops-verify`, a benchmark checks correctness and times nothing.
 - How to write a benchmark file is in [Writing benchmarks](benchmark/writing.md); how the
   numbers are timed is in [How a benchmark is timed](../timing.md).
 

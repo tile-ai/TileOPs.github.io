@@ -1,18 +1,12 @@
 # Op base class developer guide
 
-This guide describes TileOPs' `Op` base class:
-
-- what it does for every op;
-- what an op subclass declares to it;
-- the steps construction and a call go through inside the base class.
-
-It is written for developers who change the `Op` base class and the code generated for it,
-and for developers who need to know how the op layer works inside.
+This guide describes TileOPs' `Op` base class: what it does for every op, what a subclass
+declares to it, and the steps of construction and of a call. It is written for developers who
+change the base class or need to know how the op layer works inside.
 
 ## 1. Scope of this guide {#scope}
 
-This guide covers the `Op` base class only. The topics below each have a guide of their own;
-where this guide uses one of their conclusions it links to it rather than repeating it.
+This guide covers the `Op` base class only. The topics below each have a guide of their own.
 
 **Table 1** Related guides
 
@@ -48,11 +42,7 @@ An op instance is constructed once and called many times:
   call decides them, so they are not construction parameters.
     - A tensor is always passed at call time; the manifest declares no tensor among the
       construction parameters.
-- **Kernels:** built the first time a specialization is needed, then cached, so the same
-  specialization is reused afterwards. Whether an in-tree entry is reused is decided by the
-  identity the implementation's `entry_for` returns and by the build target, the device
-  facts the build compiles for; a kernel a target builds is cached by
-  the call's device, the description of each input and the manifest parameters. See
+- **Kernels:** built the first time a specialization is needed, then cached; see
   [Construction and calls § Kernel cache](lifecycle.md#kernel).
 
 ## 3. The lifecycle of an op {#lifecycle}
@@ -116,15 +106,8 @@ Notes on Table 3:
 - **The call rows describe eager calls.** Traced inside `torch.compile`, an op without a
   compile boundary skips the signature check; see
   [Construction and calls § Call entry points](lifecycle.md#entry).
-- **Construction does not touch kernels.** It selects and builds no kernel and reads no
-  device property.
-- **Selecting an implementation and building a kernel happen at call time**, once the
-  tensors' dtypes, shapes and device are known:
-    - when in-tree kernels run, `kernel_for` selects the implementation and gets the entry;
-    - when a target serves the op, the base class calls the target's builder to build the
-      kernel and caches it.
-- Why each step of `Op.__init__` is at construction is in
-  [Construction and calls § Construction](lifecycle.md#construct).
+- **Kernels are selected and built at call time**, once the tensors' dtypes, shapes and device
+  are known. Construction selects and builds none and reads no device property.
 
 Two more duties belong to no single call:
 
