@@ -1,15 +1,11 @@
 # Mamba Operators
 
-Every op on this page is used the same way: construct it once, then call it. The
-constructor takes what the kernel is compiled with; the call takes the tensors.
-Both are documented under each op — `__init__` and `forward`, where `forward` is
-what runs when you call `op(...)`.
+Under each op, `__init__` documents the construction and `forward` the call `op(...)`.
 
 ## Full forward
 
-`Mamba2FwdOp` runs the chunked SSD forward as five kernels it holds itself: the chunk
-cumsum, the chunk coupling, the chunk state, the state passing and the chunk scan. None
-of the five is an op of its own.
+`Mamba2FwdOp` runs the chunked SSD forward as five internal kernels: the chunk cumsum,
+the chunk coupling, the chunk state, the state passing and the chunk scan.
 
 ::: tileops.mamba.Mamba2FwdOp
     options:

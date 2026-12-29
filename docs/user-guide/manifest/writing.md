@@ -88,7 +88,7 @@ The following lists every top-level field a spec can contain. Each comment gives
 `signature.params` corresponds one to one with the parameter list of `__init__`. A construction parameter declares `type`, and optionally `default` and `kw_only` (keyword-only). A tensor is never a construction parameter: every tensor is a call-time input, declared in `inputs` (see [§ 5](#tensors)).
 
 - The spec is the authority. For an `implemented` op, the validator compares `params` with `__init__` item by item, and requires the same set of parameters, order, `default` and `kw_only`.
-- The code may have only two kinds of extra parameter: the execution-policy parameter `target`, which every op has, written as `*, target=None` after the manifest parameters; and the implementation objects injected by the caller that the class attribute `injected_parameters` lists.
+- The code may add only execution-policy parameters, after the manifest parameters: `*, target=None` on every op, then the [extra parameters](../op/lifecycle.md#extra-params) listed in the class attributes `injected_parameters` and `launch_parameters`.
 - The `forward` parameter list begins with the call-time inputs that do not declare `kw_only`, in order; after them, keyword-only, come the output buffer `out` and then the `kw_only` inputs. `forward` may append code-defined execution parameters after them; those parameters are not part of the signature.
 
 Construction parameters can appear directly in types without extra annotation:

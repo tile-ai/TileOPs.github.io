@@ -18,7 +18,7 @@ the other six places are written from it.**{ .keystone }
 | 7 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<name>.py` | the validator's `bench` level | the benchmark |
 
 The steps below take `GEMMFwdOp`, the simplest matmul, through all seven places, reduced
-to the plain product: the shipped op also takes `bias`, `out_dtype` and `activation`.
+to the plain product: the shipped op also takes `bias`, `out_dtype`, `activation` and `pdl`.
 
 ## Step 1: write the spec
 

@@ -1,14 +1,10 @@
 # Top-k and Sampling Operators
 
-Every op on this page is used the same way: construct it once, then call it. The
-constructor takes what the kernel is compiled with; the call takes the tensors.
-Both are documented under each op — `__init__` and `forward`, where `forward` is
-what runs when you call `op(...)`.
+Under each op, `__init__` documents the construction and `forward` the call `op(...)`.
 
-The top-k selector returns the indices of the largest scores in each row. The masks
-set every logit a filter drops to `-inf`, so a softmax over the result renormalizes
-over what is kept. The samplers draw from a distribution, and take the random seed
-and offset as tensors so a draw is reproducible.
+The top-k selector returns the indices of the largest scores in each row. The masks set
+the logits a filter drops to `-inf`. The samplers draw from a distribution, and take the
+random seed and offset as tensors, which makes a draw reproducible.
 
 ## Top-k selection
 

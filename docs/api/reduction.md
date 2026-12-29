@@ -1,9 +1,6 @@
 # Reduction Operators
 
-Every op on this page is used the same way: construct it once, then call it. The
-constructor takes what the kernel is compiled with; the call takes the tensors.
-Both are documented under each op — `__init__` and `forward`, where `forward` is
-what runs when you call `op(...)`.
+Under each op, `__init__` documents the construction and `forward` the call `op(...)`.
 
 ## Sums, means and extrema
 
@@ -93,8 +90,7 @@ what runs when you call `op(...)`.
 
 ## Vector norms
 
-One op serves every order `torch.linalg.vector_norm` is called at here: pass
-`ord` as 1, 2 or `inf`.
+`ord` is 1, 2 or `inf`, as in `torch.linalg.vector_norm`.
 
 ::: tileops.reduction.VectorNormFwdOp
     options:

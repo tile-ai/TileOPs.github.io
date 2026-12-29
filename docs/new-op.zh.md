@@ -14,7 +14,7 @@ spec 最先编写，因为其余六处的内容都由 spec 决定，最后也都
 | 6 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<名字>.py` | 契约测试，逐个运行每个 workload 行 | 与 workload 的 `ref_program` 的数值比对 |
 | 7 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<名字>.py` | 校验器的 `bench` 级 | benchmark |
 
-下文以最简单的矩阵乘 `GEMMFwdOp` 为例，依次说明这七处。示例中的 `GEMMFwdOp` 只做矩阵乘，实际的 op 还接收 `bias`、`out_dtype` 与 `activation` 三个参数。
+下文以最简单的矩阵乘 `GEMMFwdOp` 为例，依次说明这七处。示例中的 `GEMMFwdOp` 只做矩阵乘，实际的 op 还接收 `bias`、`out_dtype`、`activation` 与 `pdl`。
 
 ## 第一步：写 spec
 

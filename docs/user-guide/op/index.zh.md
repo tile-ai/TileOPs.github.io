@@ -37,16 +37,10 @@ op 实例构造一次，调用多次：
 - **构造时传入：**
     - manifest 声明的参数；
     - 执行策略 `target`；
-    - 少数 op 还接收 family 自己定义的额外参数，见下文。
+    - 少数 op 还接收 manifest 没有声明的[额外参数](lifecycle.md#extra-params)。
 - **每次调用时才知道：** 调用时传入的张量的 shape 与 dtype，以及调用期标量的值，例如以数值传入的 `ClampFwdOp` 的 `min`。它们由这次调用决定，所以不作为构造参数。
     - 张量总是在调用时传入；manifest 不在构造参数中声明张量。
 - **kernel：** 第一次需要某种特化时构造，然后缓存，之后同一种特化直接重用。in-tree 的 entry 是否重用，由实现的 `entry_for` 返回的 identity 与 build target（构造所针对的设备事实）决定；target 构造的 kernel 按调用设备、各输入的描述与 manifest 参数缓存。见[构造与调用 § kernel 缓存](lifecycle.md#kernel)。
-
-**额外的构造参数：** 类属性 `injected_parameters` 是 manifest validator 的白名单。
-
-- 构造函数中 manifest 没有声明的参数，除执行策略 `target` 外，只有列在这里的才被允许。
-- 这些参数由 family 自己定义和使用，不是基类的扩展机制；基类只负责放行它们的名字。
-- 例如 MoE 的 `FusedMoE` 列出了 `experts`。
 
 ## 3. op 的生命周期 {#lifecycle}
 
@@ -146,7 +140,7 @@ op 实例构造一次，调用多次：
 | --- | --- | --- | --- |
 | 1 | `Op.__init__(*, target=None)` | • 子类赋值 manifest 参数之后，以 `super().__init__(...)` 调用<br>• 派生属性与子 op 在它之后建立 | [构造与调用 § 构造](lifecycle.md#construct) |
 | 2 | `kernel_types`、`interfaces` | 子类的 kernel 接口与实现 | [构造与调用 § kernel 缓存](lifecycle.md#kernel) |
-| 3 | `injected_parameters` | • manifest validator 的白名单：构造函数在 manifest 参数与执行策略之外允许的参数名<br>• 参数本身由 family 定义和使用，不是基类的扩展机制 | [构造与调用 § 构造](lifecycle.md#construct) |
+| 3 | `injected_parameters`、`launch_parameters` | 除 `target` 外，manifest 没有声明的构造参数 | [构造与调用 § 构造](lifecycle.md#extra-params) |
 | 4 | `dtype` | • 基类声明的默认值 `None`<br>• 接收 `dtype` 构造参数的子类覆盖它 | [构造与调用 § 构造](lifecycle.md#construct) |
 | 5 | `forward` | 计算本体，每个 op 都只写这一个方法；基类在 `_execute` 中运行它，有编译边界时由生成的 `_call_boundary` 直接或经 custom op 进入 `_execute` | [构造与调用 § 调用入口](lifecycle.md#entry) |
 | 6 | `kernel_for(interface, call)`、`call_spec(interface, call)`、`key_for(interface, call)` | • `kernel_for` 取得服务这次调用的 entry，`call` 是返回 call spec 的函数<br>• `call_spec` 返回 plan 保存的 call spec，供需要读取它的 `forward` 使用<br>• `key_for` 只返回选中实现的 key，不构造 entry；测试用它检查选择结果 | [构造与调用 § kernel 缓存](lifecycle.md#kernel) |

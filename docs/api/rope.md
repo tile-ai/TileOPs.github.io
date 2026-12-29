@@ -1,15 +1,11 @@
 # RoPE Operators
 
-Every op on this page is used the same way: construct it once, then call it. The
-constructor takes what the kernel is compiled with; the call takes the tensors.
-Both are documented under each op — `__init__` and `forward`, where `forward` is
-what runs when you call `op(...)`.
+Under each op, `__init__` documents the construction and `forward` the call `op(...)`.
 
 ## Base frequencies
 
-One op serves both rotation conventions: pass `is_neox_style=True` to rotate the
-two halves of a head against each other, or `is_neox_style=False` to rotate each
-adjacent pair.
+The leading `rotary_dim` columns of each head rotate. `is_neox_style=True` rotates their two
+halves against each other; `is_neox_style=False` rotates each adjacent pair.
 
 ::: tileops.rope.RoPEFwdOp
     options:
@@ -39,8 +35,8 @@ adjacent pair.
 
 ## Caller-given cos and sin
 
-The op reads the rotation from `cos` and `sin` rows the caller computes, so any
-frequency scheme the caller builds applies.
+The op reads the rotation from `cos` and `sin` rows the caller computes under any
+frequency scheme.
 
 ::: tileops.rope.RoPECosSinFwdOp
     options:

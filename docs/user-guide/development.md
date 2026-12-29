@@ -31,30 +31,26 @@ docker run --rm -it --gpus all \
 pip install -e . --no-deps --no-build-isolation
 ```
 
-- The dev image is published at [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev). Its tag names the
-  CUDA, PyTorch and TileLang versions, in the form `cuda<version>-torch<version>-tilelang<version>`.
-- Pull the tag whose TileLang version matches the `tilelang` pin in `pyproject.toml`
-  on `main`, not a floating tag. The command above uses the current one.
-- The image carries CUDA, PyTorch, TileLang and the test tools, and comes from the
-  same build as the CI's GPU runners.
-- `--no-deps` skips resolving and installing dependencies, and uses the ones the
-  image already has.
+- The image is published at [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev)
+  under tags of the form `cuda<version>-torch<version>-tilelang<version>`. The TileLang
+  version in the tag matches the `tilelang` pin in `pyproject.toml` on `main`.
+- It carries CUDA, PyTorch, TileLang and the test tools. CI's GPU jobs run in the dev
+  images.
+- `--no-deps` keeps the dependencies the image already has.
 
-For work on an inference engine, two more images carry the engine and TileOPs, installed
-editable at `/workspace/TileOPs`:
+Two more tags of the same package carry an inference engine, with TileOPs installed editable
+at `/workspace/TileOPs`:
 
-| Engine | Image |
-| --- | --- |
-| SGLang | the `tileops-dev` tag with an `sglang<version>-` prefix |
-| vLLM | built from [`.github/vllm/Dockerfile`](https://github.com/tile-ai/TileOPs/blob/main/.github/vllm/Dockerfile) |
+| Engine | Tag prefix | Commands |
+| --- | --- | --- |
+| SGLang | `sglang<version>-` | [SGLang dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image) |
+| vLLM | `vllm<version>-` | [vLLM dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#vllm-dev-image) |
 
-The commands are in the repository's
-[development.md](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image).
 Packages in these two images are installed with `uv pip install`, which applies the image's
 version overrides.
 
-The dev image does not include pre-commit. Run the following on the host, or in
-any other environment with Python:
+pre-commit is not in the dev image. It is installed on the host, or in another Python
+environment:
 
 ```bash
 pip install pre-commit
@@ -207,15 +203,18 @@ python scripts/test_node_delta.py --base upstream/main
 
 ### CI { #ci }
 
-- A draft PR runs the PR title check and the manifest statistics only, and skips
-  the CPU checks and GPU smoke tests below. They run once the PR is marked
-  **Ready for review**.
+A PR to `main` runs these checks:
+
+- The PR title check and the manifest statistics run on draft PRs too. The CPU checks and GPU
+  smoke tests below run once the PR is marked **Ready for review**.
 - The CPU checks are pre-commit, gitleaks, manifest validation, actionlint, the
   compile contract check, the off-CUDA tests and the packaging check, plus the benchmark
   contract tests when a change touches the benchmarks.
 - The GPU smoke tests run once pre-commit, gitleaks and actionlint pass, scoped by
   the files the PR changes. A PR that changes no Python, manifest or native source
-  skips them.
+  skips them, unless its author has no write access and it changes build or workflow files.
+- The SGLang and vLLM plugin tests run when a change touches `integrations/` or
+  `src/tileops/models/`, on draft PRs too.
 
 ## FAQ { #faq }
 

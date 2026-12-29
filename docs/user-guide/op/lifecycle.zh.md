@@ -39,7 +39,7 @@
 - **不属于 manifest 参数的派生属性，可以在 `super().__init__` 之后赋值。** 例如池化 op 按维度展开的 kernel 大小。
 - **组合 op 在 `super().__init__` 之后，通过 `delegate_for` 构造子 op。**
 
-**构造参数：** 构造接收 manifest 参数、执行策略 `target`，以及 `injected_parameters` 列出的额外参数。调优不是构造参数，构造后用 `request_tune()` 请求。调用张量携带的以下两类事实不作为构造参数：
+**构造参数：** 构造接收 manifest 参数、执行策略 `target`，以及类列出的[额外参数](#extra-params)。调优不是构造参数，构造后用 `request_tune()` 请求。调用张量携带的以下两类事实不作为构造参数：
 
 1. **张量的 shape。** 张量携带的维度随调用到达。构造时再接收一次，实例就可能与传入的张量不一致。
 1. **输入张量的 dtype。**
@@ -52,7 +52,9 @@
 - **manifest 把一个维度或 dtype 声明为参数时，它是构造参数。**
     - `GEMMFP8FwdOp` 在构造时接收输出 dtype `out_dtype`。
     - `ProdFwdOp` 在构造时接收累加使用的 `dtype`，覆盖基类上默认为 `None` 的 `dtype`。
-- **额外参数：** 类属性 `injected_parameters` 列出构造函数在 manifest 参数与执行策略之外允许的参数名，例如 `FusedMoEFwdOp` 的 `experts`。它只是 manifest validator 的白名单；参数由 family 自己定义和使用，不是基类的扩展机制。
+- **额外参数：**{ #extra-params } 两个类属性列出 manifest 没有声明的构造参数。manifest validator 只接受列出的名字，参数由 op 自己定义和使用。
+    - `injected_parameters` 列出调用方传入的实现对象，例如 `FusedMoEFwdOp` 的 `experts`。
+    - `launch_parameters` 列出启动选项，它们改变 kernel 的启动方式，不改变计算内容。目前只有 `pdl` 一项，只能以关键字传入，默认为 `False`，见 [Programmatic dependent launch](../../api/index.md#pdl)。
 
 **构造不探测设备：**
 

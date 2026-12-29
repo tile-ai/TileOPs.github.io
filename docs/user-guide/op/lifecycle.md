@@ -53,7 +53,7 @@ target's builder to build the kernel, see [§ 4](#target).
 - **A composite op builds its sub-ops through `delegate_for` after `super().__init__`.**
 
 **Construction parameters:** construction takes the manifest parameters, the execution policy
-`target`, and the extra parameters `injected_parameters` lists. Tuning is not a construction
+`target`, and the [extra parameters](#extra-params) the class lists. Tuning is not a construction
 parameter; it is requested after construction with `request_tune()`. Two kinds of fact the
 call's tensors carry are not construction parameters:
 
@@ -75,11 +75,14 @@ Exceptions and additions:
     - `GEMMFP8FwdOp` takes the output dtype `out_dtype` at construction.
     - `ProdFwdOp` takes the accumulation `dtype` at construction, overriding the base class's
       `dtype`, which defaults to `None`.
-- **Extra parameters:** the class attribute `injected_parameters` lists the parameter names a
-  constructor may take beyond the manifest parameters and the execution policy, such as
-  `FusedMoEFwdOp`'s `experts`. It is only the manifest validator's allowlist; the family
-  defines and uses the parameters, and they are not an extension mechanism of the base
-  class.
+- **Extra parameters:**{ #extra-params } two class attributes list the constructor parameters
+  the manifest does not declare. The manifest validator accepts only the listed names; the op
+  defines and uses the parameters.
+    - `injected_parameters` names implementation objects the caller passes, such as
+      `FusedMoEFwdOp`'s `experts`.
+    - `launch_parameters` names launch options, which change how kernels launch and not what
+      they compute. The one option is `pdl`, keyword-only and `False` by default; see
+      [Programmatic dependent launch](../../api/index.md#pdl).
 
 **Construction probes no device:**
 

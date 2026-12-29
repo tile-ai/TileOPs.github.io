@@ -27,21 +27,20 @@ docker run --rm -it --gpus all \
 pip install -e . --no-deps --no-build-isolation
 ```
 
-- dev 镜像发布在 [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev)，tag 写明 CUDA、PyTorch 与 TileLang 的版本，格式为 `cuda<版本>-torch<版本>-tilelang<版本>`。
-- 拉取的 tag 中 TileLang 版本应与 `main` 上 `pyproject.toml` 固定的 `tilelang` 版本一致，不用浮动 tag。上面的命令使用的是当前的 tag。
-- 镜像包含 CUDA、PyTorch、TileLang 与测试工具，与 CI 的 GPU runner 出自同一构建流程。
-- `--no-deps` 跳过依赖的解析与安装，直接使用镜像中已有的依赖。
+- 镜像发布在 [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev)，tag 的格式为 `cuda<版本>-torch<版本>-tilelang<版本>`，其中 TileLang 版本与 `main` 上 `pyproject.toml` 固定的 `tilelang` 版本一致。
+- 镜像包含 CUDA、PyTorch、TileLang 与测试工具。CI 的 GPU 任务在 dev 镜像中运行。
+- `--no-deps` 保留镜像中已有的依赖。
 
-开发推理引擎集成时使用另外两个镜像，其中包含引擎，TileOPs 以 editable 方式安装在 `/workspace/TileOPs`：
+同一个包中另有两个 tag 包含推理引擎，TileOPs 以 editable 方式安装在 `/workspace/TileOPs`：
 
-| 引擎 | 镜像 |
-| --- | --- |
-| SGLang | `tileops-dev` 中带 `sglang<版本>-` 前缀的 tag |
-| vLLM | 由 [`.github/vllm/Dockerfile`](https://github.com/tile-ai/TileOPs/blob/main/.github/vllm/Dockerfile) 构建 |
+| 引擎 | tag 前缀 | 命令 |
+| --- | --- | --- |
+| SGLang | `sglang<版本>-` | [SGLang dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image) |
+| vLLM | `vllm<版本>-` | [vLLM dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#vllm-dev-image) |
 
-具体命令见仓库的 [development.md](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image)。这两个镜像内用 `uv pip install` 安装软件包，它会应用镜像中的版本覆盖。
+这两个镜像内用 `uv pip install` 安装软件包，它会应用镜像中的版本覆盖。
 
-dev 镜像不包含 pre-commit。以下命令在宿主机或另一个已安装 Python 的环境中执行：
+dev 镜像不包含 pre-commit，它安装在宿主机或另一个 Python 环境中：
 
 ```bash
 pip install pre-commit
@@ -164,9 +163,12 @@ python scripts/test_node_delta.py --base upstream/main
 
 ### CI { #ci }
 
-- Draft PR 只运行 PR 标题检查与 manifest 统计，跳过下面的 CPU 检查与 GPU smoke 测试。PR 转为 **Ready for review** 后，这些检查才会运行。
+提交到 `main` 的 PR 运行以下检查：
+
+- PR 标题检查与 manifest 统计在 draft PR 上也会运行。下面的 CPU 检查与 GPU smoke 测试在 PR 转为 **Ready for review** 后运行。
 - CPU 检查包括 pre-commit、gitleaks、manifest 校验、actionlint、编译约定检查、CUDA 之外的测试与打包检查；改动涉及 benchmark 时，另含 benchmark 约定测试。
-- GPU smoke 测试在 pre-commit、gitleaks 与 actionlint 通过后运行，测试范围由改动的文件决定。没有改动 Python、manifest 或原生代码的 PR 跳过 GPU smoke。
+- GPU smoke 测试在 pre-commit、gitleaks 与 actionlint 通过后运行，测试范围由改动的文件决定。没有改动 Python、manifest 或原生代码的 PR 跳过 GPU smoke；作者没有写权限、且改动了构建或 workflow 文件的 PR 仍会运行。
+- 改动涉及 `integrations/` 或 `src/tileops/models/` 时，运行 SGLang 与 vLLM 插件的测试，draft PR 也会运行。
 
 ## 常见问题 { #faq }
 

@@ -42,7 +42,7 @@ An op instance is constructed once and called many times:
 - **Passed at construction:**
     - the parameters the manifest declares;
     - the execution policy `target`;
-    - for a few ops, extra parameters their family defines, described below.
+    - for a few ops, [extra parameters](lifecycle.md#extra-params) the manifest does not declare.
 - **Known only at each call:** the shapes and dtypes of the tensors the call passes, and the
   values of the call-time scalars, such as `ClampFwdOp`'s `min` passed as a number. The
   call decides them, so they are not construction parameters.
@@ -54,15 +54,6 @@ An op instance is constructed once and called many times:
   facts the build compiles for; a kernel a target builds is cached by
   the call's device, the description of each input and the manifest parameters. See
   [Construction and calls § Kernel cache](lifecycle.md#kernel).
-
-**Extra construction parameters:** the class attribute `injected_parameters` is the manifest
-validator's allowlist.
-
-- Of the constructor parameters the manifest does not declare, only those listed here are
-  allowed, besides the execution policy `target`.
-- The family defines and uses these parameters; they are not an extension mechanism of the
-  base class, which only lets their names through.
-- MoE's `FusedMoE` lists `experts`.
 
 ## 3. The lifecycle of an op {#lifecycle}
 
@@ -186,7 +177,7 @@ The base class's members fall into three layers by who uses them:
 | --- | --- | --- | --- |
 | 1 | `Op.__init__(*, target=None)` | • Called as `super().__init__(...)` once the subclass has assigned its manifest parameters<br>• Derived attributes and sub-ops are built after it | [Construction and calls § Construction](lifecycle.md#construct) |
 | 2 | `kernel_types`, `interfaces` | The subclass's kernel interfaces and implementations | [Construction and calls § Kernel cache](lifecycle.md#kernel) |
-| 3 | `injected_parameters` | • The manifest validator's allowlist: the parameter names a constructor may take beyond the manifest parameters and the execution policy<br>• The family defines and uses the parameters; they are not an extension mechanism of the base class | [Construction and calls § Construction](lifecycle.md#construct) |
+| 3 | `injected_parameters`, `launch_parameters` | The constructor parameters the manifest does not declare, besides `target` | [Construction and calls § Construction](lifecycle.md#extra-params) |
 | 4 | `dtype` | • Declared on the base class with default `None`<br>• A subclass taking a `dtype` construction parameter overrides it | [Construction and calls § Construction](lifecycle.md#construct) |
 | 5 | `forward` | The computation, the one method every op writes; the base class runs it inside `_execute`, which, with a compile boundary, the generated `_call_boundary` reaches directly or through the custom op | [Construction and calls § Call entry points](lifecycle.md#entry) |
 | 6 | `kernel_for(interface, call)`, `call_spec(interface, call)`, `key_for(interface, call)` | • `kernel_for` gets the entry that serves this call; its `call` is a function returning the call spec<br>• `call_spec` returns the call spec the plan holds, for a `forward` that reads it<br>• `key_for` returns only the selected implementation's key and builds no entry; tests use it to check the selection | [Construction and calls § Kernel cache](lifecycle.md#kernel) |

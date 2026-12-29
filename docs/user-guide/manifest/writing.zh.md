@@ -88,7 +88,7 @@ SiLUAndMulFwdOp:
 `signature.params` 与 `__init__` 的参数表一一对应。构造参数声明 `type`，以及可选的 `default` 与 `kw_only`（表示只能以关键字方式传入）。张量不作为构造参数：每个张量都是调用期输入，声明在 `inputs` 中（见[第 5 节](#tensors)）。
 
 - 以 spec 为准。对于 `implemented` 的 op，validator 逐项比较 `params` 与 `__init__`，要求参数集合、顺序、`default` 与 `kw_only` 都相同。
-- 代码中可以额外出现的只有两类参数：所有 op 共有的执行策略参数 `target`，以 `*, target=None` 写在 manifest 参数之后；以及类属性 `injected_parameters` 列出的、由调用方注入的实现对象。
+- 代码在 manifest 参数之后只能增加执行策略参数：所有 op 共有的 `*, target=None`，以及类属性 `injected_parameters` 与 `launch_parameters` 列出的[额外参数](../op/lifecycle.md#extra-params)。
 - `forward` 的参数表以未声明 `kw_only` 的调用期输入开头，按顺序排列；其后是只能以关键字传入的部分，先是输出缓冲 `out`，再是声明了 `kw_only` 的输入。`forward` 可以在其后追加由代码定义的执行参数，这些参数不属于签名。
 
 构造参数可以直接出现在类型中，不需要额外标注：

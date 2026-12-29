@@ -1,13 +1,11 @@
 # Transform Operators
 
-An orthogonal transform along one axis. A transform rotates a tensor before it is
-quantized; the quantization that follows one is on the
-[Quantization](quantization.md) page.
+Orthogonal transforms along one axis, which rotate a tensor before it is quantized. The
+quantization ops are on the [Quantization](quantization.md) page.
 
 ## Walsh-Hadamard
 
-The rotation step of rotation-based quantization, which spreads outliers across
-channels so a lower bit width stays accurate.
+The rotation spreads outliers across channels, which keeps a lower bit width accurate.
 
 ::: tileops.transform.HadamardTransformFwdOp
     options:
