@@ -81,8 +81,11 @@ Exceptions and additions:
     - `injected_parameters` names implementation objects the caller passes, such as
       `FusedMoEFwdOp`'s `experts`.
     - `launch_parameters` names launch options, which change how kernels launch and not what
-      they compute. The one option is `pdl`, keyword-only and `False` by default; see
-      [Programmatic dependent launch](../../api/index.md#pdl).
+      they compute. The one option is `pdl` (programmatic dependent launch), keyword-only and
+      `False` by default: the kernel may start before the previous one on the stream ends, and
+      lets the next one start early. Results are guaranteed only when the next kernel waits: one
+      launched without PDL does, and so does a TileLang kernel built with `T.pdl_sync()`;
+      TileLang launches every cluster kernel as PDL, so one built without it does not.
 
 **Construction probes no device:**
 

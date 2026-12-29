@@ -54,7 +54,7 @@
     - `ProdFwdOp` 在构造时接收累加使用的 `dtype`，覆盖基类上默认为 `None` 的 `dtype`。
 - **额外参数：**{ #extra-params } 两个类属性列出 manifest 没有声明的构造参数。manifest validator 只接受列出的名字，参数由 op 自己定义和使用。
     - `injected_parameters` 列出调用方传入的实现对象，例如 `FusedMoEFwdOp` 的 `experts`。
-    - `launch_parameters` 列出启动选项，它们改变 kernel 的启动方式，不改变计算内容。目前只有 `pdl` 一项，只能以关键字传入，默认为 `False`，见 [Programmatic dependent launch](../../api/index.md#pdl)。
+    - `launch_parameters` 列出启动选项，它们改变 kernel 的启动方式，不改变计算内容。目前只有 `pdl`（programmatic dependent launch）一项，只能以关键字传入，默认为 `False`：kernel 可以在 stream 上的前一个 kernel 结束之前启动，并允许下一个 kernel 提前启动。只有下一个 kernel 会等待时，结果才有保证：不以 PDL 启动的 kernel 会等待，用 `T.pdl_sync()` 构建的 TileLang kernel 也会等待；TileLang 以 PDL 启动所有 cluster kernel，其中没有用 `T.pdl_sync()` 构建的不会等待。
 
 **构造不探测设备：**
 

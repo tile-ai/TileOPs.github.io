@@ -35,20 +35,6 @@ d = op(a, b)                         # the first call builds the kernel
 | [Models](models.md) | published models composed from the ops, and serving them in SGLang and vLLM |
 | [Trace](trace.md) | the in-kernel timeline tracer, a tool rather than an op |
 
-## Programmatic dependent launch { #pdl }
-
-`GEMMFwdOp`, `GEMMFP8FwdOp`, `RMSNormGatedFwdOp` and `HyperConnectionPostPreFwdOp` take
-`pdl=True`, which launches the calls named in the op's docstring as programmatic dependent
-launches (PDL). Such a kernel may start while the previous kernel on the stream is still
-running, and lets the next kernel start early.
-
-Results are guaranteed only when the next kernel on the stream waits for this one:
-
-- A TileLang kernel built with `T.pdl_sync()` waits, and so does any kernel launched
-  without PDL.
-- TileLang launches every cluster kernel as PDL. A cluster kernel built without
-  `T.pdl_sync()` does not wait.
-
 ## Related pages
 
 | Topic | Page |
