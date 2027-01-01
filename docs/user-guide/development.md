@@ -210,8 +210,8 @@ A PR to `main` runs these checks:
   the files the PR changes. A PR that changes no Python, manifest or native source
   skips them, unless its author has no write access and it changes build or workflow files.
 - The SGLang and vLLM plugin tests run when a change touches `integrations/` or
-  `src/tileops/models/`, on draft PRs too. The vLLM plugin's CUDA tests run with the GPU
-  smoke tests instead, when their scope is `full-smoke`.
+  `src/tileops/models/`, on draft PRs too. The vLLM plugin's CUDA tests are part of the
+  GPU smoke tests.
 
 ## FAQ { #faq }
 
