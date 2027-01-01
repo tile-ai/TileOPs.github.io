@@ -225,7 +225,7 @@ What a call returns follows from these declarations:
 - an op with several outputs returns a tuple with one slot per declared output, in declaration order, and an absent `nullable` output is `None` in its slot;
 - an op whose only effect is writing its inputs declares no outputs and returns `None`.
 
-A tensor a call writes, `out` or a written input, shares no byte with another call tensor unless it lists that input in `overlaps`; a call that breaks this raises `CheckError` before anything runs. The check compares the bytes each tensor covers, strides included, so two slices holding different columns of one row-major buffer do not overlap; two views it cannot prove disjoint count as overlapping. An entry lists an input only when every implementation finishes reading it before writing the tensor, such as a composite op whose earlier stage alone reads it.
+A tensor a call writes, `out` or a written input, shares no byte with another call tensor unless it lists that input in `overlaps`; a call that breaks this raises `CheckError` before anything runs. The check compares the bytes each tensor covers, strides included, so two slices holding different columns of one row-major buffer do not overlap; two views it cannot prove disjoint count as overlapping. No two elements of a written tensor share an address, so an expanded view, for example, is rejected with the same error. An entry lists an input only when every implementation finishes reading it before writing the tensor, such as a composite op whose earlier stage alone reads it.
 
 The `inplace` parameter of activation functions is an example:
 

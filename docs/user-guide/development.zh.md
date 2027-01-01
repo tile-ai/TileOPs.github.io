@@ -168,7 +168,7 @@ python scripts/test_node_delta.py --base upstream/main
 - PR 标题检查与 manifest 统计在 draft PR 上也会运行。下面的 CPU 检查与 GPU smoke 测试在 PR 转为 **Ready for review** 后运行。
 - CPU 检查包括 pre-commit、gitleaks、manifest 校验、actionlint、编译约定检查、CUDA 之外的测试与打包检查；改动涉及 benchmark 时，另含 benchmark 约定测试。
 - GPU smoke 测试在 pre-commit、gitleaks 与 actionlint 通过后运行，测试范围由改动的文件决定。没有改动 Python、manifest 或原生代码的 PR 跳过 GPU smoke；作者没有写权限、且改动了构建或 workflow 文件的 PR 仍会运行。
-- 改动涉及 `integrations/` 或 `src/tileops/models/` 时，运行 SGLang 与 vLLM 插件的测试，draft PR 也会运行。
+- 改动涉及 `integrations/` 或 `src/tileops/models/` 时，运行 SGLang 与 vLLM 插件的测试，draft PR 也会运行。vLLM 插件的 CUDA 测试改在测试范围为 `full-smoke` 的 GPU smoke 中运行。
 
 ## 常见问题 { #faq }
 
