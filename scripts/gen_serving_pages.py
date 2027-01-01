@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from collections import OrderedDict
 
@@ -346,6 +347,108 @@ def speed_section(result):
     return "\n".join(out) + "\n"
 
 
+# The chat template's turn markers, stripped so a prompt reads as the question
+# it is. The role a marker opens goes with it — `<|im_start|>user` leaves a bare
+# "user" on its own line otherwise — and so does an empty reasoning block.
+_TURN_OPEN = re.compile(r"<\|[^|>]*\|>[ \t]*(?:system|user|assistant|tool)[ \t]*\n?")
+_TEMPLATE_MARK = re.compile(r"<\|[^|>]*\|>")
+_EMPTY_THINK = re.compile(r"<think>\s*</think>", re.DOTALL)
+# Past this, a prompt or an answer is cut: the page shows what was generated,
+# not the corpus a long-context case was generated from.
+_EXCERPT = 1400
+
+
+def readable(text):
+    """Turn markers stripped, trimmed, and cut if it runs long.
+
+    Returns the text and whether it was cut.
+    """
+    text = _TEMPLATE_MARK.sub("", _TURN_OPEN.sub("", text or ""))
+    text = _EMPTY_THINK.sub("", text).strip()
+    if len(text) > _EXCERPT:
+        return text[:_EXCERPT].rstrip() + "\n…", True
+    return text, False
+
+
+def turn(role, text, note="", summary=None):
+    """One side of an exchange, as its own block inside the case card.
+
+    With a `summary`, the text is folded behind it: a long-context prompt is
+    tens of thousands of characters, and a card that opens with all of them is
+    not a card.
+    """
+    label = f'<span class="gen-role">{role}</span>'
+    if note:
+        label += f'<span class="gen-note">{note}</span>'
+    body = f'<div class="gen-text">{_esc(text)}</div>'
+    if summary:
+        # The caret is an element of its own: the theme styles `summary::after`
+        # as the admonition chevron, and a pseudo-element here fights it.
+        body = (f'<details class="gen-long"><summary><span class="gen-caret"></span>'
+                f'{_esc(summary)}</summary>{body}</details>')
+    return f'<div class="gen-turn gen-{role.lower()}">{label}{body}</div>'
+
+
+def strip_markers(text):
+    """Turn markers stripped and trimmed, with nothing cut."""
+    text = _TEMPLATE_MARK.sub("", _TURN_OPEN.sub("", text or ""))
+    return _EMPTY_THINK.sub("", text).strip()
+
+
+def generation_section(result):
+    """The answers the run came back with, for the cases a reader can read.
+
+    This section is the generated text, not the verdict on it: whether a case
+    passed is two sections up, in the accuracy table, and repeating it on every
+    card here would turn a page of answers back into a page of CI output.
+
+    The page boundary cases are left out: their prompts differ by one token to
+    land a page edge, and their continuations say nothing a reader can judge.
+    A needle case shows its answer and the size of the haystack, never the
+    haystack.
+
+    Every answer is escaped and shown as the text the model emitted, code
+    fences and all. Rendering it as Markdown would dress up whatever the model
+    wrote and let its markup act on the page; what is interesting here is what
+    came out, not how it looks once a renderer has been at it.
+    """
+    shown = [c for c in result.get("cases", []) if c.get("kind") in ("readable", "needle")]
+    if not shown:
+        return ""
+
+    cards = []
+    for i, case in enumerate(shown):
+        # A colour per card, from the chart's series in their validated order,
+        # so a page of answers is not one grey slab.
+        hue = i % len(_SERIES) + 1
+        head = (f'<div class="gen-head"><span class="gen-id">{_esc(case["id"])}</span>'
+                f'<span class="gen-meta">{count(case.get("prompt_tokens"))} prompt tokens '
+                f'&rarr; {count(case.get("completion_tokens"))} generated</span></div>')
+
+        if case.get("kind") == "needle":
+            # The haystack in full, folded: the point of the case is that the
+            # marker was found somewhere in all of it, which a reader can only
+            # judge by being able to look.
+            full = strip_markers(case.get("input_text"))
+            prompt = turn("Prompt", full, "folded",
+                          summary=f"{len(full):,} characters, one marker buried in them "
+                                  f"\u2014 show the prompt")
+        else:
+            text, cut = readable(case.get("input_text"))
+            prompt = turn("Prompt", text, "excerpt" if cut else "")
+        answer, cut = readable(case.get("output_text"))
+        cards.append(f'<div class="gen-case gen-hue-{hue}">{head}{prompt}'
+                     f'{turn("Answer", answer, "excerpt" if cut else "")}</div>')
+
+    return "\n".join([
+        "#### Generation", "",
+        "What the run actually got back, not a sample picked afterwards. Each prompt has "
+        "the chat template's turn markers stripped; each answer is the text the model "
+        "emitted, unrendered.", "",
+        '<div class="gen-cases">', *cards, "</div>", "",
+    ])
+
+
 def correctness_section(result):
     """The case and scenario checks, and what a check means."""
     summary = result["summary"]
@@ -389,11 +492,10 @@ def correctness_section(result):
     return "\n".join([
         "#### Accuracy", "",
         f"**{passed} of {total} checks passed.**", "",
-        f"{name}'s own model scores every token TileOPs produced. A token fails when its "
-        f"log-probability sits more than {threshold} below the engine's first choice, and "
-        f"a check fails when any of its tokens does.", "",
-        "`Off top-1` counts the tokens that were not the engine's first choice. `Max gap` "
-        "is the largest of their log-probability gaps.", "",
+        f"{name}'s own model scores every token TileOPs produced, and a check fails on a "
+        f"token it scores more than {threshold} below its own first choice.", "",
+        "`Off top-1` counts the tokens that were not that first choice. `Max gap` is the "
+        "largest of their log-probability gaps.", "",
         html_table(header, rows),
     ]) + "\n"
 
@@ -429,7 +531,7 @@ def environment_section(result):
 
 
 def run_block(result):
-    """One run under one engine: what it ran on, then latency, then accuracy.
+    """One run under one engine: what it ran on, then latency, accuracy, answers.
 
     The heading names the engine alone. Which checkpoint and which version are
     the first line under it, where they read as prose rather than stretching
@@ -441,7 +543,8 @@ def run_block(result):
         parts += ['!!! warning "This run did not pass"', "",
                   f"    The run ended as `{result['run'].get('status')}` at stage "
                   f"`{result['run'].get('stage')}`.", ""]
-    parts += [environment_section(result), speed_section(result), correctness_section(result)]
+    parts += [environment_section(result), speed_section(result),
+              correctness_section(result), generation_section(result)]
     return "\n".join(parts)
 
 

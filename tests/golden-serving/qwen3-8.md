@@ -58,11 +58,11 @@ Not measured: `coding-agent`: fewer than three valid requests.
 
 #### Accuracy
 
-**3 of 4 checks passed.**
+**5 of 6 checks passed.**
 
-SGLang's own model scores every token TileOPs produced. A token fails when its log-probability sits more than 0.25 below the engine's first choice, and a check fails when any of its tokens does.
+SGLang's own model scores every token TileOPs produced, and a check fails on a token it scores more than 0.25 below its own first choice.
 
-`Off top-1` counts the tokens that were not the engine's first choice. `Max gap` is the largest of their log-probability gaps.
+`Off top-1` counts the tokens that were not that first choice. `Max gap` is the largest of their log-probability gaps.
 
 <div class="datatable serving">
 <table>
@@ -72,8 +72,26 @@ SGLang's own model scores every token TileOPs produced. A token fails when its l
 <tbody>
 <tr><td class="wl-name"><code>capital</code></td><td class="colsep">case</td><td>24</td><td>8</td><td>0</td><td>0.000</td><td class="colsep-l">pass</td></tr>
 <tr><td class="wl-name"><code>page-65</code></td><td class="colsep">case</td><td>65</td><td>130</td><td>3</td><td>0.026</td><td class="colsep-l">pass</td></tr>
+<tr><td class="wl-name"><code>needle-8k</code></td><td class="colsep">case</td><td>8,192</td><td>9</td><td>0</td><td>0.000</td><td class="colsep-l">pass</td></tr>
+<tr><td class="wl-name"><code>code-fib</code></td><td class="colsep">case</td><td>31</td><td>76</td><td>1</td><td>0.080</td><td class="colsep-l">pass</td></tr>
 <tr><td class="wl-name"><code>chat-short</code></td><td class="colsep">scenario</td><td>1,020</td><td>129</td><td>0</td><td>0.000</td><td class="colsep-l">pass</td></tr>
 <tr><td class="wl-name"><code>chat-long</code></td><td class="colsep">scenario</td><td>6,909</td><td>350</td><td>7</td><td>0.410</td><td class="colsep-l check-fail">fail</td></tr>
 </tbody>
 </table>
+</div>
+
+#### Generation
+
+What the run actually got back, not a sample picked afterwards. Each prompt has the chat template's turn markers stripped; each answer is the text the model emitted, unrendered.
+
+<div class="gen-cases">
+<div class="gen-case gen-hue-1"><div class="gen-head"><span class="gen-id">capital</span><span class="gen-meta">24 prompt tokens &rarr; 8 generated</span></div><div class="gen-turn gen-prompt"><span class="gen-role">Prompt</span><div class="gen-text">What is the capital of France? Answer in one sentence.</div></div><div class="gen-turn gen-answer"><span class="gen-role">Answer</span><div class="gen-text">The capital of France is Paris.</div></div></div>
+<div class="gen-case gen-hue-2"><div class="gen-head"><span class="gen-id">needle-8k</span><span class="gen-meta">8,192 prompt tokens &rarr; 9 generated</span></div><div class="gen-turn gen-prompt"><span class="gen-role">Prompt</span><span class="gen-note">folded</span><details class="gen-long"><summary><span class="gen-caret"></span>2,999 characters, one marker buried in them — show the prompt</summary><div class="gen-text">documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation.</div></details></div><div class="gen-turn gen-answer"><span class="gen-role">Answer</span><div class="gen-text">7391-KESTREL</div></div></div>
+<div class="gen-case gen-hue-3"><div class="gen-head"><span class="gen-id">code-fib</span><span class="gen-meta">31 prompt tokens &rarr; 76 generated</span></div><div class="gen-turn gen-prompt"><span class="gen-role">Prompt</span><div class="gen-text">Write a Python function returning the n-th Fibonacci number.</div></div><div class="gen-turn gen-answer"><span class="gen-role">Answer</span><div class="gen-text">```python
+def fib(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+```</div></div></div>
 </div>

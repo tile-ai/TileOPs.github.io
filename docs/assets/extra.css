@@ -12,10 +12,10 @@
   /* The serving charts' categorical series, light mode. See the chart section
      below for why the order is fixed. */
   --tf-chart-ink: #3b3a42;
-  --tf-chart-s1: #2a78d6;
-  --tf-chart-s2: #eb6834;
-  --tf-chart-s3: #1baf7a;
-  --tf-chart-s4: #eda100;
+  --tf-chart-s1: #5b5bd6;
+  --tf-chart-s2: #e0566f;
+  --tf-chart-s3: #0d9488;
+  --tf-chart-s4: #d97706;
   --tf-chart-badge: #ffffff;
   --tf-paper: #f5f3f8;
   --tf-paper-2: #e9e5f1;
@@ -2034,20 +2034,28 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 /* Serving charts: the SVG scripts/gen_serving_pages.py writes. The palette is
  * at the top of the sheet with the other colours; the dark steps are below.
  *
- * Four categorical hues in a fixed order, not the theme's deep purple and
- * teal: a bar is a filled area the width of the page, and a colour that reads
- * well as a 2px accent reads as a slab at that size. The order is the
- * colour-blindness safety mechanism — adjacent pairs were validated for
- * deuteranopia, protanopia and tritanopia separation in both modes (worst
- * adjacent CVD ΔE 9.1 light, 8.4 dark), so a series takes the next slot rather
- * than a colour picked to look good beside the last one.
+ * Four categorical hues in a fixed order. Indigo leads, close enough to the
+ * theme's purple to belong to the page and far enough from a stock blue not to
+ * read as a spreadsheet; rose answers it, where the orange a blue usually gets
+ * paired with would date the chart. A bar is a filled area the width of the
+ * page, so these are full colours, not the tints a 2px accent can get away
+ * with.
+ *
+ * The order is the colour-blindness safety mechanism, not a preference:
+ * adjacent pairs were validated for deuteranopia, protanopia and tritanopia
+ * separation in both modes. The two slots on screen today separate by ΔE 19.1
+ * light and 18.2 dark; the worst adjacent pair across all four — slots 2 and
+ * 3, which only meet once a third engine is measured — sits at 7.8 and 6.2,
+ * inside the band that the direct labels on every bar make legal. A series
+ * takes the next slot rather than a colour picked to look good beside the
+ * last one.
  */
 [data-md-color-scheme="slate"] {
   --tf-chart-ink: #d6d5dd;
-  --tf-chart-s1: #3987e5;
-  --tf-chart-s2: #d95926;
-  --tf-chart-s3: #199e70;
-  --tf-chart-s4: #c98500;
+  --tf-chart-s1: #7b75e8;
+  --tf-chart-s2: #e05c74;
+  --tf-chart-s3: #109c82;
+  --tf-chart-s4: #c07712;
   --tf-chart-badge: #12141a;
 }
 
@@ -2154,4 +2162,223 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 .md-typeset .datatable.serving table:not([class]) .check-fail {
   color: #b3261e;
   font-weight: 700;
+}
+
+/* Generation cards: one exchange per card, written by
+ * scripts/gen_serving_pages.py. The prompt is a person's question and wears
+ * the body face; the answer is the model's raw output and wears the mono face
+ * with its newlines kept, so a code fence the model emitted shows up as the
+ * fence it wrote rather than as a rendered block.
+ *
+ * Each card takes one of the chart's series as its own colour — the rail down
+ * its left, its name chip, and its answer label — so a run of answers reads as
+ * four cards rather than one grey column. The wash beside each hue is a fixed
+ * tint of it: `color-mix()` is off the table here (an engine that cannot parse
+ * it drops the whole declaration and the chip loses its ground).
+ */
+.md-typeset .gen-cases {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+  margin: 1.3em 0;
+}
+
+.md-typeset .gen-case {
+  --gen-hue: var(--tf-chart-s1);
+  --gen-wash: #ececfa;
+  border: 1px solid rgba(26, 23, 32, 0.12);
+  border-left: 3px solid var(--gen-hue);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.md-typeset .gen-hue-2 {
+  --gen-hue: var(--tf-chart-s2);
+  --gen-wash: #fceaed;
+}
+
+.md-typeset .gen-hue-3 {
+  --gen-hue: var(--tf-chart-s3);
+  --gen-wash: #e3f4f2;
+}
+
+.md-typeset .gen-hue-4 {
+  --gen-hue: var(--tf-chart-s4);
+  --gen-wash: #fbf0e1;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .gen-case {
+  --gen-wash: #201f3a;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-md-color-scheme="slate"] .md-typeset .gen-hue-2 {
+  --gen-wash: #331d24;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .gen-hue-3 {
+  --gen-wash: #122a27;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .gen-hue-4 {
+  --gen-wash: #2e2211;
+}
+
+.md-typeset .gen-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4em 0.8em;
+  padding: 0.5em 0.9em;
+  border-bottom: 1px solid rgba(26, 23, 32, 0.1);
+}
+
+/* The case's name, on its card's own colour. */
+.md-typeset .gen-id {
+  padding: 0.12em 0.6em;
+  border-radius: 3px;
+  background: var(--gen-wash);
+  color: var(--gen-hue);
+  font-family: var(--tf-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.md-typeset .gen-meta {
+  color: var(--tf-muted);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A turn is a label column and a text column: the label is narrow and fixed so
+ * the prompt and the answer start at the same place down the card.
+ */
+.md-typeset .gen-turn {
+  display: grid;
+  grid-template-columns: 5em 1fr;
+  gap: 0 0.9em;
+  padding: 0.75em 0.9em;
+}
+
+.md-typeset .gen-turn + .gen-turn {
+  border-top: 1px solid rgba(26, 23, 32, 0.1);
+}
+
+.md-typeset .gen-answer {
+  background: var(--gen-wash);
+}
+
+.md-typeset .gen-role {
+  color: var(--tf-muted);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* The answer is what the section is for, so its label carries the colour and
+ * the prompt's stays quiet.
+ */
+.md-typeset .gen-answer .gen-role {
+  color: var(--gen-hue);
+}
+
+.md-typeset .gen-note {
+  grid-column: 1;
+  color: var(--tf-muted);
+  font-size: 0.56rem;
+}
+
+.md-typeset .gen-text {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+
+.md-typeset .gen-answer .gen-text {
+  font-family: var(--tf-mono);
+  font-size: 0.68rem;
+}
+
+/* A folded prompt: the long-context haystack, there to be looked at but not to
+ * push the next card off the screen. The theme draws every `details` as an
+ * admonition — a ruled box with an icon and a heading-sized summary — which
+ * here would outweigh the card holding it, so the box is taken back off and
+ * the summary is a line of text with a marker of its own. The scroll box keeps
+ * an opened one to a screenful.
+ */
+.md-typeset details.gen-long {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: inherit;
+}
+
+.md-typeset details.gen-long > summary {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gen-hue);
+  cursor: pointer;
+  font-family: var(--md-text-font-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.md-typeset details.gen-long > summary::marker,
+.md-typeset details.gen-long > summary::-webkit-details-marker {
+  display: none;
+  content: "";
+}
+
+/* The theme's own icon and chevron, both absolutely positioned against the
+ * summary; neither has room in a card row.
+ */
+.md-typeset details.gen-long > summary::before {
+  display: none;
+}
+
+.md-typeset details.gen-long > summary::after {
+  display: none;
+}
+
+/* The disclosure triangle drawn from borders rather than set in type: the code
+ * face has no glyph for one, and a missing glyph is a tofu box.
+ */
+.md-typeset .gen-caret {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 0.5em;
+  border: 4px solid transparent;
+  border-left-color: currentcolor;
+  vertical-align: 0.05em;
+}
+
+.md-typeset details.gen-long[open] > summary {
+  margin-bottom: 0.6em;
+}
+
+.md-typeset details.gen-long[open] .gen-caret {
+  border-left-color: transparent;
+  border-top-color: currentcolor;
+  vertical-align: 0.2em;
+}
+
+.md-typeset details.gen-long .gen-text {
+  display: block;
+  max-height: 22em;
+  padding-right: 0.5em;
+  overflow-y: auto;
+  font-family: var(--tf-mono);
+  font-size: 0.64rem;
 }

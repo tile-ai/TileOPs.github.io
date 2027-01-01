@@ -96,7 +96,9 @@
      "completion_tokens": 8,
      "expect": "Paris",
      "expect_found": true,
-     "finish_reason": "stop"
+     "finish_reason": "stop",
+     "input_text": "<|im_start|>user\nWhat is the capital of France? Answer in one sentence.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+     "output_text": "The capital of France is Paris."
     },
     {
      "id": "page-65",
@@ -105,7 +107,31 @@
      "completion_tokens": 130,
      "expect": null,
      "expect_found": null,
-     "finish_reason": "length"
+     "finish_reason": "length",
+     "input_text": "### docs/design/ops-design.md\n\n# Op Interface Design\n\nEvery",
+     "output_text": " op is a slot in a pipeline."
+    },
+    {
+     "id": "needle-8k",
+     "kind": "needle",
+     "prompt_tokens": 8192,
+     "completion_tokens": 9,
+     "expect": "7391-KESTREL",
+     "expect_found": true,
+     "finish_reason": "stop",
+     "input_text": "<|im_start|>user\ndocumentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. <|im_end|>\n",
+     "output_text": "7391-KESTREL"
+    },
+    {
+     "id": "code-fib",
+     "kind": "readable",
+     "prompt_tokens": 31,
+     "completion_tokens": 76,
+     "expect": "def ",
+     "expect_found": false,
+     "finish_reason": "stop",
+     "input_text": "<|im_start|>user\nWrite a Python function returning the n-th Fibonacci number.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+     "output_text": "```python\ndef fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```"
     }
    ],
    "scores": [
@@ -138,6 +164,20 @@
      "not_top1": 7,
      "max_gap": 0.41,
      "status": "fail"
+    },
+    {
+     "case": "needle-8k",
+     "index": null,
+     "not_top1": 0,
+     "max_gap": 0.0,
+     "status": "pass"
+    },
+    {
+     "case": "code-fib",
+     "index": null,
+     "not_top1": 1,
+     "max_gap": 0.08,
+     "status": "pass"
     }
    ],
    "summary": {
@@ -146,14 +186,16 @@
     "decode_used_graph": true,
     "cases": {
      "capital": "pass",
-     "page-65": "pass"
+     "page-65": "pass",
+     "needle-8k": "pass",
+     "code-fib": "pass"
     },
     "scenarios": {
      "chat-short": "pass",
      "chat-long": "fail"
     },
-    "cases_passed": 3,
-    "cases_total": 4,
+    "cases_passed": 5,
+    "cases_total": 6,
     "perf": [
      {
       "impl": "tileops",
