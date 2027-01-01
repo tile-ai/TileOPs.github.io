@@ -213,8 +213,8 @@ _HEX40 = re.compile(r"\A[0-9a-f]{40}\Z")
 _DIGITS = re.compile(r"\A[0-9]{1,20}\Z")
 
 
-def grouped_bars(title, groups, series, *, label_width=104, bar_width=420):
-    """A horizontal grouped bar chart as inline SVG.
+def grouped_bars(caption, groups, series, *, label_width=102, bar_width=320):
+    """A horizontal grouped bar chart as inline SVG, captioned beneath.
 
     `groups` is a list of `(name, [(value, label, badge), ...])`, one bar per
     series. Bars are scaled within their group, not across the chart: request
@@ -222,38 +222,41 @@ def grouped_bars(title, groups, series, *, label_width=104, bar_width=420):
     and one shared scale leaves the short one a stub where the comparison that
     matters — the bars of one scenario against each other — cannot be read.
     A bar's `badge` is drawn inside it, at its end.
+
+    `caption` is a figure caption and the image's accessible name; it is not
+    set inside the drawing, where a line of bold type at chart scale carries
+    more weight than the bars it introduces.
     """
     if not any(isinstance(v, (int, float)) and v > 0
                for _, bars in groups for v, _, _ in bars):
         return ""
 
-    bar_h, gap, group_gap = 14, 4, 16
-    top = 38  # the title's line, then the legend's
+    bar_h, gap, group_gap = 10, 4, 14
+    # The legend's line. Its text sits on a baseline, so the line needs room
+    # above that baseline or the glyphs are clipped by the top of the viewBox.
+    top = 19
     group_h = len(series) * (bar_h + gap) - gap + group_gap
-    height = top + len(groups) * group_h + 4
-    width = label_width + bar_width + 90
+    height = top + len(groups) * group_h + 2
+    width = label_width + bar_width + 74
     x0 = label_width
 
     out = ['<figure class="perf-chart">',
-           f'<svg viewBox="0 0 {width} {height}" width="100%" height="{height}" '
-           f'role="img" aria-label="{_esc(title)}" xmlns="http://www.w3.org/2000/svg">',
-           f'<text x="0" y="10" class="perf-chart-title" fill="{_INK}">{_esc(title)}</text>']
+           f'<svg viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
+           f'role="img" aria-label="{_esc(caption)}" xmlns="http://www.w3.org/2000/svg">']
 
-    # The legend gets its own line under the title: a title long enough to be
-    # worth reading is long enough to run into a legend beside it.
     lx = 0
     for i, name in enumerate(series):
-        out.append(f'<rect x="{lx}" y="17" width="8" height="8" rx="2" '
+        out.append(f'<rect x="{lx}" y="2" width="7" height="7" rx="2" '
                    f'fill="{_SERIES[i % len(_SERIES)]}"/>')
-        out.append(f'<text x="{lx + 12}" y="25" class="perf-chart-legend" '
+        out.append(f'<text x="{lx + 10}" y="9" class="perf-chart-legend" '
                    f'fill="{_INK}">{_esc(name)}</text>')
-        lx += 21 + 6.4 * len(name)
+        lx += 18 + 5.6 * len(name)
 
     y = top
     for name, bars in groups:
         values = [v for v, _, _ in bars if isinstance(v, (int, float)) and v > 0]
         scale = max(values) if values else 1.0
-        out.append(f'<text x="0" y="{y + bar_h - 3}" class="perf-chart-label" '
+        out.append(f'<text x="0" y="{y + bar_h - 2}" class="perf-chart-label" '
                    f'fill="{_INK}">{_esc(name)}</text>')
         for i, (value, label, badge) in enumerate(bars):
             row = y + i * (bar_h + gap)
@@ -264,14 +267,14 @@ def grouped_bars(title, groups, series, *, label_width=104, bar_width=420):
             w = max(2.0, value / scale * bar_width)
             out.append(f'<rect x="{x0}" y="{row}" width="{w:.1f}" height="{bar_h}" '
                        f'rx="2" fill="{_SERIES[i % len(_SERIES)]}"/>')
-            out.append(f'<text x="{x0 + w + 6:.1f}" y="{row + bar_h - 3}" '
+            out.append(f'<text x="{x0 + w + 5:.1f}" y="{row + bar_h - 2}" '
                        f'class="perf-chart-value" fill="{_INK}">{_esc(label)}</text>')
             if badge:
-                out.append(f'<text x="{x0 + w - 7:.1f}" y="{row + bar_h - 3}" '
+                out.append(f'<text x="{x0 + w - 5:.1f}" y="{row + bar_h - 2}" '
                            f'class="perf-chart-badge" text-anchor="end">{_esc(badge)}</text>')
         y += group_h
 
-    out += ["</svg>", "</figure>"]
+    out += ["</svg>", f'<figcaption>{_esc(caption)}</figcaption>', "</figure>"]
     return "\n".join(out)
 
 
@@ -365,7 +368,9 @@ def speed_chart(result, name):
 
     if not groups:
         return ""
-    return grouped_bars("Request time, scaled within each scenario — lower is better",
+    return grouped_bars(f"Request time per scenario, TileOPs against {name}. Each "
+                        f"scenario is scaled to its own slower bar, so the lengths "
+                        f"compare within a row and not between rows.",
                         groups, ["TileOPs", name])
 
 

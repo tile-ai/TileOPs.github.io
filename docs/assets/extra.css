@@ -286,6 +286,9 @@ body,
   color: var(--md-default-fg-color);
   font-size: 0.78rem;
   line-height: 1.65;
+  /* The serving charts number themselves off this counter; see the chart
+     section near the end of the sheet. */
+  counter-reset: perf-fig;
 }
 
 /* Selection in the accent, strong enough to read against the tinted table
@@ -2059,19 +2062,44 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   --tf-chart-badge: #12141a;
 }
 
+/* The figures are numbered by the stylesheet, not by the renderer: a fragment
+ * does not know how many charts precede it on the page it is substituted into,
+ * and the counter carries across the runs a model page may hold. The counter
+ * is reset on `.md-typeset` where the body type is set.
+ */
 .md-typeset figure.perf-chart {
-  margin: 1.1em 0 1.4em;
-  width: 100%;
+  margin: 1.1em 0 1.5em;
+  counter-increment: perf-fig;
 }
 
+/* Drawn at its own size rather than stretched to the column: the bars are the
+ * figure, and a column twice their natural width does not make them read
+ * better. `height: auto` keeps the proportions when a narrow screen does have
+ * to shrink it.
+ */
 .md-typeset figure.perf-chart svg {
   display: block;
   max-width: 100%;
+  height: auto;
 }
 
-.md-typeset .perf-chart-title {
-  font-size: 0.7rem;
-  font-weight: 600;
+/* Flush with the left edge of the drawing it describes: the theme centres a
+ * figcaption under its figure, which leaves the caption starting in from the
+ * first bar and reading as though it belonged to something else.
+ */
+.md-typeset figure.perf-chart figcaption {
+  margin: 0.7em 0 0;
+  max-width: 34em;
+  color: var(--tf-muted);
+  font-size: 0.66rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.md-typeset figure.perf-chart figcaption::before {
+  color: var(--tf-ink);
+  content: "Fig. " counter(perf-fig) " — ";
+  font-weight: 700;
 }
 
 .md-typeset .perf-chart-legend {

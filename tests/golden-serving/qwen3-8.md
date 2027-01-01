@@ -22,25 +22,25 @@ All three are measured at the client, so each includes the request's own overhea
 Every time is in milliseconds, the median of 5 requests. `Tokens` is the scenario's prompt length and its output length. The speedup is SGLang's request time divided by ours.
 
 <figure class="perf-chart">
-<svg viewBox="0 0 614 138" width="100%" height="138" role="img" aria-label="Request time, scaled within each scenario — lower is better" xmlns="http://www.w3.org/2000/svg">
-<text x="0" y="10" class="perf-chart-title" fill="var(--tf-chart-ink)">Request time, scaled within each scenario — lower is better</text>
-<rect x="0" y="17" width="8" height="8" rx="2" fill="var(--tf-chart-s1)"/>
-<text x="12" y="25" class="perf-chart-legend" fill="var(--tf-chart-ink)">TileOPs</text>
-<rect x="65.80000000000001" y="17" width="8" height="8" rx="2" fill="var(--tf-chart-s2)"/>
-<text x="77.80000000000001" y="25" class="perf-chart-legend" fill="var(--tf-chart-ink)">SGLang</text>
-<text x="0" y="49" class="perf-chart-label" fill="var(--tf-chart-ink)">chat-short</text>
-<rect x="104" y="38" width="375.0" height="14" rx="2" fill="var(--tf-chart-s1)"/>
-<text x="485.0" y="49" class="perf-chart-value" fill="var(--tf-chart-ink)">1,751 ms</text>
-<text x="472.0" y="49" class="perf-chart-badge" text-anchor="end">1.12×</text>
-<rect x="104" y="56" width="420.0" height="14" rx="2" fill="var(--tf-chart-s2)"/>
-<text x="530.0" y="67" class="perf-chart-value" fill="var(--tf-chart-ink)">1,962 ms</text>
-<text x="0" y="97" class="perf-chart-label" fill="var(--tf-chart-ink)">chat-long</text>
-<rect x="104" y="86" width="378.1" height="14" rx="2" fill="var(--tf-chart-s1)"/>
-<text x="488.1" y="97" class="perf-chart-value" fill="var(--tf-chart-ink)">5,101 ms</text>
-<text x="475.1" y="97" class="perf-chart-badge" text-anchor="end">1.11×</text>
-<rect x="104" y="104" width="420.0" height="14" rx="2" fill="var(--tf-chart-s2)"/>
-<text x="530.0" y="115" class="perf-chart-value" fill="var(--tf-chart-ink)">5,666 ms</text>
+<svg viewBox="0 0 496 97" width="496" height="97" role="img" aria-label="Request time per scenario, TileOPs against SGLang. Each scenario is scaled to its own slower bar, so the lengths compare within a row and not between rows." xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="2" width="7" height="7" rx="2" fill="var(--tf-chart-s1)"/>
+<text x="10" y="9" class="perf-chart-legend" fill="var(--tf-chart-ink)">TileOPs</text>
+<rect x="57.199999999999996" y="2" width="7" height="7" rx="2" fill="var(--tf-chart-s2)"/>
+<text x="67.19999999999999" y="9" class="perf-chart-legend" fill="var(--tf-chart-ink)">SGLang</text>
+<text x="0" y="27" class="perf-chart-label" fill="var(--tf-chart-ink)">chat-short</text>
+<rect x="102" y="19" width="285.7" height="10" rx="2" fill="var(--tf-chart-s1)"/>
+<text x="392.7" y="27" class="perf-chart-value" fill="var(--tf-chart-ink)">1,751 ms</text>
+<text x="382.7" y="27" class="perf-chart-badge" text-anchor="end">1.12×</text>
+<rect x="102" y="33" width="320.0" height="10" rx="2" fill="var(--tf-chart-s2)"/>
+<text x="427.0" y="41" class="perf-chart-value" fill="var(--tf-chart-ink)">1,962 ms</text>
+<text x="0" y="65" class="perf-chart-label" fill="var(--tf-chart-ink)">chat-long</text>
+<rect x="102" y="57" width="288.1" height="10" rx="2" fill="var(--tf-chart-s1)"/>
+<text x="395.1" y="65" class="perf-chart-value" fill="var(--tf-chart-ink)">5,101 ms</text>
+<text x="385.1" y="65" class="perf-chart-badge" text-anchor="end">1.11×</text>
+<rect x="102" y="71" width="320.0" height="10" rx="2" fill="var(--tf-chart-s2)"/>
+<text x="427.0" y="79" class="perf-chart-value" fill="var(--tf-chart-ink)">5,666 ms</text>
 </svg>
+<figcaption>Request time per scenario, TileOPs against SGLang. Each scenario is scaled to its own slower bar, so the lengths compare within a row and not between rows.</figcaption>
 </figure>
 
 <div class="datatable serving">
