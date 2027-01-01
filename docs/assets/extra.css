@@ -2461,14 +2461,14 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 }
 
 .md-typeset .dg-head {
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .md-typeset .dg-label {
-  font-size: 0.64rem;
+  font-size: 0.68rem;
   font-weight: 600;
 }
 
@@ -2481,7 +2481,7 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 /* The op that computes a node, under its name and in the node's own colour. */
 .md-typeset .dg-op {
   font-family: var(--tf-mono);
-  font-size: 0.55rem;
+  font-size: 0.58rem;
   font-weight: 600;
 }
 
@@ -2490,7 +2490,8 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
  */
 .md-typeset .dg-math {
   font-family: var(--tf-mono);
-  font-size: 0.55rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.01em;
 }
 
 /* The steps one kernel does in one pass — the boundary a fusion pass would
@@ -2498,7 +2499,7 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
  */
 .md-typeset .dg-fused {
   font-family: var(--tf-mono);
-  font-size: 0.5rem;
+  font-size: 0.54rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   opacity: 0.95;
@@ -2507,12 +2508,12 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 /* A tensor on an edge. */
 .md-typeset .dg-edge {
   font-family: var(--tf-mono);
-  font-size: 0.5rem;
+  font-size: 0.56rem;
   opacity: 0.85;
 }
 
 .md-typeset .dg-note {
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   opacity: 0.8;
 }
 
