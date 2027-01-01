@@ -75,3 +75,7 @@ requests, manages the cache and samples tokens.
 
 Each package's README gives the install and launch commands, the required flags, the decode
 CUDA graph settings and the unsupported features.
+
+The first request of a new prompt length may compile kernels. In a container, keep the
+[kernel cache](../stability.md#caching-and-logging) on a volume, so that a restarted server
+reuses them.

@@ -10,11 +10,7 @@
 - `Maybe` 参数是否给出；
 - 由参数与 ADT 字段可以算出的 `let`。
 
-构造之后被赋值的参数，在下一次 plan 未命中的调用中检查，上述各量也随之重新求出。
-
 以下各量每次调用时才知道：调用期实参、每个实参持有的成员，以及由它们的张量求得的 index。
-
-轴非负、refinement、`invariant` 等检查，如果在构造时已经可以求值，就在构造时执行，否则推迟到调用时执行。
 
 在**调用**阶段，`forward` 外层由签名生成的检查按以下顺序执行：
 
@@ -22,27 +18,26 @@
 2. 检查定义域限制；
 3. 选择 type family 的分支；
 4. 推断 index，并检查其余的 refinement；
-5. 检查输出缓冲的前置条件；
-6. 检查被写入的张量不与其他调用张量共享字节，manifest 条目在 `overlaps` 中列出的输入除外；
-7. op 以 `validate_inputs=True` 构造时，在 CPU 上检查打包的 offsets 与 `in_range` 上下界；
-8. 执行实现，起始地址不在 16 字节边界上的调用张量以对齐的副本传入，被写入的副本在第 9 步之后拷回；
-9. 检查输出：输出的数量与是否为 `None`、形状、dtype、设备与内存布局；`out` 与 `alias` 输出必须就是对应的张量对象，其他输出不能与输入共享存储。
+5. 检查输出缓冲，并检查被写入的张量自身没有重叠，也不与其他调用张量重叠，`overlaps` 中列出的输入除外；
+6. op 以 `validate_inputs=True` 构造时，检查 metadata 张量的内容（[扩展写法 7](extensions.md#generators)）；
+7. 执行实现；
+8. 检查输出的数量、形状、dtype、设备与内存布局。
 
 任何一项检查失败时，op 都会报错，并指出未满足的那条声明。
 
-第 1 至 5 步在每个特化的第一次调用时执行。特化包括：每个张量的布局、dtype、设备与是否传入，每个调用张量的起始地址是否在 16 字节边界上，每个调用期标量的类型，参数与执行参数。Op plan 保存这几步的结论，同一特化之后的调用不再执行它们。第 6、7、9 步每次调用都执行，读取调用期标量取值的 refinement 与 `let` 也每次调用都执行。
+op 保存签名检查的结论，之后只有张量内容与标量取值不同的调用重用这些结论。内容检查、张量之间的重叠检查与输出检查每次调用都执行，读取调用期标量取值的 refinement 也每次调用都执行。
 
-如果一次调用写入的所有张量（各输出与被写入的输入）都不含元素，第 8 步不执行任何实现：新的输出按检查过的形状与 dtype 在调用设备上创建，`out` 与被写入的输入原样返回。输入为空而输出不为空时，照常执行实现。
+如果一次调用写入的所有张量都不含元素，则不执行任何实现，op 返回形状与 dtype 经过检查的空输出。
 
 ## 2. kernel 的选择 {#selection}
 
-op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一个 kernel 接口；一个 kernel 接口的实现，是继承它的 kernel 类。调用时，op 调用 `kernel_for(interface, call)` 取得 entry，其中 `call` 是返回 call spec 的函数；Op plan 保存这个 call spec，所以 `call` 只在每个特化的第一次调用时运行；有实参持有标量时，标量的取值可能影响 call spec，`call` 每次调用都运行。同一个 call spec 再次出现时只做一次查找；首次出现时，Op 基类按以下顺序选出唯一一个实现：
+op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一个 kernel 接口；一个 kernel 接口的实现，是继承它的 kernel 类。对于一次 kernel 调用，Op 基类按以下顺序选出唯一一个实现：
 
 1. 可用性：实现的 `devices` 与 `supported_archs`；
 2. 适用性：实现的 `refusal`；
 3. 优先级：实现的 `general` 与 `preferred_over`。
 
-选出的实现由 `entry_for(call)` 给出 build identity 与构建函数。签名只声明算法本身的要求，每个实现的限制写在实现自己的声明中。
+签名只声明算法本身的要求，每个实现的限制写在实现自己的声明中。
 
 选择规则、新增 kernel 的写法与 backend 的接入方式，见 [op 如何选择 kernel](../dispatch/index.md)。
 
@@ -69,9 +64,7 @@ op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一�
 | 3 | GemmW4A16 | `activation: "[M, K]"`、`packed_weight: "[N, K // 2]"` | `K` 由 `activation` 求得，`packed_weight` 的 `K // 2` 只用于检查 |
 
 - 在某个分支上被用到的每个 `Dim`、`Shape`、`DType` index，都必须能由输入求得，或由参数给出。只出现在输出中的 index 必须是参数或 `let`。
-- generator 只在 workload 实例化时生成 metadata 张量的取值，并帮助确定 workload 行中不写的 index；实际调用时，这些 index 同样从传入的张量求得。
 - 如果某个 index 无法求得，或者有多个解，validator 会拒绝这个 spec。
-- 对于输出缓冲 `out`，推断阶段只确定它是否传入；输出类型确定之后，再按输出类型检查它。
 - 如果轴长与逻辑维度之间不是 affine 关系，可以用一个名字表示物理轴，再用 `let` 计算逻辑维度。
 
 ## 4. 调用设备 {#device}
@@ -82,30 +75,19 @@ op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一�
 
 - 声明了 `device: cpu` 的张量始终位于 CPU，不参与调用设备的判定。张量序列的每个元素都参与判定。
 - 没有任何参与判定的张量时（例如只传了空的张量序列），调用被拒绝。每个 op 都有一个未声明 `device: cpu` 的必填张量输入，因此合法的调用总有这样的张量。
-- 调用设备确定后，`out` 与各输出在该设备上检查或分配。
-- 声明了 `contiguous: true` 的张量，由生成的检查确认其内存连续；workload 实例化生成的张量总是连续的。
+- `out` 与各输出都位于调用设备上。
 
 ## 5. torch.compile 与 SymInt {#symint}
 
 在 `torch.compile` 下，生成的检查在 SymInt 上求值，此时各 discriminant 已经是确定的 Python 值。
 
-- 需要把 SymBool 转为 Python 布尔值的表达式，只在构造时求值。
-- spec 没有 `composition` 的 op 类在类定义时自动生成编译边界，必须通过冷启动的 `fullgraph=True` 编译，因此其所有表达式都必须能在 SymInt 上求值。
-- 表达式字符串在代码生成之前完成解析与检查，生成的代码在运行时不再解析字符串。
+spec 没有 `composition` 的 op 类自动获得编译边界，必须通过冷启动的 `fullgraph=True` 编译，因此其所有表达式都必须能在 SymInt 上求值。
 
 调用方在 `torch.compile` 下需要遵守的约定见[接入 torch.compile](../../torch-compile.md)。
 
 ## 6. validator 的检查项 {#validator}
 
-[`scripts/validate_manifest.py`](https://github.com/tile-ai/TileOPs/blob/main/scripts/validate_manifest.py) 按 discriminant 的取值检查每个 spec。相互依赖的 discriminant 逐一检查所有组合，互相独立的各组分别检查。discriminant 包括：
-
-- type family 的 `match`；
-- 每个有多个成员的实参的 `member`，以及 `nullable`；
-- `mutated`；
-- 输出缓冲是否传入；
-- 判断 index 是否被用到时涉及的量。
-
-对于被定义域限制排除的组合，validator 跳过只适用于有效调用的检查，例如 type family 覆盖、求解顺序，以及调用期标量的取值在哪里被读取。如果一个 spec 中被定义域限制接受的取值组合超过 256 种，validator 给出 advisory 级别的提示，但仍然完整地检查这个 spec。
+[`scripts/validate_manifest.py`](https://github.com/tile-ai/TileOPs/blob/main/scripts/validate_manifest.py) 按 discriminant 的取值检查每个 spec，例如 type family 的 `match`、每个实参的 `member`、`nullable` 与 `mutated`。被定义域限制排除的组合不需要构成有效的调用。
 
 在每一种取值组合上，validator 检查以下各项：
 
@@ -118,11 +100,9 @@ op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一�
 7. 每条 workload 行都能实例化。
 8. 在每个 effect 分支上，operator schema、别名关系与 roofline 的读写计数一致。
 
-对于 `implemented` 的 op，validator 还检查代码与 spec 是否一致，包括 `__init__` 与 `params`、`forward` 与调用期输入，composition 与类的 `delegate_types`、`kernel_types`，以及类的 `compile_op_names` 列出编译边界的 operator，当且仅当 spec 要求编译边界。`spec-only` 的 op 跳过这些依赖代码的检查。
+对于 `implemented` 的 op，validator 还检查代码与 spec 是否一致，包括 `__init__` 与 `params`、`forward` 与调用期输入、`composition` 与类的 `delegate_types` 和 `kernel_types`，以及 `compile_op_names` 中的 operator。`spec-only` 的 op 跳过这些依赖代码的检查。
 
-- CI 对整份 manifest 运行 validator。
-- validator 逐字段解析 spec。某个字段无法解析时，validator 报告这个字段，并只跳过依赖该字段的检查，其余检查照常进行。
-- 导入 TileOPs 的 op 时不运行 validator 的检查，因此条目不完整的 op 也能导入；manifest 文件无法加载时报错。在 TileOPs 之外定义的 op 用类属性 `spec` 给出条目，定义类时即检查该条目。
+CI 对整份 manifest 运行 validator。在 TileOPs 之外定义的 op 用类属性 `spec` 给出条目，定义类时即检查该条目。
 
 ## 7. 不被接受的写法 {#rejected}
 
