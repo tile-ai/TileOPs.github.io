@@ -17,6 +17,16 @@
   --tf-chart-s3: #0d9488;
   --tf-chart-s4: #d97706;
   --tf-chart-badge: #ffffff;
+  /* The architecture diagrams' ground and rules; their accents are the chart
+     series above. */
+  --tf-diagram-ink: #273442;
+  --tf-diagram-rule: #9a96a8;
+  --tf-diagram-edge: #6d6880;
+  --tf-diagram-fill: #fbf8f0;
+  --tf-diagram-wash-1: #ecebfa;
+  --tf-diagram-wash-2: #fceaee;
+  --tf-diagram-wash-3: #e2f2ef;
+  --tf-diagram-wash-4: #fbf0de;
   --tf-paper: #f5f3f8;
   --tf-paper-2: #e9e5f1;
   --tf-ink: #1a1720;
@@ -2060,6 +2070,14 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   --tf-chart-s3: #109c82;
   --tf-chart-s4: #c07712;
   --tf-chart-badge: #12141a;
+  --tf-diagram-ink: #d6d5dd;
+  --tf-diagram-rule: #6e6a7b;
+  --tf-diagram-edge: #9e99ad;
+  --tf-diagram-fill: #21202a;
+  --tf-diagram-wash-1: #232145;
+  --tf-diagram-wash-2: #38212a;
+  --tf-diagram-wash-3: #16302c;
+  --tf-diagram-wash-4: #332716;
 }
 
 /* The figures are numbered by the stylesheet, not by the renderer: a fragment
@@ -2409,4 +2427,96 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   overflow-y: auto;
   font-family: var(--tf-mono);
   font-size: 0.64rem;
+}
+
+/* Architecture diagrams: SVG written by hand into the Models pages, not by a
+ * toolchain the build has to carry. The palette is the charts' first two
+ * series plus a neutral ground, so a diagram and a chart on the same page
+ * belong to each other.
+ */
+.md-typeset figure.diagram {
+  margin: 1.2em 0 1.5em;
+  counter-increment: perf-fig;
+}
+
+.md-typeset figure.diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.md-typeset figure.diagram figcaption {
+  margin: 0.8em 0 0;
+  max-width: 34em;
+  color: var(--tf-muted);
+  font-size: 0.66rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.md-typeset figure.diagram figcaption::before {
+  color: var(--tf-ink);
+  content: "Fig. " counter(perf-fig) " — ";
+  font-weight: 700;
+}
+
+.md-typeset .dg-head {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.md-typeset .dg-label {
+  font-size: 0.64rem;
+  font-weight: 600;
+}
+
+.md-typeset .dg-sub {
+  font-family: var(--tf-mono);
+  font-size: 0.56rem;
+  opacity: 0.75;
+}
+
+/* The op that computes a node, under its name and in the node's own colour. */
+.md-typeset .dg-op {
+  font-family: var(--tf-mono);
+  font-size: 0.55rem;
+  font-weight: 600;
+}
+
+/* What a node computes, written out. Monospace because it is an expression
+ * over named tensors, and the alignment of the shapes beside it matters.
+ */
+.md-typeset .dg-math {
+  font-family: var(--tf-mono);
+  font-size: 0.55rem;
+}
+
+/* The steps one kernel does in one pass — the boundary a fusion pass would
+ * have to reproduce, so it is stated rather than implied by the node's name.
+ */
+.md-typeset .dg-fused {
+  font-family: var(--tf-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.95;
+}
+
+/* A tensor on an edge. */
+.md-typeset .dg-edge {
+  font-family: var(--tf-mono);
+  font-size: 0.5rem;
+  opacity: 0.85;
+}
+
+.md-typeset .dg-note {
+  font-size: 0.58rem;
+  opacity: 0.8;
+}
+
+.md-typeset .dg-mult {
+  font-size: 0.7rem;
+  font-weight: 700;
 }

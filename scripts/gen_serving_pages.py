@@ -213,7 +213,7 @@ _HEX40 = re.compile(r"\A[0-9a-f]{40}\Z")
 _DIGITS = re.compile(r"\A[0-9]{1,20}\Z")
 
 
-def grouped_bars(caption, groups, series, *, label_width=102, bar_width=320):
+def grouped_bars(caption, groups, series, *, label_width=112, bar_width=392):
     """A horizontal grouped bar chart as inline SVG, captioned beneath.
 
     `groups` is a list of `(name, [(value, label, badge), ...])`, one bar per
@@ -231,7 +231,7 @@ def grouped_bars(caption, groups, series, *, label_width=102, bar_width=320):
                for _, bars in groups for v, _, _ in bars):
         return ""
 
-    bar_h, gap, group_gap = 10, 4, 14
+    bar_h, gap, group_gap = 12, 4, 16
     # The legend's line. Its text sits on a baseline, so the line needs room
     # above that baseline or the glyphs are clipped by the top of the viewBox.
     top = 19
