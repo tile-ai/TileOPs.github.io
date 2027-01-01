@@ -95,6 +95,18 @@ nav:
     - N-gram Hash: api/ngram-hash.md
     - Models: api/models.md
     - Trace: api/trace.md
+  # Serving first: it is how every model below is run. Then one page per model,
+  # in the order the index numbers them — the dense Qwen decoders, the
+  # mixture-of-experts one, then the two with a multi-token prediction layer.
+  - Models:
+    - models/index.md
+    - Serving: models/serving.md
+    - Supported Models:
+      - Qwen3.8: models/qwen3-8.md
+      - Qwen3.8-Flash-Next: models/qwen3-8-flash-next.md
+      - Qwen3.6-35B-A3B: models/qwen3-5-moe.md
+      - DeepSeek-V4-Flash: models/deepseek-v4-flash.md
+      - GLM-5.3-Flash: models/glm5-next.md
   - Benchmarks:
     - benchmarks/index.md
   # A page of its own, outside the theme: it draws the rounds topa publishes, which
@@ -163,6 +175,10 @@ hooks:
 # reach `mkdocs serve` until the server restarts. Serve-only; `build` ignores it.
 watch:
   - TileOPs/src/tileops
+  # The serving fragments scripts/render_serving.sh writes, which hooks.py
+  # substitutes into the Models pages. Outside docs/ so mkdocs does not build
+  # them as pages; watched so a re-render reaches an open `mkdocs serve`.
+  - _serving
 
 plugins:
   - search
@@ -238,6 +254,8 @@ plugins:
             N-gram Hash: N-gram Hash
             Top-k & Sampling: Top-k & Sampling
             Models: 模型
+            Serving: 引擎接入
+            Supported Models: 支持的模型
             Trace: Trace
             Conv & Pool: Conv & Pool
             SSM: SSM

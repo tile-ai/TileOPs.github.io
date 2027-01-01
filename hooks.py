@@ -9,6 +9,10 @@ untranslated-page notice.
 * The Benchmarks pages are generated at deploy time and cannot be listed in
   `mkdocs.yml`; `on_config` expands that one nav entry to whatever the renderer
   produced.
+* A Models page's prose is source and its serving numbers are not;
+  `on_page_markdown` substitutes the marker the page carries with the fragment
+  `scripts/gen_serving_pages.py` wrote for it, or with the line that says the
+  renderer has not run.
 * mkdocs-static-i18n serves the default-language page where a locale has no
   translation; `on_page_markdown` prepends a notice, so a fallback page reads as
   a translation still to come rather than a broken one.
@@ -75,8 +79,45 @@ def _fallback_notice(page):
     return _FALLBACK_NOTICE.get(building, "")
 
 
+# The serving fragments scripts/gen_serving_pages.py writes, outside docs/ so
+# that mkdocs does not build them as pages of their own. A Models page asks for
+# its fragment with a marker; the renderer names each fragment after the page.
+_SERVING_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_serving")
+_SERVING_MARKER = "<!-- serving-results -->"
+_SERVING_SUMMARY = "<!-- serving-summary -->"
+
+# What a page says when the renderer has not run, which is every local build
+# that has not called scripts/render_serving.sh.
+_NO_SERVING = ("The serving results of the nightly run are rendered at deploy time. "
+               "Run `bash scripts/render_serving.sh` to see them locally.")
+
+
+def _serving_fragment(name):
+    """The fragment `name`, or the line that stands in for an unrendered one."""
+    path = os.path.join(_SERVING_DIR, f"{name}.md")
+    if not os.path.isfile(path):
+        return _NO_SERVING
+    with open(path, encoding="utf-8") as f:
+        return f.read().strip()
+
+
+def _insert_serving(markdown, src):
+    """Substitute whichever serving marker `src` carries."""
+    if _SERVING_SUMMARY in markdown:
+        markdown = markdown.replace(_SERVING_SUMMARY, _serving_fragment("summary"))
+    if _SERVING_MARKER in markdown:
+        # The fragment is named after the page, with the locale suffix dropped:
+        # a Chinese page shows the same numbers as the English one.
+        slug = posixpath.basename(src).removesuffix(".md").removesuffix(".zh")
+        markdown = markdown.replace(_SERVING_MARKER, _serving_fragment(slug))
+    return markdown
+
+
 def on_page_markdown(markdown, page, config, files):
     src = page.file.src_path.replace("\\", "/")
+
+    if src.startswith("models/"):
+        markdown = _insert_serving(markdown, src)
 
     if src.startswith("design/"):
         # Upstream design docs link to source files via ../../<repo path>.
