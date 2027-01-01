@@ -1,0 +1,286 @@
+{
+ "schema_version": 1,
+ "missing": [
+  "vllm-qwen3.8-27b"
+ ],
+ "results": [
+  {
+   "schema_version": 1,
+   "run": {
+    "target": "sglang-qwen3.8-27b",
+    "run_id": "1234567890",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "started_at": "2026-01-01T05:31:20Z",
+    "duration_s": 1364.1,
+    "status": "pass",
+    "stage": "done",
+    "impl": null,
+    "item": null,
+    "error": null
+   },
+   "target": {
+    "engine": "sglang",
+    "engine_version": "1.0.1",
+    "model": "Qwen3.8-27B",
+    "model_revision": "f7906255490743b3",
+    "dtype": "bfloat16",
+    "gpu": "NVIDIA H200",
+    "gpu_count": 1
+   },
+   "environment": {
+    "cuda": "13.2",
+    "driver": "999.99.99",
+    "gpu": "NVIDIA H200",
+    "image": "ghcr.io/tile-ai/tileops-dev:test@sha256:abababababababababababababababababababababababababababababababab",
+    "packages": {
+     "torch": "2.13.0+cu132",
+     "tilelang": "0.1.11+test"
+    }
+   },
+   "servers": [
+    {
+     "impl": "tileops",
+     "gpu_idle": true,
+     "ready_s": 283.7,
+     "startup_compiled_kernels": 32,
+     "startup_compile_s": 139.0,
+     "weights_load_s": 13.65,
+     "weights_gib": 51.1,
+     "kv_cache_gib": 5.0,
+     "decode_used_graph": true,
+     "peak_gpu_gib": 58.68
+    },
+    {
+     "impl": "native",
+     "gpu_idle": true,
+     "ready_s": 93.1,
+     "startup_compiled_kernels": 0,
+     "startup_compile_s": 0,
+     "weights_load_s": 11.38,
+     "weights_gib": 50.16,
+     "kv_cache_gib": 5.0,
+     "peak_gpu_gib": 59.53
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "chat-short",
+     "version": 1,
+     "prompt_tokens": 1020,
+     "output_tokens": 129,
+     "cached_prefix_tokens": 0,
+     "concurrency": 1
+    },
+    {
+     "id": "chat-long",
+     "version": 1,
+     "prompt_tokens": 6909,
+     "output_tokens": 350,
+     "cached_prefix_tokens": 0,
+     "concurrency": 1
+    },
+    {
+     "id": "coding-agent",
+     "version": 1,
+     "prompt_tokens": 68000,
+     "output_tokens": 247,
+     "cached_prefix_tokens": 0,
+     "concurrency": 1
+    }
+   ],
+   "cases": [
+    {
+     "id": "capital",
+     "kind": "readable",
+     "prompt_tokens": 24,
+     "completion_tokens": 8,
+     "expect": "Paris",
+     "expect_found": true,
+     "finish_reason": "stop"
+    },
+    {
+     "id": "page-65",
+     "kind": "page_boundary",
+     "prompt_tokens": 65,
+     "completion_tokens": 130,
+     "expect": null,
+     "expect_found": null,
+     "finish_reason": "length"
+    }
+   ],
+   "scores": [
+    {
+     "case": "capital",
+     "index": null,
+     "not_top1": 0,
+     "max_gap": 0.0,
+     "status": "pass"
+    },
+    {
+     "case": "page-65",
+     "index": null,
+     "not_top1": 3,
+     "max_gap": 0.0263,
+     "status": "pass"
+    },
+    {
+     "case": null,
+     "scenario": "chat-short",
+     "index": 0,
+     "not_top1": 0,
+     "max_gap": 0.0,
+     "status": "pass"
+    },
+    {
+     "case": null,
+     "scenario": "chat-long",
+     "index": 0,
+     "not_top1": 7,
+     "max_gap": 0.41,
+     "status": "fail"
+    }
+   ],
+   "summary": {
+    "status": "pass",
+    "max_gap_threshold": 0.25,
+    "decode_used_graph": true,
+    "cases": {
+     "capital": "pass",
+     "page-65": "pass"
+    },
+    "scenarios": {
+     "chat-short": "pass",
+     "chat-long": "fail"
+    },
+    "cases_passed": 3,
+    "cases_total": 4,
+    "perf": [
+     {
+      "impl": "tileops",
+      "scenario": "chat-short",
+      "n_valid": 5,
+      "eligible": true,
+      "invalid_reasons": [],
+      "ttft_ms": {
+       "median": 87.155,
+       "min": 85.989,
+       "max": 89.111
+      },
+      "tpot_ms": {
+       "median": 13.0059,
+       "min": 12.976,
+       "max": 13.012
+      },
+      "e2e_ms": {
+       "median": 1751.456,
+       "min": 1750.06,
+       "max": 1752.682
+      }
+     },
+     {
+      "impl": "native",
+      "scenario": "chat-short",
+      "n_valid": 5,
+      "eligible": true,
+      "invalid_reasons": [],
+      "ttft_ms": {
+       "median": 96.861,
+       "min": 96.82,
+       "max": 97.709
+      },
+      "tpot_ms": {
+       "median": 14.5657,
+       "min": 14.56,
+       "max": 14.569
+      },
+      "e2e_ms": {
+       "median": 1961.543,
+       "min": 1960.71,
+       "max": 1962.08
+      }
+     },
+     {
+      "impl": "tileops",
+      "scenario": "chat-long",
+      "n_valid": 5,
+      "eligible": true,
+      "invalid_reasons": [],
+      "ttft_ms": {
+       "median": 530.446,
+       "min": 529.1,
+       "max": 531.9
+      },
+      "tpot_ms": {
+       "median": 13.081,
+       "min": 13.05,
+       "max": 13.1
+      },
+      "e2e_ms": {
+       "median": 5101.0,
+       "min": 5099.2,
+       "max": 5103.4
+      }
+     },
+     {
+      "impl": "native",
+      "scenario": "chat-long",
+      "n_valid": 5,
+      "eligible": true,
+      "invalid_reasons": [],
+      "ttft_ms": {
+       "median": 544.4,
+       "min": 543.0,
+       "max": 546.1
+      },
+      "tpot_ms": {
+       "median": 14.656,
+       "min": 14.6,
+       "max": 14.7
+      },
+      "e2e_ms": {
+       "median": 5665.8,
+       "min": 5663.0,
+       "max": 5668.9
+      }
+     },
+     {
+      "impl": "tileops",
+      "scenario": "coding-agent",
+      "n_valid": 1,
+      "eligible": false,
+      "invalid_reasons": [
+       "fewer than three valid requests"
+      ],
+      "ttft_ms": {
+       "median": 6421.0
+      },
+      "tpot_ms": {
+       "median": 14.0
+      },
+      "e2e_ms": {
+       "median": 9853.4
+      }
+     }
+    ],
+    "speedup": [
+     {
+      "scenario": "chat-short",
+      "ttft": 1.1114,
+      "tpot": 1.1199,
+      "e2e": 1.1199
+     },
+     {
+      "scenario": "chat-long",
+      "ttft": 1.0265,
+      "tpot": 1.1205,
+      "e2e": 1.1107
+     }
+    ],
+    "regressions": [],
+    "values_compared": 0,
+    "unstable_scenarios": [],
+    "changed_outputs": null
+   }
+  }
+ ]
+}

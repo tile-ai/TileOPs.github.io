@@ -1,0 +1,79 @@
+### In SGLang
+
+[Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B) on [SGLang 1.0.1](https://github.com/sgl-project/sglang), 2026-01-01, TileOPs [`01234567`](https://github.com/tile-ai/TileOPs/commit/0123456789abcdef0123456789abcdef01234567), one NVIDIA H200, bfloat16, one request at a time. [Workflow run](https://github.com/tile-ai/TileOPs/actions/runs/1234567890).
+
+CUDA 13.2, TileLang 0.1.11+test, PyTorch 2.13.0+cu132, driver 999.99.99.
+
+Image `ghcr.io/tile-ai/tileops-dev:test`.
+
+| Server | Weights (GiB) | KV cache (GiB) | Peak GPU (GiB) | Ready (s) |
+| --- | ---: | ---: | ---: | ---: |
+| TileOPs | 51.10 | 5.00 | 58.68 | 284 |
+| SGLang's own model | 50.16 | 5.00 | 59.53 | 93 |
+
+#### Latency
+
+**TTFT** is time to first token: how long the prompt takes to process.
+**TPOT** is time per output token: the gap between one later token and the next.
+**Request** is the whole request, prompt and output together.
+
+Every time is in milliseconds, the median of 5 requests. `Tokens` is the scenario's prompt length and its output length. The speedup is SGLang's request time divided by ours.
+
+<figure class="perf-chart">
+<svg viewBox="0 0 614 138" width="100%" height="138" role="img" aria-label="Request time, scaled within each scenario — lower is better" xmlns="http://www.w3.org/2000/svg">
+<text x="0" y="10" class="perf-chart-title" fill="var(--tf-chart-ink)">Request time, scaled within each scenario — lower is better</text>
+<rect x="0" y="17" width="8" height="8" rx="2" fill="var(--tf-chart-s1)"/>
+<text x="12" y="25" class="perf-chart-legend" fill="var(--tf-chart-ink)">TileOPs</text>
+<rect x="65.80000000000001" y="17" width="8" height="8" rx="2" fill="var(--tf-chart-s2)"/>
+<text x="77.80000000000001" y="25" class="perf-chart-legend" fill="var(--tf-chart-ink)">SGLang</text>
+<text x="0" y="49" class="perf-chart-label" fill="var(--tf-chart-ink)">chat-short</text>
+<rect x="104" y="38" width="375.0" height="14" rx="2" fill="var(--tf-chart-s1)"/>
+<text x="485.0" y="49" class="perf-chart-value" fill="var(--tf-chart-ink)">1,751 ms</text>
+<text x="472.0" y="49" class="perf-chart-badge" text-anchor="end">1.12×</text>
+<rect x="104" y="56" width="420.0" height="14" rx="2" fill="var(--tf-chart-s2)"/>
+<text x="530.0" y="67" class="perf-chart-value" fill="var(--tf-chart-ink)">1,962 ms</text>
+<text x="0" y="97" class="perf-chart-label" fill="var(--tf-chart-ink)">chat-long</text>
+<rect x="104" y="86" width="378.1" height="14" rx="2" fill="var(--tf-chart-s1)"/>
+<text x="488.1" y="97" class="perf-chart-value" fill="var(--tf-chart-ink)">5,101 ms</text>
+<text x="475.1" y="97" class="perf-chart-badge" text-anchor="end">1.11×</text>
+<rect x="104" y="104" width="420.0" height="14" rx="2" fill="var(--tf-chart-s2)"/>
+<text x="530.0" y="115" class="perf-chart-value" fill="var(--tf-chart-ink)">5,666 ms</text>
+</svg>
+</figure>
+
+<div class="datatable serving">
+<table>
+<thead>
+<tr><th rowspan="2">Scenario</th><th rowspan="2" class="colsep">Tokens</th><th colspan="2">TTFT (ms)</th><th colspan="2">TPOT (ms)</th><th colspan="2">Request (ms)</th><th rowspan="2" class="colsep-l">Speedup</th></tr>
+<tr><th class="subhead">ours</th><th class="subhead">SGLang</th><th class="subhead">ours</th><th class="subhead">SGLang</th><th class="subhead">ours</th><th class="subhead">SGLang</th></tr>
+</thead>
+<tbody>
+<tr><td class="wl-name"><code>chat-short</code></td><td class="colsep">1,020/129</td><td>87.2</td><td>96.9</td><td>13.0</td><td>14.6</td><td>1,751</td><td>1,962</td><td class="colsep-l"><strong>1.12×</strong></td></tr>
+<tr><td class="wl-name"><code>chat-long</code></td><td class="colsep">6,909/350</td><td>530</td><td>544</td><td>13.1</td><td>14.7</td><td>5,101</td><td>5,666</td><td class="colsep-l"><strong>1.11×</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+Not measured: `coding-agent`: fewer than three valid requests.
+
+#### Accuracy
+
+**3 of 4 checks passed.**
+
+SGLang's own model scores every token TileOPs produced. A token fails when its log-probability sits more than 0.25 below the engine's first choice, and a check fails when any of its tokens does.
+
+`Off top-1` counts the tokens that were not the engine's first choice. `Max gap` is the largest of their log-probability gaps.
+
+<div class="datatable serving">
+<table>
+<thead>
+<tr><th>Check</th><th class="colsep">Kind</th><th>Prompt tokens</th><th>Output tokens</th><th>Off top-1</th><th>Max gap</th><th class="colsep-l">Result</th></tr>
+</thead>
+<tbody>
+<tr><td class="wl-name"><code>capital</code></td><td class="colsep">case</td><td>24</td><td>8</td><td>0</td><td>0.000</td><td class="colsep-l">pass</td></tr>
+<tr><td class="wl-name"><code>page-65</code></td><td class="colsep">case</td><td>65</td><td>130</td><td>3</td><td>0.026</td><td class="colsep-l">pass</td></tr>
+<tr><td class="wl-name"><code>chat-short</code></td><td class="colsep">scenario</td><td>1,020</td><td>129</td><td>0</td><td>0.000</td><td class="colsep-l">pass</td></tr>
+<tr><td class="wl-name"><code>chat-long</code></td><td class="colsep">scenario</td><td>6,909</td><td>350</td><td>7</td><td>0.410</td><td class="colsep-l check-fail">fail</td></tr>
+</tbody>
+</table>
+</div>

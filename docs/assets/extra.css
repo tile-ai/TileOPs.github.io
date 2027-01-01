@@ -9,6 +9,14 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap");
 
 :root {
+  /* The serving charts' categorical series, light mode. See the chart section
+     below for why the order is fixed. */
+  --tf-chart-ink: #3b3a42;
+  --tf-chart-s1: #2a78d6;
+  --tf-chart-s2: #eb6834;
+  --tf-chart-s3: #1baf7a;
+  --tf-chart-s4: #eda100;
+  --tf-chart-badge: #ffffff;
   --tf-paper: #f5f3f8;
   --tf-paper-2: #e9e5f1;
   --tf-ink: #1a1720;
@@ -2021,4 +2029,129 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 
 .md-typeset .home-post.home-post--soon .home-post__more::after {
   content: none;
+}
+
+/* Serving charts: the SVG scripts/gen_serving_pages.py writes. The palette is
+ * at the top of the sheet with the other colours; the dark steps are below.
+ *
+ * Four categorical hues in a fixed order, not the theme's deep purple and
+ * teal: a bar is a filled area the width of the page, and a colour that reads
+ * well as a 2px accent reads as a slab at that size. The order is the
+ * colour-blindness safety mechanism — adjacent pairs were validated for
+ * deuteranopia, protanopia and tritanopia separation in both modes (worst
+ * adjacent CVD ΔE 9.1 light, 8.4 dark), so a series takes the next slot rather
+ * than a colour picked to look good beside the last one.
+ */
+[data-md-color-scheme="slate"] {
+  --tf-chart-ink: #d6d5dd;
+  --tf-chart-s1: #3987e5;
+  --tf-chart-s2: #d95926;
+  --tf-chart-s3: #199e70;
+  --tf-chart-s4: #c98500;
+  --tf-chart-badge: #12141a;
+}
+
+.md-typeset figure.perf-chart {
+  margin: 1.1em 0 1.4em;
+  width: 100%;
+}
+
+.md-typeset figure.perf-chart svg {
+  display: block;
+  max-width: 100%;
+}
+
+.md-typeset .perf-chart-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.md-typeset .perf-chart-legend {
+  font-size: 0.6rem;
+  opacity: 0.8;
+}
+
+.md-typeset .perf-chart-label {
+  font-family: var(--tf-mono);
+  font-size: 0.6rem;
+  opacity: 0.85;
+}
+
+.md-typeset .perf-chart-value {
+  font-size: 0.6rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+/* The speedup, inside our bar at its end: the one number a reader should come
+ * away with, placed on the thing it describes.
+ */
+.md-typeset .perf-chart-badge {
+  fill: var(--tf-chart-badge);
+  font-size: 0.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The serving speed table's trailing column, ruled off the way `.colsep` rules
+ * off the leading ones.
+ */
+.md-typeset .datatable table:not([class]) .colsep-l {
+  border-left: 1px solid rgba(26, 23, 32, 0.22);
+  padding-left: 1em;
+}
+
+/* The serving tables: nine short numeric columns where the benchmark tables
+ * have six, so the cells are tighter. Without this the speedup — the column a
+ * reader came for — sits past the right edge and has to be scrolled to.
+ */
+.md-typeset .datatable.serving table:not([class]) {
+  width: 100%;
+  font-size: 0.64rem;
+}
+
+/* The theme floors every cell at 5rem, which for nine columns is a 900px
+ * minimum against a 748px column — and the two that fall off the right edge
+ * are the speedup and the engine's request time, the pair a reader came for.
+ * The cells here hold four characters, so the floor is lifted.
+ */
+.md-typeset .datatable.serving table:not([class]) th,
+.md-typeset .datatable.serving table:not([class]) td {
+  min-width: 0;
+  padding-left: 0.3em;
+  padding-right: 0.3em;
+}
+
+/* The sub-header names two implementations, not a unit, so it takes the body
+ * face: the monospace the benchmark tables use is a third wider per character,
+ * and nine columns cannot spare it.
+ */
+.md-typeset .datatable.serving table:not([class]) th.subhead {
+  font-family: inherit;
+}
+
+/* A header may wrap; a number may not. Nine headers held on one line each
+ * widen the table past its column even with the floor lifted.
+ */
+.md-typeset .datatable.serving table:not([class]) th {
+  white-space: normal;
+}
+
+.md-typeset .datatable.serving table:not([class]) td {
+  padding-top: 0.4em;
+  padding-bottom: 0.4em;
+}
+
+.md-typeset .datatable.serving table:not([class]) .colsep {
+  padding-right: 0.7em;
+}
+
+.md-typeset .datatable.serving table:not([class]) .colsep-l {
+  padding-left: 0.7em;
+}
+
+/* A check that did not pass is the only row worth finding by colour. */
+.md-typeset .datatable.serving table:not([class]) .check-fail {
+  color: #b3261e;
+  font-weight: 700;
 }

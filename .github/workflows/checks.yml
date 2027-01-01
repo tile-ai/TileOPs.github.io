@@ -32,7 +32,7 @@ jobs:
       # The renderer's own tests, including the golden pages: a change to what
       # the Benchmarks section says shows up here as a diff to review.
       - run: pytest -rs
-      - run: shellcheck scripts/render_bench.sh
+      - run: shellcheck scripts/render_bench.sh scripts/render_serving.sh
 
   css:
     name: Stylesheet
