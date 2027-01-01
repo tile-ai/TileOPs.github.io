@@ -53,6 +53,19 @@ def esc(t):
     return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+# A stroke 2.2 wide with a round cap sits half on the border it starts from.
+# Starting it just outside leaves the border its own line.
+GAP = 3
+
+
+def leave(p, q):
+    """`p`, nudged off the border it lies on, in the direction of `q`."""
+    (x1, y1), (x2, y2) = p, q
+    if abs(y2 - y1) >= abs(x2 - x1):
+        return (x1, y1 + (GAP if y2 > y1 else -GAP))
+    return (x1 + (GAP if x2 > x1 else -GAP), y1)
+
+
 class Node:
     """A drawn node, and the ports an edge may start or end on."""
 
@@ -161,22 +174,25 @@ class Flow:
                       f'stroke-linecap="round" stroke-linejoin="round"{da}{mk}/>')
 
     def line(self, p, q, label=None, *, dash=False, head=True, side=8):
-        """A straight edge between two ports."""
-        (x1, y1), (x2, y2) = p, q
+        """A straight edge between two ports, leaving the border it starts on."""
+        (x1, y1), (x2, y2) = leave(p, q), q
         self._draw(f"M{x1} {y1} L{x2} {y2}", dash=dash, head=head)
         if x1 == x2:
             self.segments.append(("v", x1, min(y1, y2), max(y1, y2), (p, q)))
         if label:
             self._label(x1 + side, (y1 + y2) / 2 + 4, label)
 
-    def elbow(self, p, q, via, label=None, *, dash=False, head=True, label_at=None):
-        """Down from `p`, across at `via`, then into `q` — or the mirror of that.
+    def elbow(self, p, q, via, label=None, *, axis="v", dash=False, head=True,
+              label_at=None):
+        """Two corners between two ports, turning at `via`.
 
-        `via` is the y the edge turns at when the ports face each other
-        vertically, and the x when they face each other horizontally.
+        `axis="v"` leaves `p` vertically, crosses at the y `via`, and enters
+        `q` vertically; `axis="h"` is the mirror, with `via` an x. The axis is
+        given rather than inferred: when the two ports are about as far apart
+        across as down, guessing picks the wrong one.
         """
-        (x1, y1), (x2, y2) = p, q
-        if abs(y2 - y1) >= abs(x2 - x1):
+        (x1, y1), (x2, y2) = leave(p, q), q
+        if axis == "v":
             d = f"M{x1} {y1} V{via} H{x2} V{y2}"
             self.segments += [("v", x1, min(y1, via), max(y1, via), (p, None)),
                               ("v", x2, min(via, y2), max(via, y2), (None, q))]
@@ -244,6 +260,13 @@ class Flow:
         ])
 
 
+def enter(f, node, label, top=16):
+    """An arrow into `node` from above, with the tensor named over it."""
+    x = node.x + node.w * 0.28
+    f._draw(f"M{x} {top} V{node.y}", dash=False, head=True)
+    f.text(x + 10, top + 4, label, "dg-edge")
+
+
 def fan_out(f, source, channels, y):
     """Split `source`'s output into the named channels, each on its own x.
 
@@ -272,11 +295,11 @@ def attention():
     SX, SW = 556, 188
 
     f.text(L, 14, "GATED ATTENTION LAYER · 16 OF THE 64", "dg-head")
-    f.text(L, 36, "x  [T, 5,120] bf16", "dg-edge")
 
-    proj = f.node(L, 48, "Project", "GEMMFwdOp",
+    proj = f.node(L, 62, "Project", "GEMMFwdOp",
                   ["qkvg = x · W_qkvg                   W: [5120, 14336]"],
                   kind="proj", min_w=470)
+    enter(f, proj, "x  [T, 5,120] bf16", top=30)
     (qx, qy), (kx, ky), (vx, vy), (gx, gy) = fan_out(
         f, proj, [(58, "q  6,144"), (208, "k  1,024"), (VX, "v  1,024"),
                   (GATE, "gate  6,144")], proj.bottom_y + 62)
@@ -299,9 +322,11 @@ def attention():
     f.elbow(norm.bottom(0.12), attn.port_x(58), via=write.y - 26, label="q  [24, 256]",
             label_at=(70, norm.bottom_y + 26))
 
-    cache = f.state(SX, write.y - 6, SW, "KV cache", "bf16 [pages, 64, 4, 256]")
+    cache = f.state(SX, write.y + write.h / 2 - 27, SW, "KV cache",
+                    "bf16 [pages, 64, 4, 256]")
     f.line(write.right(), cache.left())
-    f.elbow(cache.bottom(), attn.right(0.55), via=attn.right_x + 46, dash=True)
+    f.elbow(cache.bottom(), attn.right(0.5), via=cache.bottom()[0], axis="v",
+            dash=True)
 
     gate = f.node(L, attn.bottom_y + 54, "Gate the output", "SigmoidFwdOp, MulFwdOp",
                   ["o = o * sigmoid(gate)                elementwise, 6144 wide"],
@@ -333,11 +358,11 @@ def gdn():
     SX, SW = 578, 166
 
     f.text(L, 14, "GATED DELTANET LAYER · 48 OF THE 64", "dg-head")
-    f.text(L, 36, "x  [T, 5,120] bf16", "dg-edge")
 
-    proj = f.node(L, 48, "Project", "GEMMFwdOp",
+    proj = f.node(L, 62, "Project", "GEMMFwdOp",
                   ["proj = x · W_in                     W: [5120, 16480]"],
                   kind="proj", min_w=470)
+    enter(f, proj, "x  [T, 5,120] bf16", top=30)
     (mx, my), (zx, zy), (bx, by_), (ax, ay) = fan_out(
         f, proj, [(58, "conv in  10,240"), (ZX, "z  6,144"), (BX, "b  48"), (AX, "a  48")],
         proj.bottom_y + 62)

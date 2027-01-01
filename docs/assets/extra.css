@@ -2099,14 +2099,15 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   display: block;
   max-width: 100%;
   height: auto;
+  margin: 0 auto;
 }
 
-/* Flush with the left edge of the drawing it describes: the theme centres a
- * figcaption under its figure, which leaves the caption starting in from the
- * first bar and reading as though it belonged to something else.
+/* The figure is centred in the column and its caption sits centred under it,
+ * but the caption's own text stays flush left: three lines centred line by
+ * line is a shape, not a paragraph.
  */
 .md-typeset figure.perf-chart figcaption {
-  margin: 0.7em 0 0;
+  margin: 0.8em auto 0;
   max-width: 34em;
   color: var(--tf-muted);
   font-size: 0.66rem;
@@ -2443,10 +2444,11 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   display: block;
   max-width: 100%;
   height: auto;
+  margin: 0 auto;
 }
 
 .md-typeset figure.diagram figcaption {
-  margin: 0.8em 0 0;
+  margin: 0.9em auto 0;
   max-width: 34em;
   color: var(--tf-muted);
   font-size: 0.66rem;
