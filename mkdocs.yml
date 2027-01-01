@@ -93,8 +93,11 @@ nav:
     - Indexing: api/indexing.md
     - Hyper-Connections: api/hyper-connection.md
     - N-gram Hash: api/ngram-hash.md
-    - Models: api/models.md
     - Trace: api/trace.md
+  - Models:
+    - models/index.md
+    - Serving: models/serving.md
+    - Results: models/results.md
   - Benchmarks:
     - benchmarks/index.md
   # A page of its own, outside the theme: it draws the rounds topa publishes, which

@@ -32,7 +32,6 @@ d = op(a, b)                         # the first call builds the kernel
 | [Indexing](indexing.md) | embedding lookup, concatenation and masked scatter |
 | [Hyper-Connections](hyper-connection.md) | Manifold-Constrained Hyper-Connections and gated residual streams |
 | [N-gram Hash](ngram-hash.md) | the n-gram hash |
-| [Models](models.md) | published models composed from the ops, and serving them in SGLang and vLLM |
 | [Trace](trace.md) | the in-kernel timeline tracer, a tool rather than an op |
 
 ## Related pages
