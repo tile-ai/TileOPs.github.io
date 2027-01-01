@@ -107,3 +107,129 @@ def test_the_speedup_is_the_snapshots_own(rendered):
     # 1751.456 and 1961.543 divide to 1.1200; the snapshot recorded 1.1199, and
     # that is what the page must show.
     assert "1.12×" in rendered[0]["qwen3-8.md"]
+
+
+# --- What a snapshot must not be able to do --------------------------------
+
+def hostile(tmp_path, mutate):
+    """Render the fixture with `mutate` applied, and return the fragments."""
+    snapshot = json.load(open(FIXTURE, encoding="utf-8"))
+    mutate(snapshot["results"][0])
+    path = tmp_path / "hostile.json"
+    path.write_text(json.dumps(snapshot))
+    return render(str(tmp_path / "out"), results=str(path))[0]
+
+
+def test_a_scenario_id_cannot_carry_markup_into_a_cell(tmp_path):
+    def mutate(r):
+        r["scenarios"][0]["id"] = "<img src=x onerror=alert(1)>"
+        for p in r["summary"]["perf"]:
+            if p["scenario"] == "chat-short":
+                p["scenario"] = "<img src=x onerror=alert(1)>"
+    page = hostile(tmp_path, mutate)["qwen3-8.md"]
+    assert "<img src=x" not in page
+    assert "&lt;img src=x onerror=alert(1)&gt;" in page
+
+
+def test_snapshot_strings_cannot_become_markdown(tmp_path):
+    def mutate(r):
+        r["target"]["dtype"] = "[click me](https://evil.example)"
+    page = hostile(tmp_path, mutate)["qwen3-8.md"]
+    assert "](https://evil.example)" not in page
+    assert r"\[click me\]" in page
+
+
+def test_a_url_is_built_only_from_a_value_shaped_like_one(tmp_path):
+    def mutate(r):
+        r["run"]["commit"] = "../../evil"
+        r["run"]["run_id"] = "1 OR 1=1"
+    page = hostile(tmp_path, mutate)["qwen3-8.md"]
+    assert "/commit/../../evil" not in page
+    assert "/actions/runs/1 OR" not in page
+    assert "Workflow run" not in page
+
+
+def test_a_generated_answer_stays_one_line_of_markdown(tmp_path):
+    # Markdown ends a raw HTML block at a blank line. An answer with a fenced
+    # block in it has blank lines, and left literal the fence is rendered.
+    def mutate(r):
+        for c in r["cases"]:
+            if c["id"] == "code-fib":
+                c["output_text"] = "Here:\n\n```python\nprint(1)\n```\n\nDone."
+    page = hostile(tmp_path, mutate)["qwen3-8.md"]
+    card = page[page.index('<div class="gen-cases">'):]
+    assert "\n\n" not in card.rstrip("\n")
+    assert "&#10;```python&#10;" in card
+
+
+# --- What the numbers must not claim ---------------------------------------
+
+def test_a_rejected_native_measurement_is_not_shown(tmp_path):
+    # The run judges each implementation separately. Ours stands, theirs does
+    # not, so their column, their bar and the ratio against them all go.
+    def mutate(r):
+        for p in r["summary"]["perf"]:
+            if p["impl"] == "native" and p["scenario"] == "chat-short":
+                p["eligible"] = False
+                p["invalid_reasons"] = ["fewer than three valid requests"]
+    page = hostile(tmp_path, mutate)["qwen3-8.md"]
+    assert "1,962" not in page          # their median
+    assert "1.12×" not in page          # the ratio against it
+    assert "1,751" in page              # ours still stands
+
+
+def test_the_index_range_covers_only_the_pairs_on_the_page(tmp_path):
+    def mutate(r):
+        r["summary"]["speedup"].append({"scenario": "never-ran", "e2e": 18.0})
+    summary = hostile(tmp_path, mutate)["summary.md"]
+    assert "18.00×" not in summary
+
+
+def test_the_accuracy_row_shows_the_score_that_decided_it(tmp_path):
+    # A scenario with several outputs has a score each; the verdict comes from
+    # the worst, so the row must not show whichever was written last.
+    def mutate(r):
+        r["scores"].append({"case": None, "scenario": "chat-long", "index": 1,
+                            "not_top1": 0, "max_gap": 0.0, "status": "pass"})
+    page = hostile(tmp_path, mutate)["qwen3-8.md"]
+    accuracy = page[page.index("#### Accuracy"):]
+    row = accuracy[accuracy.index("<code>chat-long</code>"):]
+    row = row[:row.index("</tr>")]
+    assert "0.410" in row
+    assert ">fail</td>" in row
+
+
+# --- What a malformed snapshot must not do ---------------------------------
+
+def test_one_unrenderable_run_does_not_take_the_others(tmp_path):
+    def mutate(r):
+        r["environment"] = {"packages": {"torch": {"not": "a string"}}}
+        r["summary"]["perf"][0]["e2e_ms"] = "not a measurement"
+    pages = hostile(tmp_path, mutate)
+    # Every page is still written, and the rest of the site still builds.
+    assert len(pages) == len(g.MODELS) + 1
+    assert all(isinstance(t, str) and t for t in pages.values())
+
+
+def test_a_missing_metric_renders_the_marker_not_a_crash(tmp_path):
+    def mutate(r):
+        for p in r["summary"]["perf"]:
+            p.pop("ttft_ms", None)
+    page = hostile(tmp_path, mutate)["qwen3-8.md"]
+    assert g.EMPTY in page
+    assert "5,101" in page  # the metrics that are there still render
+
+
+def test_a_null_environment_does_not_crash(tmp_path):
+    pages = hostile(tmp_path, lambda r: r.update(environment=None))
+    assert "CUDA" in pages["qwen3-8.md"]
+
+
+def test_an_unknown_schema_is_reported_not_refused(tmp_path):
+    snapshot = json.load(open(FIXTURE, encoding="utf-8"))
+    snapshot["schema_version"] = 99
+    path = tmp_path / "v99.json"
+    path.write_text(json.dumps(snapshot))
+    pages, stderr = render(str(tmp_path / "out"), results=str(path))
+    assert "schema 99" in stderr
+    assert "1,751" in pages["qwen3-8.md"]

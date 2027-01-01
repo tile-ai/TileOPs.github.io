@@ -37,5 +37,5 @@ methods every model shares are in the [Models API](../api/models.md).
 
 ## In this section
 
-- [Serving](serving.md): running the models in [SGLang](https://github.com/sgl-project/sglang) and [vLLM](https://github.com/vllm-project/vllm).
+- [Serving](serving.md): running a model's text decoder inside [SGLang](https://github.com/sgl-project/sglang) or [vLLM](https://github.com/vllm-project/vllm), and where the measured results come from.
 - [Models API](../api/models.md): the constructor options, the methods and the config classes.

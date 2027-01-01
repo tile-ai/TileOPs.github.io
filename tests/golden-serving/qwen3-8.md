@@ -1,8 +1,8 @@
 ### In SGLang
 
-[Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B) on [SGLang 1.0.1](https://github.com/sgl-project/sglang), 2026-01-01, TileOPs [`01234567`](https://github.com/tile-ai/TileOPs/commit/0123456789abcdef0123456789abcdef01234567), one NVIDIA H200, bfloat16, one request at a time. [Workflow run](https://github.com/tile-ai/TileOPs/actions/runs/1234567890).
+[Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B) on [SGLang 1.0.1](https://github.com/sgl-project/sglang), 2026\-01\-01, TileOPs [`01234567`](https://github.com/tile-ai/TileOPs/commit/0123456789abcdef0123456789abcdef01234567), one NVIDIA H200, bfloat16, one request at a time. [Workflow run](https://github.com/tile-ai/TileOPs/actions/runs/1234567890).
 
-CUDA 13.2, TileLang 0.1.11+test, PyTorch 2.13.0+cu132, driver 999.99.99.
+CUDA 13.2, TileLang 0.1.11\+test, PyTorch 2.13.0\+cu132, driver 999.99.99.
 
 Image `ghcr.io/tile-ai/tileops-dev:test`.
 
@@ -13,9 +13,11 @@ Image `ghcr.io/tile-ai/tileops-dev:test`.
 
 #### Latency
 
-**TTFT** is time to first token: how long the prompt takes to process.
-**TPOT** is time per output token: the gap between one later token and the next.
-**Request** is the whole request, prompt and output together.
+**TTFT** is time to first token: from sending the request to the first token arriving back.
+**TPOT** is time per output token: the rest of the request divided by the tokens that arrived after that first one.
+**Request** is the whole of it, prompt and output together.
+
+All three are measured at the client, so each includes the request's own overhead as well as the time on the device.
 
 Every time is in milliseconds, the median of 5 requests. `Tokens` is the scenario's prompt length and its output length. The speedup is SGLang's request time divided by ours.
 
@@ -58,9 +60,9 @@ Not measured: `coding-agent`: fewer than three valid requests.
 
 #### Accuracy
 
-**5 of 6 checks passed.**
+**5 / 6 checks passed.**
 
-SGLang's own model scores every token TileOPs produced, and a check fails on a token it scores more than 0.25 below its own first choice.
+SGLang's own model scores every token TileOPs produced. A check fails on a token it scores more than 0.25 below its own first choice, and also when an answer is missing the string the case looks for or stops short.
 
 `Off top-1` counts the tokens that were not that first choice. `Max gap` is the largest of their log-probability gaps.
 
@@ -82,16 +84,10 @@ SGLang's own model scores every token TileOPs produced, and a check fails on a t
 
 #### Generation
 
-What the run actually got back, not a sample picked afterwards. Each prompt has the chat template's turn markers stripped; each answer is the text the model emitted, unrendered.
+What the run actually got back, not a sample picked afterwards. The chat template's turn markers are stripped from both sides, and a long one is cut at 1,400 characters and marked as an excerpt. Otherwise this is the text the model emitted, shown rather than rendered: a code fence it wrote appears as the fence it wrote.
 
 <div class="gen-cases">
 <div class="gen-case gen-hue-1"><div class="gen-head"><span class="gen-id">capital</span><span class="gen-meta">24 prompt tokens &rarr; 8 generated</span></div><div class="gen-turn gen-prompt"><span class="gen-role">Prompt</span><div class="gen-text">What is the capital of France? Answer in one sentence.</div></div><div class="gen-turn gen-answer"><span class="gen-role">Answer</span><div class="gen-text">The capital of France is Paris.</div></div></div>
 <div class="gen-case gen-hue-2"><div class="gen-head"><span class="gen-id">needle-8k</span><span class="gen-meta">8,192 prompt tokens &rarr; 9 generated</span></div><div class="gen-turn gen-prompt"><span class="gen-role">Prompt</span><span class="gen-note">folded</span><details class="gen-long"><summary><span class="gen-caret"></span>2,999 characters, one marker buried in them — show the prompt</summary><div class="gen-text">documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation. documentation.</div></details></div><div class="gen-turn gen-answer"><span class="gen-role">Answer</span><div class="gen-text">7391-KESTREL</div></div></div>
-<div class="gen-case gen-hue-3"><div class="gen-head"><span class="gen-id">code-fib</span><span class="gen-meta">31 prompt tokens &rarr; 76 generated</span></div><div class="gen-turn gen-prompt"><span class="gen-role">Prompt</span><div class="gen-text">Write a Python function returning the n-th Fibonacci number.</div></div><div class="gen-turn gen-answer"><span class="gen-role">Answer</span><div class="gen-text">```python
-def fib(n):
-    a, b = 0, 1
-    for _ in range(n):
-        a, b = b, a + b
-    return a
-```</div></div></div>
+<div class="gen-case gen-hue-3"><div class="gen-head"><span class="gen-id">code-fib</span><span class="gen-meta">31 prompt tokens &rarr; 76 generated</span></div><div class="gen-turn gen-prompt"><span class="gen-role">Prompt</span><div class="gen-text">Write a Python function returning the n-th Fibonacci number.</div></div><div class="gen-turn gen-answer"><span class="gen-role">Answer</span><div class="gen-text">```python&#10;def fib(n):&#10;    a, b = 0, 1&#10;    for _ in range(n):&#10;        a, b = b, a + b&#10;    return a&#10;```</div></div></div>
 </div>

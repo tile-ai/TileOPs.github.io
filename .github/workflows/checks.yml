@@ -72,6 +72,13 @@ jobs:
       - name: Check the API pages against the checkout
         run: python scripts/check_api_pages.py
 
+      # Render the Models pages' serving sections from the test fixture rather
+      # than the network: the build then exercises the substitution hook, not
+      # just the line it falls back to, and does so against a snapshot that
+      # does not change under it.
+      - name: Render the serving fragments from the fixture
+        run: python scripts/gen_serving_pages.py --results tests/fixtures/serving_results.json
+
       # Every warning fails the job except one class: mkdocstrings reports one
       # per parameter in TileOPs whose docstring carries no type, and the
       # docstrings of another repository are not this repository's gate.

@@ -1,1 +1,1 @@
-No serving run has published results for Qwen3.8-Flash-Next yet. The nightly [Serving workflow](https://github.com/tile-ai/TileOPs/actions/workflows/serving.yml) covers the targets listed on [Serving](serving.md).
+No serving run has published results for Qwen3.8-Flash-Next. The [Serving workflow](https://github.com/tile-ai/TileOPs/actions/workflows/serving.yml) measures the targets listed on [Serving](serving.md).

@@ -1,7 +1,7 @@
 # Serving
 
-Two plugin packages in the TileOPs repository run a model inside an inference engine, one
-request at a time on one GPU. The engine loads the weights, schedules requests, manages the
+Two plugin packages in the TileOPs repository run the Qwen3.8-27B text decoder inside an
+inference engine, one request at a time on one GPU. The engine loads the weights, schedules requests, manages the
 cache and samples tokens.
 
 | Engine | Package | How the model is selected |
@@ -16,16 +16,17 @@ The first request of a new prompt length may compile kernels. In a container, ke
 [kernel cache](../stability.md#caching-and-logging) on a volume, so that a restarted server
 reuses them.
 
-## The nightly run
+## How the results are produced
 
 The [Serving workflow](https://github.com/tile-ai/TileOPs/actions/workflows/serving.yml)
 serves real checkpoints through the plugins and measures them against the engine's own
 model. It publishes one file to the `snapshots` branch of
 [tile-ai/TileOPs-nightly](https://github.com/tile-ai/TileOPs-nightly), and only after a
-passing run, so a failed night leaves the last good results in place.
+passing run, so a failed run leaves the last good results in place. This site re-reads
+that file every day and rebuilds the model pages from it.
 
-Each target's results are rendered onto that model's page:
+One target is measured today, and its results are rendered onto that model's page:
 
-| Target | Model page |
-| --- | --- |
-| `sglang-qwen3.8-27b` | [Qwen3.8](qwen3-8.md) |
+| Target | Engine | Model page |
+| --- | --- | --- |
+| `sglang-qwen3.8-27b` | SGLang | [Qwen3.8](qwen3-8.md) |

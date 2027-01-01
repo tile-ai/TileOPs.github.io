@@ -17,17 +17,36 @@ base="https://raw.githubusercontent.com/tile-ai/TileOPs-nightly/snapshots"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# curl's own exit code and the HTTP status are separate answers and are kept
+# separate: appending `|| echo 000` to the substitution concatenates the two, so
+# a transfer that failed after a 200 reports the status `200000`, which is no
+# status at all.
+set +e
 code="$(curl -sS -L --retry 3 --retry-delay 2 --retry-all-errors \
-  -o "$work/serving_results.json" -w '%{http_code}' "$base/serving_results.json" 2>/dev/null \
-  || echo 000)"
+  -o "$work/serving_results.json" -w '%{http_code}' \
+  "$base/serving_results.json" 2> "$work/curl.err")"
+curl_status=$?
+set -e
 
-# 404 means the serving workflow has published nothing yet, and is the one
-# status that may render the no-run line and succeed.
+if [ "$curl_status" -ne 0 ]; then
+  echo "::error::fetching serving_results.json failed (curl exit ${curl_status}): $(cat "$work/curl.err")"
+  exit 1
+fi
+
+# 404 means the serving workflow has published nothing, and is the one status
+# that may render the no-run line and succeed.
 if [ "$code" = "404" ]; then
-  echo "::warning::${snapshots} has published no serving snapshot yet; the model pages will say so"
+  echo "::warning::${snapshots} serves no serving snapshot; the model pages will say there are no results"
   echo '{"schema_version": 1, "results": [], "missing": []}' > "$work/serving_results.json"
 elif [ "$code" != "200" ]; then
   echo "::error::fetching serving_results.json answered ${code}; aborting so the live model pages are not overwritten"
+  exit 1
+fi
+
+# A file that is not the snapshot is a failed fetch, whatever the status said.
+if ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' \
+     "$work/serving_results.json" 2>/dev/null; then
+  echo "::error::serving_results.json is not valid JSON; aborting so the live model pages are not overwritten"
   exit 1
 fi
 
