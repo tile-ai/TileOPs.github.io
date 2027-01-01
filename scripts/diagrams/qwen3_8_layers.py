@@ -20,7 +20,7 @@ Qwen3.6-27B and Qwen3.5-27B carry identical configs. Sources:
 tileops/models/_components/{gated_attention,gated_delta_net}.py and
 tileops/_ops/linear_attention/gdn.py.
 
-Usage: python scripts/diagrams/qwen3_8_layers.py {attention|gdn}
+Usage: python scripts/diagrams/qwen3_8_layers.py {stack|layer|attention|gdn}
 """
 from __future__ import annotations
 
@@ -39,14 +39,11 @@ EDGE = "var(--tf-diagram-edge)"
 # Advance widths measured with getComputedTextLength on the built page.
 LABEL_EM = 7.6    # dg-label, Hanken Grotesk 0.68rem semibold
 OP_EM = 7.1       # dg-op, Space Mono 0.58rem
-MATH_EM = 7.4     # dg-math, Space Mono 0.6rem
 EDGE_EM = 6.3     # dg-edge, Space Mono 0.56rem
-FUSED_EM = 6.4    # dg-fused, Space Mono 0.54rem
 NOTE_EM = 5.6     # dg-note
 
 # Room inside a node.
-PAD_X, TITLE_Y, BODY_Y, LEADING, PAD_B = 20, 24, 50, 21, 18
-FUSED_PREFIX = "fused: "
+PAD_X = 20
 
 
 def esc(t):
@@ -96,17 +93,16 @@ class Node:
         """The point on this node's top edge directly under `x`, clamped inside it."""
         return (min(max(x, self.x + 14), self.x + self.w - 14), self.y)
 
+    def port_bottom(self, x):
+        """The same on its bottom edge, so a column of nodes joins up straight."""
+        return (min(max(x, self.x + 14), self.x + self.w - 14), self.y + self.h)
 
-def node_height(lines, fused):
-    body = BODY_Y + max(0, len(lines) - 1) * LEADING
-    return body + (LEADING + 2 if fused else 0) + PAD_B
+
+NODE_H = 46
 
 
-def node_width(name, op, lines, fused):
-    head = len(name) * LABEL_EM + len(op) * OP_EM + 2 * PAD_X + 28
-    body = max([len(ln) * MATH_EM for ln in lines] or [0])
-    tail = len(FUSED_PREFIX + " · ".join(fused)) * FUSED_EM if fused else 0
-    return max(head, body + 2 * PAD_X, tail + 2 * PAD_X)
+def node_width(name, op):
+    return len(name) * LABEL_EM + len(op) * OP_EM + 2 * PAD_X + 30
 
 
 class Flow:
@@ -123,9 +119,9 @@ class Flow:
 
     # --- nodes --------------------------------------------------------------
 
-    def node(self, x, y, name, op, lines, *, kind="proj", fused=None, min_w=0):
-        w = max(min_w, node_width(name, op, lines, fused))
-        h = node_height(lines, fused)
+    def node(self, x, y, name, op, *, kind="proj", min_w=0):
+        w = max(min_w, node_width(name, op))
+        h = NODE_H
         n = Node(x, y, w, h, name)
         self.nodes.append(n)
         accent, wash = KIND[kind]
@@ -133,24 +129,30 @@ class Flow:
                       f'stroke="{accent}" stroke-width="1.4"/>')
         self.o.append(f'<rect x="{x}" y="{y}" width="4.5" height="{h}" rx="2.25" '
                       f'fill="{accent}"/>')
-        self.o.append(f'<text x="{x + PAD_X}" y="{y + TITLE_Y}" class="dg-label" '
+        mid = y + h / 2 + 5
+        self.o.append(f'<text x="{x + PAD_X}" y="{mid}" class="dg-label" '
                       f'fill="{INK}">{esc(name)}</text>')
-        self.o.append(f'<text x="{x + w - PAD_X}" y="{y + TITLE_Y}" class="dg-op" '
+        self.o.append(f'<text x="{x + w - PAD_X}" y="{mid}" class="dg-op" '
                       f'text-anchor="end" fill="{accent}">{esc(op)}</text>')
-        self._ink(x + PAD_X, y + TITLE_Y, len(name) * LABEL_EM, n)
-        self._ink(x + w - PAD_X - len(op) * OP_EM, y + TITLE_Y, len(op) * OP_EM, n)
-        for i, line in enumerate(lines):
-            by = y + BODY_Y + i * LEADING
-            self.o.append(f'<text x="{x + PAD_X}" y="{by}" class="dg-math" '
-                          f'fill="{INK}">{esc(line)}</text>')
-            self._ink(x + PAD_X, by, len(line) * MATH_EM, n)
-        if fused:
-            text = FUSED_PREFIX + " · ".join(fused)
-            ty = y + h - PAD_B + 4
-            self.o.append(f'<text x="{x + PAD_X}" y="{ty}" class="dg-fused" fill="{accent}">'
-                          f'{esc(text)}</text>')
-            self._ink(x + PAD_X, ty, len(text) * FUSED_EM, n)
+        self._ink(x + PAD_X, mid, len(name) * LABEL_EM, n)
+        self._ink(x + w - PAD_X - len(op) * OP_EM, mid, len(op) * OP_EM, n)
         return n
+
+    def group(self, nodes, label, sub, *, pad=12):
+        """A dashed frame around a run of nodes, with a multiplier beside it."""
+        x = min(n.x for n in nodes) - pad
+        y = min(n.y for n in nodes) - pad
+        w = max(n.right_x for n in nodes) - x + pad
+        h = max(n.bottom_y for n in nodes) - y + pad
+        self.o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="none" '
+                      f'stroke="{RULE}" stroke-width="1.4" stroke-dasharray="6 4"/>')
+        self.o.append(f'<text x="{x + w + 14}" y="{y + h / 2 - 2}" class="dg-mult" '
+                      f'fill="{INK}">{esc(label)}</text>')
+        self.o.append(f'<text x="{x + w + 14}" y="{y + h / 2 + 14}" class="dg-note" '
+                      f'fill="{INK}">{esc(sub)}</text>')
+        self._ink(x + w + 14, y + h / 2 - 2, len(label) * 8)
+        self._ink(x + w + 14, y + h / 2 + 14, len(sub) * NOTE_EM)
+        return Node(x, y, w, h, label)
 
     def state(self, x, y, w, name, shape):
         h = 54
@@ -181,6 +183,22 @@ class Flow:
             self.segments.append(("v", x1, min(y1, y2), max(y1, y2), (p, q)))
         if label:
             self._label(x1 + side, (y1 + y2) / 2 + 4, label)
+
+    def corner(self, p, q, label=None, *, first="v", dash=False, head=True):
+        """One corner between two ports: along `first`, then the other way.
+
+        The shortest route when the ports face different axes — a cache on the
+        right read back into a node below it, say.
+        """
+        (x1, y1), (x2, y2) = leave(p, q), q
+        if first == "v":
+            self._draw(f"M{x1} {y1} V{y2} H{x2}", dash=dash, head=head)
+            self.segments.append(("v", x1, min(y1, y2), max(y1, y2), (p, None)))
+        else:
+            self._draw(f"M{x1} {y1} H{x2} V{y2}", dash=dash, head=head)
+            self.segments.append(("v", x2, min(y1, y2), max(y1, y2), (None, q)))
+        if label:
+            self._label(x1 + 8, (y1 + y2) / 2 + 4, label)
 
     def elbow(self, p, q, via, label=None, *, axis="v", dash=False, head=True,
               label_at=None):
@@ -253,16 +271,17 @@ class Flow:
         return "\n".join([
             f'<svg viewBox="0 0 {self.w} {height}" width="{self.w}" height="{height}" '
             f'role="img" aria-label="{esc(label)}" xmlns="http://www.w3.org/2000/svg">',
-            '<defs><marker id="fl-arrow" viewBox="0 0 12 12" refX="9.6" refY="6" '
-            'markerWidth="4.4" markerHeight="4.4" orient="auto" markerUnits="strokeWidth">'
-            f'<path d="M1 1.2 L10.6 6 L1 10.8 Q3.7 6 1 1.2 Z" fill="{EDGE}"/></marker></defs>',
+            '<defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" '
+            'markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth">'
+            f'<path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="{EDGE}"/>'
+            '</marker></defs>',
             *self.o, "</svg>",
         ])
 
 
-def enter(f, node, label, top=16):
+def enter(f, node, label, top=16, at=0.28):
     """An arrow into `node` from above, with the tensor named over it."""
-    x = node.x + node.w * 0.28
+    x = node.x + node.w * at
     f._draw(f"M{x} {top} V{node.y}", dash=False, head=True)
     f.text(x + 10, top + 4, label, "dg-edge")
 
@@ -286,63 +305,134 @@ def fan_out(f, source, channels, y):
     return out
 
 
+
+# === the stack ==============================================================
+
+def stack():
+    f = Flow(470)
+    # Every node is the same width and the spine runs down one column, so the
+    # edges between them are vertical rather than leaning from centre to centre.
+    L, MAIN = 16, 352
+    COL = L + MAIN / 2
+
+    f.text(L, 14, "DECODER STACK", "dg-head")
+
+    emb = f.node(L, 62, "Embedding", "EmbeddingFwdOp", kind="proj", min_w=MAIN)
+    enter(f, emb, "token ids  [T]", top=30, at=0.5)
+
+    y = emb.bottom_y + 42
+    layers = []
+    for name, op, kind in ([("Gated DeltaNet layer", "linear_attention", "mix")] * 3
+                           + [("Gated attention layer", "full_attention", "point")]):
+        n = f.node(L, y, name, op, kind=kind, min_w=MAIN)
+        if layers:
+            f.line(layers[-1].port_bottom(COL), n.port_x(COL))
+        layers.append(n)
+        y = n.bottom_y + 30
+    f.line(emb.port_bottom(COL), layers[0].port_x(COL))
+    block = f.group(layers, "× 16", "64 layers")
+
+    final = f.node(L, block.bottom_y + 40, "Fused add + RMSNorm", "FusedAddRMSNormFwdOp",
+                   kind="norm", min_w=MAIN)
+    f.line(layers[-1].port_bottom(COL), final.port_x(COL))
+
+    head = f.node(L, final.bottom_y + 42, "LM head", "GEMMFwdOp", kind="proj", min_w=MAIN)
+    f.line(final.port_bottom(COL), head.port_x(COL), "h  [T, 5,120]")
+    f.text(L, head.bottom_y + 26, "logits  [1, 248,320] fp32", "dg-edge")
+
+    f.check("stack")
+    return f.render(head.bottom_y + 38,
+                    "The Qwen3.8-27B decoder: an embedding, 16 repeats of three Gated "
+                    "DeltaNet layers and one gated attention layer, a final fused add and "
+                    "norm, and the LM head")
+
+
+# === one layer ==============================================================
+
+def layer():
+    f = Flow(560)
+    L, MAIN = 54, 420
+    RES = 18     # the residual runs down this column
+
+    f.text(L - 54, 14, "INSIDE ONE LAYER", "dg-head")
+
+    first = f.node(L, 62, "Fused add + RMSNorm", "FusedAddRMSNormFwdOp", kind="norm",
+                   min_w=MAIN)
+    enter(f, first, "x from the layer below", top=30)
+
+    mixer = f.node(L, first.bottom_y + 44, "Token mixer", "Gated DeltaNet or gated attention",
+                   kind="mix", min_w=MAIN)
+    f.line(first.bottom(0.35), mixer.port_x(first.bottom(0.35)[0]), "h")
+
+    second = f.node(L, mixer.bottom_y + 44, "Fused add + RMSNorm", "FusedAddRMSNormFwdOp",
+                    kind="norm", min_w=MAIN)
+    f.line(mixer.bottom(0.35), second.port_x(mixer.bottom(0.35)[0]), "mixer out")
+
+    mlp = f.node(L, second.bottom_y + 44, "SwiGLU MLP", "GEMMFwdOp ×2", kind="proj",
+                 min_w=MAIN)
+    f.line(second.bottom(0.35), mlp.port_x(second.bottom(0.35)[0]), "h")
+    f.text(L, mlp.bottom_y + 26, "x to the layer above, with the residual beside it",
+           "dg-edge")
+
+    # The residual is carried past the mixer and the MLP; both norms add into it.
+    f._draw(f"M{RES} 44 V{second.y + second.h / 2}", dash=False, head=False)
+    for n in (first, second):
+        f.line((RES, n.y + n.h / 2), n.left())
+    f.text(RES - 12, 38, "residual", "dg-note")
+
+    f.check("layer")
+    return f.render(mlp.bottom_y + 38,
+                    "Inside one layer: a fused add and norm, the token mixer, a second fused "
+                    "add and norm, and the SwiGLU MLP, with the residual carried down the "
+                    "left and added into by both norms")
+
+
 # === the gated attention layer ==============================================
 
 def attention():
-    f = Flow(744)
-    L = 0
-    VX, GATE = 486, 520           # channels that bypass the nodes to their left
-    SX, SW = 556, 188
+    f = Flow(700)
+    L, MAIN = 0, 400
+    VX, GATE = 432, 466           # channels that bypass the nodes to their left
+    SX, SW = 502, 198
 
     f.text(L, 14, "GATED ATTENTION LAYER · 16 OF THE 64", "dg-head")
 
-    proj = f.node(L, 62, "Project", "GEMMFwdOp",
-                  ["qkvg = x · W_qkvg                   W: [5120, 14336]"],
-                  kind="proj", min_w=470)
+    proj = f.node(L, 62, "Project q, k, v, gate", "GEMMFwdOp", kind="proj", min_w=MAIN)
     enter(f, proj, "x  [T, 5,120] bf16", top=30)
     (qx, qy), (kx, ky), (vx, vy), (gx, gy) = fan_out(
-        f, proj, [(58, "q  6,144"), (208, "k  1,024"), (VX, "v  1,024"),
-                  (GATE, "gate  6,144")], proj.bottom_y + 62)
+        f, proj, [(54, "q  6,144"), (186, "k  1,024"), (VX, "v"), (GATE, "gate")],
+        proj.bottom_y + 60)
 
-    norm = f.node(L, gy + 46, "Norm and rotate q, k", "FusedQKNormRoPEFwdOp",
-                  ["q = mrope(rmsnorm(q) * (1 + w_q), pos)",
-                   "k = mrope(rmsnorm(k) * (1 + w_k), pos)    dims 0:64 of 256"],
-                  kind="norm", fused=["rmsnorm q, k", "mrope", "written in place"])
+    norm = f.node(L, gy + 46, "Norm and rotate q, k", "FusedQKNormRoPEFwdOp", kind="norm")
     f.line((qx, qy), norm.port_x(qx))
     f.line((kx, ky), norm.port_x(kx))
 
-    write = f.node(196, norm.bottom_y + 54, "Write k, v", "PagedKVCacheWriteFwdOp",
-                   ["cache.k[slot], cache.v[slot] = k, v"], kind="mix")
-    f.line(norm.bottom(0.52), write.port_x(norm.bottom(0.52)[0]), "k")
-    f.elbow((vx, vy), write.port_x(write.right_x - 40), via=write.y - 26)
+    write = f.node(150, norm.bottom_y + 52, "Write k, v", "PagedKVCacheWriteFwdOp",
+                   kind="mix")
+    f.line(norm.bottom(0.55), write.port_x(norm.bottom(0.55)[0]), "k")
+    f.line((vx, vy), write.port_x(vx))
 
-    attn = f.node(L, write.bottom_y + 54, "Causal grouped-query attention", "GQAPagedFwdOp",
-                  ["o = softmax(q · cache.k.T * 256**-0.5 + causal) · cache.v",
-                   "24 query heads over 4 kv heads, pages of 64 rows"], kind="mix")
-    f.elbow(norm.bottom(0.12), attn.port_x(58), via=write.y - 26, label="q  [24, 256]",
-            label_at=(70, norm.bottom_y + 26))
+    attn = f.node(L, write.bottom_y + 52, "Causal grouped-query attention", "GQAPagedFwdOp",
+                  kind="mix", min_w=MAIN)
+    f.line(norm.bottom(0.14), attn.port_x(norm.bottom(0.14)[0]), "q  [24, 256]")
 
+    # Level with the node it serves, so the edge between them is flat; and the
+    # read-back drops down the cache's own column and turns once.
     cache = f.state(SX, write.y + write.h / 2 - 27, SW, "KV cache",
                     "bf16 [pages, 64, 4, 256]")
     f.line(write.right(), cache.left())
-    f.elbow(cache.bottom(), attn.right(0.5), via=cache.bottom()[0], axis="v",
-            dash=True)
+    f.corner(cache.bottom(), attn.right(0.5), first="v", dash=True)
 
-    gate = f.node(L, attn.bottom_y + 54, "Gate the output", "SigmoidFwdOp, MulFwdOp",
-                  ["o = o * sigmoid(gate)                elementwise, 6144 wide"],
-                  kind="point", min_w=470)
+    gate = f.node(L, attn.bottom_y + 52, "Gate the output", "SigmoidFwdOp, MulFwdOp",
+                  kind="point", min_w=MAIN)
     f.line(attn.bottom(0.3), gate.port_x(attn.bottom(0.3)[0]), "o  [T, 6,144]")
-    f.elbow((gx, gy), gate.port_x(gate.right_x - 60), via=gate.y - 28)
+    f.corner((gx, gy), gate.right(0.5), first="v")
 
-    out = f.node(L, gate.bottom_y + 54, "Project back", "GEMMFwdOp",
-                 ["out = o · W_o                        W: [6144, 5120]"],
-                 kind="proj", min_w=470)
-    f.line(gate.bottom(0.3), out.port_x(gate.bottom(0.3)[0]))
-    f.text(L, out.bottom_y + 26, "out  [T, 5,120] bf16 → the layer's second add-and-norm",
-           "dg-edge")
+    out = f.node(L, gate.bottom_y + 52, "Project back", "GEMMFwdOp", kind="proj", min_w=MAIN)
+    f.line(gate.bottom(0.3), out.port_x(gate.bottom(0.3)[0]), "out  [T, 5,120]")
 
     f.check("attention")
-    return f.render(out.bottom_y + 38,
+    return f.render(out.bottom_y + 22,
                     "Gated attention layer as a dataflow: one projection splitting into q, k, "
                     "v and a gate; q and k normalised and rotated in one fused kernel; k and "
                     "v written to the paged cache the attention reads; the attention output "
@@ -352,58 +442,44 @@ def attention():
 # === the Gated DeltaNet layer ===============================================
 
 def gdn():
-    f = Flow(744)
-    L = 0
-    ZX, BX, AX = 494, 520, 546
-    SX, SW = 578, 166
+    f = Flow(700)
+    L, MAIN = 0, 400
+    ZX, BX, AX = 430, 456, 482
+    SX, SW = 518, 182
 
     f.text(L, 14, "GATED DELTANET LAYER · 48 OF THE 64", "dg-head")
 
-    proj = f.node(L, 62, "Project", "GEMMFwdOp",
-                  ["proj = x · W_in                     W: [5120, 16480]"],
-                  kind="proj", min_w=470)
+    proj = f.node(L, 62, "Project the mixer's inputs", "GEMMFwdOp", kind="proj", min_w=MAIN)
     enter(f, proj, "x  [T, 5,120] bf16", top=30)
     (mx, my), (zx, zy), (bx, by_), (ax, ay) = fan_out(
-        f, proj, [(58, "conv in  10,240"), (ZX, "z  6,144"), (BX, "b  48"), (AX, "a  48")],
-        proj.bottom_y + 62)
+        f, proj, [(54, "conv in  10,240"), (ZX, "z"), (BX, "b"), (AX, "a")],
+        proj.bottom_y + 60)
 
-    conv = f.node(L, my + 52, "Causal depthwise convolution", "CausalConv1dFwdOp",
-                  ["conv_in = silu(conv1d(conv_in, w, conv_state))    width 4"],
-                  kind="mix", fused=["conv", "silu", "conv state advanced"])
+    conv = f.node(L, my + 50, "Causal depthwise convolution", "CausalConv1dFwdOp",
+                  kind="mix", min_w=MAIN)
     f.line((mx, my), conv.port_x(mx))
 
-    rule = f.node(L, conv.bottom_y + 58, "Gated delta rule", "GDNFwdOp",
-                  ["beta  = sigmoid(b)",
-                   "alpha = exp(-exp(A_log) * softplus(a + dt_bias))",
-                   "S     = alpha * S * (I - beta * outer(k,k))",
-                   "              + beta * outer(v,k)",
-                   "o     = S · q * 128**-0.5"],
-                  kind="mix", min_w=470,
-                  fused=["l2norm q,k", "sigmoid b", "decay", "delta rule", "state"])
-    f.line(conv.bottom(0.14), rule.port_x(conv.bottom(0.14)[0]),
+    rule = f.node(L, conv.bottom_y + 56, "Gated delta rule", "GDNFwdOp", kind="mix",
+                  min_w=MAIN)
+    f.line(conv.bottom(0.16), rule.port_x(conv.bottom(0.16)[0]),
            "q 2,048 · k 2,048 · v 6,144")
-    for cx, port in ((bx, rule.right_x - 150), (ax, rule.right_x - 80)):
-        f.elbow((cx, by_ if cx == bx else ay), rule.port_x(port), via=rule.y - 26)
+    for cx, cy, port in ((bx, by_, rule.right_x - 130), (ax, ay, rule.right_x - 70)):
+        f.elbow((cx, cy), rule.port_x(port), via=rule.y - 26)
 
-    state = f.state(SX, rule.y + 30, SW, "Recurrent state", "fp32 [48, 128, 128]")
-    f.line(rule.right(0.4), state.left())
+    state = f.state(SX, rule.y + rule.h / 2 - 27, SW, "Recurrent state",
+                    "fp32 [48, 128, 128]")
+    f.line(rule.right(), state.left())
 
-    norm = f.node(L, rule.bottom_y + 54, "Gated RMSNorm", "RMSNormGatedFwdOp",
-                  ["o = rmsnorm(o) * silu(z)             per value head, 128 wide"],
-                  kind="norm", fused=["rmsnorm", "silu gate", "norm before gate"],
-                  min_w=470)
-    f.line(rule.bottom(0.28), norm.port_x(rule.bottom(0.28)[0]), "o  [T, 6,144]")
-    f.elbow((zx, zy), norm.port_x(norm.right_x - 60), via=norm.y - 28)
+    norm = f.node(L, rule.bottom_y + 52, "Gated RMSNorm", "RMSNormGatedFwdOp", kind="norm",
+                  min_w=MAIN)
+    f.line(rule.bottom(0.3), norm.port_x(rule.bottom(0.3)[0]), "o  [T, 6,144]")
+    f.corner((zx, zy), norm.right(0.5), first="v")
 
-    out = f.node(L, norm.bottom_y + 54, "Project back", "GEMMFwdOp",
-                 ["out = o · W_out                      W: [6144, 5120]"],
-                 kind="proj", min_w=470)
-    f.line(norm.bottom(0.28), out.port_x(norm.bottom(0.28)[0]))
-    f.text(L, out.bottom_y + 26, "out  [T, 5,120] bf16 → the layer's second add-and-norm",
-           "dg-edge")
+    out = f.node(L, norm.bottom_y + 52, "Project back", "GEMMFwdOp", kind="proj", min_w=MAIN)
+    f.line(norm.bottom(0.3), out.port_x(norm.bottom(0.3)[0]), "out  [T, 5,120]")
 
     f.check("gdn")
-    return f.render(out.bottom_y + 38,
+    return f.render(out.bottom_y + 22,
                     "Gated DeltaNet layer as a dataflow: one projection splitting into the "
                     "convolution input and the gates b, a and z; a causal depthwise "
                     "convolution advancing a convolution state; the gated delta rule over a "
@@ -412,4 +488,5 @@ def gdn():
 
 if __name__ == "__main__":
     which = sys.argv[1] if len(sys.argv) > 1 else "attention"
-    print({"attention": attention, "gdn": gdn}[which]())
+    print({"stack": stack, "layer": layer, "attention": attention,
+           "gdn": gdn}[which]())
