@@ -1070,7 +1070,7 @@ def index_page(args, meta: dict, rows: list[tuple],
     lines += ["", "## Models", "",
               "A model's request time against another engine serving the same "
               "checkpoint, from a separate nightly run: "
-              "[Models](models.md).", ""]
+              "[Models](models/index.md).", ""]
     return "\n".join(lines) + "\n"
 
 

@@ -1,1 +1,1 @@
-No serving run has published results for DeepSeek-V4-Flash. The [Serving workflow](https://github.com/tile-ai/TileOPs/actions/workflows/serving.yml) measures the targets listed on [Serving](serving.md).
+No serving run has published results for DeepSeek-V4-Flash. The [Serving workflow](https://github.com/tile-ai/TileOPs/actions/workflows/serving.yml) measures the targets listed on [Serving](../../models/serving.md).

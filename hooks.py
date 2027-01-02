@@ -10,7 +10,7 @@ untranslated-page notice.
   `mkdocs.yml`; `on_config` expands that one nav entry to an Operators group
   holding whatever the renderer produced, beside the page the models' results
   land on.
-* A Models page's prose is source and its serving numbers are not;
+* A benchmark page's prose is source and its numbers are not;
   `on_page_markdown` substitutes the marker the page carries with the fragment
   `scripts/gen_serving_pages.py` wrote for it, or with the line that says the
   renderer has not run.
@@ -102,18 +102,10 @@ def _serving_fragment(name):
         return f.read().strip()
 
 
-# A fragment's links are written relative to docs/models/, where most of them
-# are substituted; the Benchmarks page that takes the summary is one level over.
-_FRAGMENT_LINK = re.compile(r"\]\((?!\.\.?/|[a-z]+:)([\w.-]+\.md)\)")
-
-
 def _insert_serving(markdown, src):
     """Substitute whichever serving marker `src` carries."""
     if _SERVING_SUMMARY in markdown:
-        summary = _serving_fragment("summary")
-        if not src.startswith("models/"):
-            summary = _FRAGMENT_LINK.sub(r"](../models/\1)", summary)
-        markdown = markdown.replace(_SERVING_SUMMARY, summary)
+        markdown = markdown.replace(_SERVING_SUMMARY, _serving_fragment("summary"))
     if _SERVING_MARKER in markdown:
         # The fragment is named after the page, with the locale suffix dropped:
         # a Chinese page shows the same numbers as the English one.
@@ -151,10 +143,13 @@ def on_page_markdown(markdown, page, config, files):
 # Benchmarks pages in nav order — `DATA_PAGES` in the renderer, repeated here
 # because the nav is built before the renderer has run. A page the renderer did
 # not produce is left out; one it produced that is not listed here is appended.
-# The Benchmarks section's own pages: its landing page, and the models' results,
-# which are one page rather than a group of them.
+# The Benchmarks landing page, ahead of the two groups under it.
 _BENCH_TOP = ["index.md"]
-_BENCH_TAIL = ["models.md"]
+
+# The Models group, in the order scripts/gen_serving_pages.py numbers the models.
+# tests/test_serving.py holds the two lists to the same order.
+_BENCH_MODELS = ["index.md", "qwen3-8.md", "qwen3-8-flash-next.md", "qwen3-5-moe.md",
+                 "deepseek-v4-flash.md", "glm5-next.md"]
 
 _BENCH_ORDER = [
     "reading.md",
@@ -191,13 +186,18 @@ def on_config(config):
         return config
     present = {f for f in os.listdir(bench_dir) if f.endswith(".md")}
     ops = [f for f in _BENCH_ORDER if f in present]
-    ops += sorted(present - set(ops) - set(_BENCH_TOP) - set(_BENCH_TAIL))
+    ops += sorted(present - set(ops) - set(_BENCH_TOP))
 
-    ops = [f for f in ops if f not in _BENCH_TAIL]
+    models_dir = os.path.join(bench_dir, "models")
+    in_models = set(os.listdir(models_dir)) if os.path.isdir(models_dir) else set()
+    models = [f for f in _BENCH_MODELS if f in in_models]
+    models += sorted(f for f in in_models - set(models) if f.endswith(".md"))
+
     entries = [f"benchmarks/{f}" for f in _BENCH_TOP if f in present]
     if ops:
         entries.append({"Operators": [f"benchmarks/{f}" for f in ops]})
-    entries += [f"benchmarks/{f}" for f in _BENCH_TAIL if f in present]
+    if models:
+        entries.append({"Models": [f"benchmarks/models/{f}" for f in models]})
 
     for section in config["nav"]:
         if isinstance(section, dict) and "Benchmarks" in section:

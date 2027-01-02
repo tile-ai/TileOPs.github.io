@@ -333,4 +333,4 @@ Qwen3.6-27B and Qwen3.5-27B read back to the same config: the same layer count, 
 
 ## Performance
 
-<!-- serving-results -->
+The nightly run against a serving engine — latency, accuracy checks and generated text — is in [Benchmarks](../benchmarks/models/qwen3-8.md).

@@ -35,4 +35,4 @@ runs on the [MoE ops](../api/moe.md).
 
 ## Performance
 
-<!-- serving-results -->
+The nightly run against a serving engine — latency, accuracy checks and generated text — is in [Benchmarks](../benchmarks/models/qwen3-5-moe.md).

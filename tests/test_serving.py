@@ -233,3 +233,30 @@ def test_an_unknown_schema_is_reported_not_refused(tmp_path):
     pages, stderr = render(str(tmp_path / "out"), results=str(path))
     assert "schema 99" in stderr
     assert "1,751" in pages["qwen3-8.md"]
+
+
+# --- The pages the fragments land on ----------------------------------------
+
+def _bench_model_pages():
+    return sorted(f for f in os.listdir(os.path.join(REPO, "docs", "benchmarks", "models"))
+                  if f.endswith(".md"))
+
+
+def test_every_model_has_a_page_to_land_on():
+    """A fragment with no page is rendered and never read."""
+    assert _bench_model_pages() == sorted([f"{m['slug']}.md" for m in g.MODELS] + ["index.md"])
+
+
+def test_each_page_carries_the_marker_its_fragment_needs():
+    for name in _bench_model_pages():
+        text = open(os.path.join(REPO, "docs", "benchmarks", "models", name),
+                    encoding="utf-8").read()
+        marker = "<!-- serving-summary -->" if name == "index.md" else "<!-- serving-results -->"
+        assert marker in text, f"{name} carries no {marker}"
+
+
+def test_the_nav_lists_the_models_in_the_registry_order():
+    """hooks.py names the pages; this keeps its list and the registry together."""
+    sys.path.insert(0, REPO)
+    import hooks
+    assert hooks._BENCH_MODELS == ["index.md"] + [f"{m['slug']}.md" for m in g.MODELS]

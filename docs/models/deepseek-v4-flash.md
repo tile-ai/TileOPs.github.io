@@ -65,4 +65,4 @@ with a clamped SwiGLU. The first three layers route by a token-id table; the res
 
 ## Performance
 
-<!-- serving-results -->
+The nightly run against a serving engine — latency, accuracy checks and generated text — is in [Benchmarks](../benchmarks/models/deepseek-v4-flash.md).

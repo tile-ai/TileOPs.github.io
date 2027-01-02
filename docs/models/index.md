@@ -31,11 +31,9 @@ methods every model shares are in the [Models API](../api/models/index.md).
 | 4 | [DeepSeek-V4-Flash](deepseek-v4-flash.md) | `tileops.models.deepseek_v4_flash` | [DeepSeek-V4-Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash) |
 | 5 | [GLM-5.3-Flash](glm5-next.md) | `tileops.models.glm5_next` | [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash); text, images and videos |
 
-## Latest serving results
-
-<!-- serving-summary -->
 
 ## In this section
 
 - [Serving](serving.md): running a model's text decoder inside [SGLang](https://github.com/sgl-project/sglang) or [vLLM](https://github.com/vllm-project/vllm), and where the measured results come from.
 - [Models API](../api/models/index.md): the constructor options, the methods and the config classes.
+- [Model benchmarks](../benchmarks/models/index.md): what the nightly run measured against a serving engine.

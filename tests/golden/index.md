@@ -37,5 +37,5 @@ Not published by this run: `image`, `driver`, `cuda`, `torch`, `tilelang`.
 
 ## Models
 
-A model's request time against another engine serving the same checkpoint, from a separate nightly run: [Models](models.md).
+A model's request time against another engine serving the same checkpoint, from a separate nightly run: [Models](models/index.md).
 
