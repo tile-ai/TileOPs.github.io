@@ -293,22 +293,22 @@ class Flow:
 
 
 IN_AT = 0.3      # where an edge enters and leaves a figure, across the node
-LEAD = 32        # the height of the entering arrow
+LEAD = 44        # where the entering arrow starts, below its label
 
 
 def enter(f, node, label, at=IN_AT):
     """An arrow into `node` from above, with the tensor named over it."""
     x = node.x + node.w * at
     f._draw(f"M{x} {LEAD} V{node.y}", dash=False, head=True)
-    f.text(x + 10, LEAD + 2, label, "dg-edge")
+    f.text(x - len(label) * EDGE_EM / 2, LEAD - 10, label, "dg-edge")
 
 
-def leaves(f, node, label, at=IN_AT, drop=30):
+def leaves(f, node, label, at=IN_AT, drop=34):
     """The mirror of `enter`: an arrow out of `node`, named under it."""
     x = node.x + node.w * at
     f._draw(f"M{x} {node.bottom_y + GAP} V{node.bottom_y + drop}", dash=False, head=True)
-    f.text(x + 10, node.bottom_y + drop - 2, label, "dg-edge")
-    return node.bottom_y + drop
+    f.text(x - len(label) * EDGE_EM / 2, node.bottom_y + drop + 16, label, "dg-edge")
+    return node.bottom_y + drop + 20
 
 
 def fan_out(f, source, channels, y):
@@ -495,14 +495,14 @@ def gdn():
     rule = f.node(L, conv.bottom_y + 84, "Gated delta rule", "GDNFwdOp", kind="mix",
                   min_w=MAIN)
     f.line(conv.bottom(IN_AT), rule.port_x(conv.bottom(IN_AT)[0]),
-           "q 2,048 · k 2,048 · v 6,144", at=0.16)
+           "q 2,048 · k 2,048 · v 6,144", at=0.42)
     # One corner each, arriving on the right border at different heights.
     f.corner((bx, by_), rule.right(0.3), "b  48", first="v", at=0.2)
     f.corner((ax, ay), rule.right(0.68), "a  48", first="v", at=0.26)
 
-    state = f.state(SX, rule.y + rule.h / 2 - 27, SW, "Recurrent state",
+    state = f.state(SX, rule.bottom_y + 2, SW, "Recurrent state",
                     "fp32 [48, 128, 128]")
-    f.line(rule.right(), state.left())
+    f.corner(rule.bottom(0.78), state.left(), first="v")
 
     norm = f.node(L, rule.bottom_y + 52, "Gated RMSNorm", "RMSNormGatedFwdOp", kind="norm",
                   min_w=MAIN)
