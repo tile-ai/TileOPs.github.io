@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Rounds - TileOPs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<style>
+/* Layout: one screen. Items | the curve (ECharts: comparator lines, stage strip) | runs + workloads.
+   Colour roles: ink = names · method colour = a run's line · gold = emphasis (a new best, a comparator passed, the selection) ·
+   green/rose = verdict · one hue per comparator project · teal = links · grey = metadata ·
+   stage groups: blue plan, violet build, amber check, teal ship. */
+:root{
+  --paper:#f5f3f8; --surface:#fdfcfe; --surface-2:#f1eef6; --canvas:#f7f5fa;
+  --dot:rgba(51,35,79,.14); --line:#e0d9ea; --line-strong:#c4bad4;
+  --ink:#1a1720; --text-2:#2f2a3a; --text-3:#544e63; --text-4:#6b657a;
+  --violet:#5a3e85; --violet-soft:rgba(90,62,133,.10); --teal:#16706b; --teal-soft:rgba(22,112,107,.10);
+  --good:#23724a; --bad:#a43f46;
+  --m1:#6a3fd0; --m2:#1d6fd6; --m3:#0f857d; --m4:#b0308f;
+  --hot:#e8a600; --hot-ink:#7d5200; --hot-soft:rgba(232,166,0,.16);
+  --c1:#c2410c; --c2:#1c64d8; --c3:#b0278f; --c4:#8a6100; --c5:#44700c; --c6:#0c6a84; --c7:#7c4a1e; --c8:#5b6475; --c9:#c2185b; --c10:#3f51b5;
+  --st-plan-a:#dbe6f8; --st-plan-b:#c6d7f3; --st-build-a:#e6dcf6; --st-build-b:#d5c6ef; --st-check-a:#f8e8c0; --st-check-b:#f1d99b; --st-ship-a:#d1ebe7; --st-ship-b:#b9e0da; --st-done:#b7e2c6; --st-stop:#f3c9cc;
+  --display:"Bricolage Grotesque","Hanken Grotesk",system-ui,sans-serif;
+  --body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Space Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#14111a; --surface:#1b1722; --surface-2:#231e2c; --canvas:#17131e;
+  --dot:rgba(200,186,230,.11); --line:#2e2838; --line-strong:#463d55;
+  --ink:#eeeaf4; --text-2:#d6cfe0; --text-3:#b4acc2; --text-4:#978fa8;
+  --violet:#b39ae0; --violet-soft:rgba(179,154,224,.14); --teal:#5cc2b8; --teal-soft:rgba(92,194,184,.13);
+  --good:#5ec08d; --bad:#e88089;
+  --m1:#ab8df7; --m2:#6ea8ff; --m3:#4fc9bd; --m4:#ec7fd4;
+  --hot:#f5c542; --hot-ink:#f5c542; --hot-soft:rgba(245,197,66,.16);
+  --c1:#ff8a4c; --c2:#6ea8ff; --c3:#ec7fd4; --c4:#f2c14e; --c5:#a3d65c; --c6:#4fd1e6; --c7:#d29a68; --c8:#a7b1c4; --c9:#ff7aa8; --c10:#9aa7ff;
+  --st-plan-a:#1d2a42; --st-plan-b:#263756; --st-build-a:#2c2342; --st-build-b:#392d57; --st-check-a:#3b2f14; --st-check-b:#4a3b18; --st-ship-a:#18332f; --st-ship-b:#1f433d; --st-done:#1f4a30; --st-stop:#52262b;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#14111a; --surface:#1b1722; --surface-2:#231e2c; --canvas:#17131e;
+  --dot:rgba(200,186,230,.11); --line:#2e2838; --line-strong:#463d55;
+  --ink:#eeeaf4; --text-2:#d6cfe0; --text-3:#b4acc2; --text-4:#978fa8;
+  --violet:#b39ae0; --violet-soft:rgba(179,154,224,.14); --teal:#5cc2b8; --teal-soft:rgba(92,194,184,.13);
+  --good:#5ec08d; --bad:#e88089;
+  --m1:#ab8df7; --m2:#6ea8ff; --m3:#4fc9bd; --m4:#ec7fd4;
+  --hot:#f5c542; --hot-ink:#f5c542; --hot-soft:rgba(245,197,66,.16);
+  --c1:#ff8a4c; --c2:#6ea8ff; --c3:#ec7fd4; --c4:#f2c14e; --c5:#a3d65c; --c6:#4fd1e6; --c7:#d29a68; --c8:#a7b1c4; --c9:#ff7aa8; --c10:#9aa7ff;
+  --st-plan-a:#1d2a42; --st-plan-b:#263756; --st-build-a:#2c2342; --st-build-b:#392d57; --st-check-a:#3b2f14; --st-check-b:#4a3b18; --st-ship-a:#18332f; --st-ship-b:#1f433d; --st-done:#1f4a30; --st-stop:#52262b;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;
+  background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:26px 26px}
+/* Type scale: 12px is the smallest text. 12-12.5 metadata, 13-14 data, 14 body. Light text on dark is thinned; dark on light is not. */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body{-webkit-font-smoothing:antialiased}}
+:root[data-theme="dark"] body{-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+a{color:var(--teal);text-decoration:none}
+a:hover,a:focus-visible{text-decoration:underline}
+:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+button{font:inherit;color:inherit}
+
+.top{flex:none;border-bottom:1px solid var(--line);background:var(--paper)}
+.top-in{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;min-height:50px;padding-block:6px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:baseline;gap:9px;color:inherit}
+.brand:hover,.brand:focus-visible{text-decoration:none}
+.brand:hover b{color:var(--violet)}
+.brand b{font-family:var(--display);font-weight:800;font-size:19px;letter-spacing:-.01em}
+.brand span{font-family:var(--display);font-weight:600;font-size:15px;color:var(--text-3)}
+.stats{display:flex;gap:4px 18px;flex-wrap:wrap;font-size:13px;color:var(--text-3)}
+.stats b{font-family:var(--mono);font-weight:700;color:var(--ink);margin-right:5px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;flex:none}
+.seg button{font-weight:600;font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--text-3);background:transparent;border:0;padding:4px 11px;cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed="true"]{background:var(--violet-soft);color:var(--violet)}
+/* the way to put a round on the page: the one link in the bar that leaves the site, so it stands out */
+.add{margin-left:auto;flex:none;font-weight:700;font-size:12.5px;color:var(--ink);background:var(--hot-soft);border:1px solid var(--hot);border-radius:8px;padding:4px 11px;white-space:nowrap}
+.add:hover,.add:focus-visible{text-decoration:none;box-shadow:0 0 0 2px var(--hot-soft)}
+
+.app{flex:1;min-height:0;display:grid;grid-template-columns:252px minmax(0,1fr) 392px;gap:14px;padding-block:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.panel{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.grow{flex:1;min-height:0}
+.bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);
+  font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);min-height:42px}
+.bar .r{font-size:12.5px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chart-title{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chart-title code{font-family:var(--mono);font-size:13px;font-weight:700}
+.scroll{overflow:auto;min-height:0;flex:1}
+
+.tools{flex:none;display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.tools input,.tools select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:5px 8px;min-width:0}
+.tools input{flex:1 1 0}
+.tools select{flex:0 1 auto;max-width:55%;cursor:pointer}
+.tools input:focus-visible,.tools select:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
+.items ul{list-style:none;margin:0;padding:0}
+.item{display:flex;flex-direction:column;gap:3px;padding:9px 14px;cursor:pointer;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left}
+.item:hover{background:var(--surface-2)}
+.item[aria-current="true"]{background:var(--hot-soft);box-shadow:inset 4px 0 0 var(--hot)}
+.item .nm{font-family:var(--mono);font-weight:700;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}
+.item .mt{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-3)}
+.item .sp{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
+.item svg{display:block}
+
+.v{font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v.good{color:var(--good)} .v.bad{color:var(--bad)} .v.par{color:var(--ink)} .v.none{color:var(--text-4);font-weight:400}
+
+.head{flex:none;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 14px}
+.head h1{font-family:var(--display);font-weight:800;font-size:26px;line-height:1.15;letter-spacing:-.015em;margin:0;overflow-wrap:anywhere}
+.head a{font-size:13px}
+
+.ctl{display:flex;align-items:center;gap:8px;flex:none}
+.reset{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--violet);background:var(--violet-soft);border:0;border-radius:6px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.chart{flex:1;min-height:240px;margin:8px 6px 4px;font-size:13px;color:var(--text-3)}
+
+.run{border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:11px 14px;cursor:pointer;display:flex;flex-direction:column;gap:7px;width:100%}
+.run:last-child{border-bottom:0}
+.run:hover{background:var(--surface-2)}
+.run[aria-pressed="true"]{background:var(--hot-soft);box-shadow:inset 4px 0 0 var(--hot)}
+.run .rh{display:flex;align-items:center;gap:8px;min-width:0}
+.run .rn{font-family:var(--mono);font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run .rh a{margin-left:auto;font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.run .rs{font-size:12.5px;color:var(--text-3);line-height:1.5}
+.mchip{font-family:var(--mono);font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;color:var(--surface);margin-right:3px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px}
+.facts div{display:flex;flex-direction:column;min-width:0}
+.facts .k{font-size:12px;color:var(--text-3)}
+.facts b,.facts .v{font-family:var(--mono);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+
+.whead{position:sticky;top:0;display:flex;justify-content:space-between;gap:10px;background:var(--surface);border-bottom:2px solid var(--violet);font-family:var(--display);font-weight:600;font-size:12.5px;color:var(--violet);padding:7px 14px 5px;z-index:1}
+.wl{display:flex;flex-direction:column;gap:4px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;cursor:pointer}
+.wl:hover{background:var(--surface-2)}
+.wl[aria-pressed="true"]{background:var(--hot-soft);box-shadow:inset 4px 0 0 var(--hot)}
+.wl .cs{font-family:var(--mono);font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}
+.wl .ln{display:flex;align-items:center;gap:9px;font-size:13px}
+.wl .cp{margin-left:auto;display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+.wl .cn{font-family:var(--mono);font-size:12px;font-weight:700}
+.wl svg{display:block;flex:none}
+
+.rounds{flex:0 1 auto;max-height:46%;min-height:120px}
+.run .dt{font-size:12.5px;color:var(--text-3);white-space:nowrap}
+.none{padding:14px;font-size:13px;color:var(--text-3)}
+
+/* filters: one per dimension, a checklist like a spreadsheet column filter */
+.flts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flt{position:relative;text-transform:none;letter-spacing:0}
+.flt summary{list-style:none;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:8px;padding:4px 9px;cursor:pointer;white-space:nowrap;user-select:none}
+.flt summary::-webkit-details-marker{display:none}
+.flt summary svg{flex:none;opacity:.75}
+.flt .fv{font-weight:400;color:var(--text-3);max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.flt[data-on] summary{border-color:var(--hot);background:var(--hot-soft);color:var(--ink)}
+.flt[data-on] .fv{font-weight:700;color:var(--ink)}
+.flt[data-on] summary svg{opacity:1}
+.pop{position:fixed;z-index:30;min-width:220px;max-width:340px;max-height:320px;overflow:auto;background:var(--surface);border:1.5px solid var(--line-strong);
+  border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;font-weight:400}
+.pop label{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:6px;font-size:13px;color:var(--ink);cursor:pointer}
+.pop label:hover{background:var(--surface-2)}
+.pop label span{overflow-wrap:anywhere}
+.pop label i{margin-left:auto;padding-left:10px;font-style:normal;font-family:var(--mono);font-size:12px;color:var(--text-3)}
+.pop input{accent-color:var(--violet);margin:0;width:15px;height:15px;flex:none}
+.pop .all{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;margin-top:4px;padding:8px 8px 4px;font-size:12.5px;font-weight:600;color:var(--teal);cursor:pointer}
+
+@media (max-width:1180px),(max-height:600px){
+  .rounds{max-height:none}
+  html,body{height:auto}
+  .app{grid-template-columns:minmax(0,1fr)}
+  .items .scroll{max-height:240px}
+  .chart{flex:none;height:380px}
+  .side .scroll{max-height:360px}
+}
+@media (prefers-reduced-motion:no-preference){.run,.item,.wl{transition:background-color .12s}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="top-in">
+  <a class="brand" href="../" title="TileOPs documentation"><b>TileOPs</b><span>Live Rounds</span></a>
+  <div class="flts" id="flt-top" aria-label="Filters"></div>
+  <a class="add" href="https://github.com/tile-ai/TileOPs.github.io/tree/traces#publish-a-round" target="_blank" rel="noopener" title="How to put a round of your own on this page">Publish a round ↗</a>
+  <div class="seg theme" role="group" aria-label="Theme">
+    <button type="button" data-t="">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button>
+  </div>
+</div></header>
+
+<main class="app">
+  <aside class="col">
+    <section class="panel items grow" aria-label="Ops">
+      <div class="bar"><span>Ops</span><span class="r" id="items-n"></span></div>
+      <div class="tools">
+        <input type="search" id="q" placeholder="Find an op" aria-label="Find an op" autocomplete="off" spellcheck="false">
+        <select id="sort" aria-label="Order of the ops">
+          <option value="last">Newest round</option><option value="best">Largest speedup</option>
+          <option value="comp">Furthest behind a comparator</option><option value="name">Name</option>
+        </select>
+      </div>
+      <div class="scroll"><ul id="items"></ul></div>
+    </section>
+  </aside>
+
+  <section class="col">
+    <div class="head" id="head"></div>
+    <section class="panel grow">
+      <div class="bar"><span id="chart-title"></span>
+        <span class="ctl"><span id="no-ratio"></span><span id="reset-slot"></span></span></div>
+      <div class="chart" id="chart" role="img" aria-label="Best-so-far speedup of each run over walltime, with one line per comparator project and the round stage"></div>
+    </section>
+  </section>
+
+  <section class="col side">
+    <section class="panel rounds">
+      <div class="bar"><span>Rounds</span><span class="flts" id="flt-rounds"></span></div>
+      <div class="scroll" id="runs"></div>
+    </section>
+    <section class="panel grow">
+      <div class="bar"><span>Workloads</span><span class="r" id="wl-of"></span></div>
+      <div class="scroll">
+        <div class="whead"><span>workload · best vs main</span><span>vs fastest comparator</span></div>
+        <div id="wls"></div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script>
+/* The data: topa's published traces (schema 2), one file a round, on the `traces` branch of this site's repository.
+   `index.json` on that branch lists the files. A push to the branch shows here with no deploy of the site;
+   the file host keeps a copy for 5 minutes. A file that does not load, or of another schema, is left out. */
+/* The rounds are in rounds.json beside this page: each deploy of the site collects them from the `traces` branch. */
+fetch('rounds.json').then(r=>{if(r.status===404)return []; if(!r.ok)throw new Error('HTTP '+r.status); return r.json()})
+  .then(runs=>runs.filter(r=>r&&r.schema===2))
+  .then(start,e=>{document.getElementById('chart').textContent='The rounds did not load ('+e.message+'). Reload the page.'});
+function start(RUNS){
+const NOISE=0.01;
+const GROUP={REQ:'plan',HIR:'plan',FLOOR:'plan',OP:'build',IMPL:'build',CLEAN:'check',REVIEW:'check',FINAL:'check',PR:'ship',CI:'ship'};
+const STAGES={REQ:'read the task',HIR:'write the kernel plan',FLOOR:'find the floor',OP:'add the op',IMPL:'implement and measure',CLEAN:'tidy the diff',REVIEW:'self-review',FINAL:'final check',PR:'open the PR',CI:'wait for CI',DONE:'done',STOPPED:'stopped'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sec=s=>Date.parse(s)/1000;
+const ok=c=>c.status==='measured'&&c.time_us>0;
+const geo=a=>Math.exp(a.reduce((s,x)=>s+Math.log(x),0)/a.length);
+const fx=v=>v==null?'—':(v>=10?v.toFixed(1):v.toFixed(3))+'×';
+const verdict=v=>v==null?'none':v>1+NOISE?'good':v<1-NOISE?'bad':'par';
+const vx=v=>`<span class="v ${verdict(v)}">${fx(v)}</span>`;
+const hm=s=>{s=Math.max(0,Math.round(s/60));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const us=v=>v==null?'—':v<10?v.toFixed(3):v<100?v.toFixed(2):v.toFixed(1);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---- analysis: a run is one published trace (topa, schema 2) ----
+   A workload is a case that a measurement with `base` timed. Its main time is from the first such measurement;
+   its DRAM floor, and each of its comparators, come from the first measurement that has them. */
+function analyze(run){
+  const E=run.entries, t0=sec(E[0].timestamp), dur=sec(E[E.length-1].timestamp)-t0, ms=E.filter(e=>e.type==='measure');
+  const base=new Map(); ms.filter(m=>m.base).forEach(m=>m.cases.forEach(c=>{if(ok(c)&&!base.has(c.case_id))base.set(c.case_id,c.time_us)}));
+  const keys=[...base.keys()], floor=new Map(), comps=new Map(keys.map(k=>[k,{}]));
+  ms.forEach(m=>m.cases.forEach(c=>{const k=c.case_id; if(!base.has(k))return;
+    if(c.dram_floor_us!=null&&!floor.has(k))floor.set(k,c.dram_floor_us);
+    for(const [n,x] of Object.entries(c.comparators))if(!(n in comps.get(k)))comps.get(k)[n]=x}));
+  const pts=ms.map(m=>{const cur=new Map(); m.cases.forEach(c=>{if(ok(c))cur.set(c.case_id,c.time_us)});
+    const full=keys.length&&keys.every(k=>cur.has(k));
+    return {t:sec(m.timestamp)-t0,title:m.title,commit:m.commit,busy:m.busy_card,isBase:m.base,cur,g:full?geo(keys.map(k=>base.get(k)/cur.get(k))):null}});
+  return {run,t0,dur,keys,base,floor,comps,pts,phases:E.filter(e=>e.type==='phase').map(p=>({t:sec(p.timestamp)-t0,to:p.to}))};
+}
+const valueAt=(A,p,view)=>view==='geo'?p.g:(p.cur.has(view)&&A.base.has(view)?A.base.get(view)/p.cur.get(view):null);
+/* The best so far: a later measurement of main (a round that rebased has one) does not raise it. */
+function series(A,view){let best=null; return A.pts.map(p=>{const v=valueAt(A,p,view), prev=best; let up=false;
+  if(v!=null&&!p.busy&&(best==null||(v>best&&!p.isBase))){best=v;up=prev!=null} return {...p,v,best,prev,up}})}
+function summary(A){const s=series(A,'geo').filter(p=>p.v!=null&&!p.busy), gain=s.find(p=>p.v>1+NOISE&&!p.isBase);
+  return {best:s.length?s[s.length-1].best:null,n:A.pts.length,gain:gain?gain.t:null,dur:A.dur}}
+function bestUs(A,k){let b=null; A.pts.forEach(p=>{if(!p.busy&&p.cur.has(k)){const u=p.cur.get(k); if(b==null||(u<b&&!p.isBase))b=u}}); return b}
+/* The round's best times against the fastest comparator of each workload: below 1.000× a comparator is still faster. */
+function gap(A){
+  const a=[]; A.keys.forEach(k=>{const u=bestUs(A,k), t=Object.values(A.comps.get(k)).filter(x=>!x.no_ratio).map(x=>x.time_us); if(u&&t.length)a.push(Math.min(...t)/u)});
+  return a.length?geo(a):null;
+}
+/* A comparator time with `no_ratio` may not be divided against another time, so it gives no line and no ratio. */
+function compLines(A,view){
+  const keys=view==='geo'?A.keys:[view], by=new Map(), why=new Map();
+  keys.forEach(k=>{for(const [n,x] of Object.entries(A.comps.get(k)||{})){if(x.no_ratio)continue;
+    if(!by.has(n))by.set(n,[]); by.get(n).push(A.base.get(k)/x.time_us); if(x.unverified)why.set(n,x.unverified)}});
+  return [...by.entries()].map(([name,a])=>({name,v:geo(a),n:a.length,of:keys.length,unverified:why.get(name)})).sort((a,b)=>b.v-a.v);
+}
+function noRatio(A,view){
+  const keys=view==='geo'?A.keys:[view], by=new Map();
+  keys.forEach(k=>{for(const [n,x] of Object.entries(A.comps.get(k)||{}))if(x.no_ratio){const o=by.get(n)||{name:n,n:0,of:keys.length,why:new Set()}; o.n++; if(x.unverified)o.why.add(x.unverified); by.set(n,o)}});
+  return [...by.values()];
+}
+
+/* ---- items: an item is an op; a round is one run on it ---- */
+/* A trace that the page cannot read is left out, so one bad file does not stop the page. */
+const AN=[]; RUNS=RUNS.filter(r=>{try{const A=analyze(r); A.sum=summary(A); AN.push(A); return true}catch(e){console.warn('left out: '+r.round,e); return false}});
+if(!AN.length){document.getElementById('chart').textContent='No round is published yet.';return}
+const items=new Map();
+AN.forEach(A=>{const id=A.run.op; if(!items.has(id))items.set(id,{id,runs:[]}); items.get(id).runs.push(A)});
+items.forEach(it=>{it.runs.sort((a,b)=>a.t0-b.t0); it.last=Math.max(...it.runs.map(A=>A.t0))});
+const ITEMS=[...items.values()].sort((a,b)=>b.last-a.last);
+const METHODS=[...new Set(RUNS.map(r=>r.method))];
+const COMPS=[...new Set(AN.flatMap(A=>[...A.comps.values()].flatMap(cm=>Object.keys(cm).filter(n=>!cm[n].no_ratio))))].sort();
+const mvar=m=>`--m${(METHODS.indexOf(m)%4)+1}`, cvar=n=>`--c${(COMPS.indexOf(n)%10)+1}`;
+const DASH=['solid','dashed','dotted'];
+const runStyle=(L,A)=>{const same=L.filter(x=>x.run.method===A.run.method); return {v:mvar(A.run.method),dash:DASH[Math.max(0,same.indexOf(A))%3]}};
+const sn=A=>A.run.round.replace(/^.*-/,''), day=A=>A.run.entries[0].timestamp.slice(5,10);
+
+/* ---- filters: a dimension shows only when the traces carry its field ---- */
+const DIMS=[['gpu','Hardware','flt-top'],['method','Method','flt-rounds'],['model','Model','flt-rounds']].filter(d=>RUNS.some(r=>r[d[0]]!=null));
+const F={};
+const pass=A=>DIMS.every(([k])=>!F[k]||F[k].has(String(A.run[k])));
+const vis=it=>it.runs.filter(pass);
+/* the rounds one chart draws: the selected round, and any other round that starts from the same base commit */
+function group(it){const v=vis(it), sel=v.find(A=>A.run.round===state.run)||v[v.length-1]; return sel?v.filter(A=>A===sel||A.run.base_commit===sel.run.base_commit):[]}
+const selected=it=>{const G=group(it); return G.find(A=>A.run.round===state.run)||G[G.length-1]};
+const bestOf=L=>L.reduce((b,A)=>(A.sum.best??0)>(b?b.sum.best??0:-1)?A:b,null);
+const FUNNEL='<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1.5h10L7.2 6.3v4.2L4.8 9.3v-3z" fill="currentColor"/></svg>';
+function renderFilters(){
+  ['flt-top','flt-rounds'].forEach(slot=>{document.getElementById(slot).innerHTML=DIMS.filter(d=>d[2]===slot).map(([k,label])=>{
+    const n=new Map(); RUNS.forEach(r=>{const v=String(r[k]); n.set(v,(n.get(v)||0)+1)});
+    return `<details class="flt" data-k="${k}"><summary>${FUNNEL}${label}<span class="fv">all</span></summary><div class="pop">${
+      [...n.keys()].sort().map(v=>`<label><input type="checkbox" value="${esc(v)}" checked><span>${esc(v)}</span><i>${n.get(v)}</i></label>`).join('')}<button type="button" class="all">Select all</button></div></details>`}).join('')});
+}
+function readFilter(d){
+  const k=d.dataset.k, boxes=[...d.querySelectorAll('input')], on=boxes.filter(b=>b.checked).map(b=>b.value);
+  if(on.length===boxes.length){delete F[k]; d.removeAttribute('data-on')} else {F[k]=new Set(on); d.setAttribute('data-on','')}
+  d.querySelector('.fv').textContent=on.length===boxes.length?'all':on.length?on.join(', '):'none';
+  renderAll();
+}
+
+function spark(A){
+  const s=series(A,'geo').filter(p=>p.best!=null), w=58,h=18; if(s.length<2)return '';
+  const hi=Math.max(1.02,...s.map(p=>p.best)), lo=Math.min(.98,...s.map(p=>p.best));
+  const X=t=>2+(w-4)*t/(A.dur||1), Y=v=>h-2-(h-4)*(v-lo)/(hi-lo);
+  let d=`M${X(s[0].t).toFixed(1)},${Y(s[0].best).toFixed(1)}`; s.slice(1).forEach(p=>{d+=`H${X(p.t).toFixed(1)}V${Y(p.best).toFixed(1)}`}); d+=`H${X(A.dur).toFixed(1)}`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="2" x2="${w-2}" y1="${Y(1).toFixed(1)}" y2="${Y(1).toFixed(1)}" stroke="var(--line-strong)"/><path d="${d}" fill="none" stroke="var(${mvar(A.run.method)})" stroke-width="1.6"/></svg>`;
+}
+/* the order of the ops; ops that are equal stay newest first. An op stands for its round with the largest speedup. */
+const SORTS={last:(a,b)=>b.last-a.last, best:(a,b)=>(b.b.sum.best??-1)-(a.b.sum.best??-1),
+  comp:(a,b)=>(a.gap??Infinity)-(b.gap??Infinity), name:(a,b)=>a.it.id.localeCompare(b.it.id)};
+function renderItems(){
+  const q=state.q.trim().toLowerCase(), all=ITEMS.map(it=>({it,v:vis(it)})).filter(x=>x.v.length), byComp=state.sort==='comp';
+  const shown=all.filter(x=>x.it.id.toLowerCase().includes(q)).map(x=>{const b=bestOf(x.v); return {...x,b,gap:gap(b),last:x.v[x.v.length-1].t0}}).sort(SORTS[state.sort]);
+  document.getElementById('items-n').textContent=`${q?shown.length+' of ':''}${all.length} ops · ${shown.reduce((s,x)=>s+x.v.length,0)} rounds`;
+  document.getElementById('items').innerHTML=shown.length?shown.map(({it,v,b,gap})=>{
+    return `<li><button type="button" class="item" data-id="${esc(it.id)}" aria-current="${it.id===state.item}">
+    <span class="nm">${esc(it.id)}</span>
+    <span class="mt"><span>${byComp?'fastest comparator ÷ best':(v.length>1?v.length+' rounds · ':'')+'last '+day(v[v.length-1])}</span><span class="sp">${byComp?vx(gap):spark(b)+vx(b.sum.best)}</span></span></button></li>`}).join(''):`<li class="none">${q?'No op has this name.':'No round matches the filters.'}</li>`;
+}
+
+/* ---- state ---- */
+const state={item:null,view:'geo',run:null,q:'',sort:'last'};
+const cur=()=>items.get(state.item);
+function pickItem(id){
+  const it=items.get(id)||ITEMS[0], v=vis(it);
+  state.item=it.id; state.view='geo'; state.run=(v[v.length-1]||it.runs[it.runs.length-1]).run.round;
+  renderAll();
+}
+function renderHead(){
+  const it=cur(), src=selected(it).run.source;
+  document.getElementById('head').innerHTML=`<h1>${esc(it.id)}</h1>${src?`<a href="${esc(src)}" target="_blank" rel="noopener">${esc(src.split('/').pop())} ↗</a>`:''}`;
+}
+
+/* ---- chart (ECharts) ---- */
+let chart=null, drawn=[0,0];
+function option(){
+  const it=cur(), G=group(it), view=state.view, R=selected(it), comps=compLines(R,view), nr=G.length;
+  const C={ink:css('--ink'),t2:css('--text-2'),t3:css('--text-3'),t4:css('--text-4'),line:css('--line'),ls:css('--line-strong'),surf:css('--surface'),good:css('--good'),bad:css('--bad'),hot:css('--hot'),mono:'Space Mono, ui-monospace, monospace',body:'Hanken Grotesk, system-ui, sans-serif'};
+  const S=G.map(A=>({A,s:series(A,view),st:runStyle(G,A)}));
+  const xmax=Math.max(...G.map(A=>A.dur))||1;
+  const curve=S.flatMap(o=>o.s.filter(p=>p.v!=null).map(p=>p.v)).concat([1]);
+  const shown=comps; let lo=0, hi=Math.max(...curve,...comps.map(c=>c.v))*1.04;
+  const nice=x=>{const p=Math.pow(10,Math.floor(Math.log10(x))), f=x/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p};
+  const ystep=nice((hi-lo)/5), ydec=[0,1,2].find(d=>Math.abs(ystep*10**d-Math.round(ystep*10**d))<1e-6)??3;
+  lo=Math.max(0,Math.floor(lo/ystep+1e-6)*ystep); hi=Math.ceil(hi/ystep-1e-6)*ystep;
+  const lab=c=>`${c.name} ${fx(c.v)}${c.n<c.of?` · ${c.n}/${c.of}`:''}`;
+  const stripH=18, gridB=40+nr*(stripH+4), box=document.getElementById('chart'), W=box.clientWidth||900, H=box.clientHeight||420, gr=22;
+  drawn=[W,H];
+  const steps=[300,600,900,1800,3600,5400,7200,10800,14400,21600], tstep=steps.find(x=>xmax/x<=Math.max(3,Math.floor((W-60-gr)/80)))||21600;
+  const series_=[], tip=new Map();
+  /* main + one dashed line per comparator project, labelled in its own colour */
+  const ml=[{yAxis:1,name:'main',lineStyle:{color:C.t3,type:'solid',width:1.4},label:{formatter:'main 1.000×',color:C.t2}}].concat(shown.map(c=>{const col=css(cvar(c.name));
+    return {yAxis:c.v,name:c.name,unverified:c.unverified,lineStyle:{color:col,type:[6,4],width:1.6},label:{formatter:lab(c),color:col}}}));
+  /* A line's label sits on the line, its right end at the line's right end. It goes above the line, or below it, at the
+     nearest place that is clear of the other labels, of the other lines, and of the end of each curve. */
+  const Yp=v=>16+(hi-v)/(hi-lo)*(H-16-gridB), LH=16, GAP=6, floorY=H-gridB, taken=[], lines=ml.map(m=>Yp(m.yAxis));
+  const ends=S.map(o=>o.s.filter(p=>p.best!=null)).filter(v=>v.length).map(v=>Yp(v[v.length-1].best));
+  const free=(a,b)=>!taken.some(([c,d])=>a<d&&c<b), hit=(a,b,own)=>ends.some(y=>y>a-3&&y<b+3)||lines.some(y=>y!==own&&y>a-3&&y<b+3);
+  ml.slice().sort((a,b)=>b.yAxis-a.yAxis).forEach(m=>{const y=Yp(m.yAxis); let pick=null, soft=null;
+    for(let d=GAP;d<GAP+90&&!pick;d++)for(const top of [true,false]){const a=top?y-d-LH:y+d, b=a+LH;
+      if(a<0||b>floorY||!free(a,b))continue; if(!hit(a,b,y)){pick=[top,d,a,b];break} soft=soft||[top,d,a,b]}
+    pick=pick||soft||[true,GAP,y-GAP-LH,y-GAP];
+    taken.push([pick[2],pick[3]]); m.label.position=pick[0]?'insideEndTop':'insideEndBottom'; m.label.distance=[5,pick[1]]});
+  series_.push({type:'line',data:[],silent:false,markLine:{symbol:'none',silent:false,animation:false,label:{show:true,fontFamily:C.body,fontSize:12.5,fontWeight:700,textBorderColor:C.surf,textBorderWidth:3},
+    tooltip:{formatter:p=>p.name==='main'?'main: the op on the base commit, measured in the run':`${esc(p.name)}: main ÷ ${esc(p.name)} = ${fx(p.value)}<br>below 1.000× means main is already faster${p.data.unverified?`<br>not verified: ${esc(p.data.unverified)}`:''}`},data:ml}});
+  S.forEach(({A,s,st},i)=>{
+    const col=css(st.v), v=s.filter(p=>p.best!=null);
+    const line=v.map(p=>[p.t,p.best]); if(line.length)line.push([A.dur,line[line.length-1][1]]);
+    series_.push({name:A.run.round,type:'line',step:'end',data:line,showSymbol:false,silent:true,lineStyle:{color:col,width:2.4,type:st.dash},itemStyle:{color:col},z:3});
+    const pts=s.map((p,pi)=>({value:[p.t,p.v],p,pi})).filter(d=>d.value[1]!=null);
+    series_.push({name:A.run.round+' measures',type:'scatter',data:pts.map(d=>{const big=d.p.up||d.p.isBase;
+        return {value:d.value,ref:[i,d.pi],symbol:d.p.busy?'path://M0,0L10,10M0,10L10,0':'circle',symbolSize:d.p.up?13:d.p.isBase?10:8,
+          label:{show:!!d.p.up,formatter:fx(d.p.v)},
+          itemStyle:d.p.busy?{color:'transparent',borderColor:C.bad,borderWidth:2}:d.p.up?{color:C.hot,borderColor:C.ink,borderWidth:1.5}:{color:d.p.isBase?col:C.surf,borderColor:col,borderWidth:2}}}),
+      label:{position:'top',distance:7,color:C.ink,fontFamily:C.body,fontWeight:700,fontSize:13},labelLayout:{hideOverlap:true},
+      z:4,emphasis:{scale:1.5,itemStyle:{color:C.bad,borderColor:C.bad}}});
+    /* where the run first rises above a comparator it started under */
+    const mp=[]; shown.forEach(c=>{if(!v.length||v[0].best>=c.v)return; const p=v.find(p=>p.best>c.v); if(p)mp.push({coord:[p.t,c.v],name:c.name,value:hm(p.t)})});
+    if(mp.length)series_[series_.length-1].markPoint={symbol:'diamond',symbolSize:13,itemStyle:{color:C.hot,borderColor:C.ink,borderWidth:1.5},label:{show:true,position:'right',formatter:q=>`passes ${q.name} at ${q.value}`,color:C.ink,fontFamily:C.body,fontWeight:700,fontSize:12.5},data:mp};
+  });
+  /* stage strip: one lane per run, same time axis */
+  const sd=[]; G.forEach((A,i)=>{const alt={}; A.phases.forEach((p,j)=>{const t1=j+1<A.phases.length?A.phases[j+1].t:A.dur;
+    const g=GROUP[p.to], fill=css(g?`--st-${g}-${(alt[g]=(alt[g]||0)+1)%2?'a':'b'}`:p.to==='DONE'?'--st-done':p.to==='STOPPED'?'--st-stop':'--line');
+    sd.push({value:[i,p.t,t1,p.to],itemStyle:{color:fill}})})});
+  series_.push({type:'custom',xAxisIndex:1,yAxisIndex:1,data:sd,encode:{x:[1,2],y:0},z:2,
+    tooltip:{formatter:p=>`<b>${esc(p.value[3])}</b> · ${esc(GROUP[p.value[3]]?GROUP[p.value[3]]+': ':'')}${esc(STAGES[p.value[3]]||'')}<br>${hm(p.value[1])} → ${hm(p.value[2])}${nr>1?' · '+esc(sn(G[p.value[0]])):''}`},
+    renderItem:(params,api)=>{const s=api.coord([api.value(1),api.value(0)]), e=api.coord([api.value(2),api.value(0)]), h=stripH, cs=params.coordSys;
+      const r=echarts.graphic.clipRectByRect({x:s[0],y:s[1]-h/2,width:Math.max(1,e[0]-s[0]),height:h},{x:cs.x,y:cs.y,width:cs.width,height:cs.height});
+      if(!r)return; const name=api.value(3), fits=r.width>name.length*7.2+10;
+      return {type:'group',children:[{type:'rect',shape:r,style:{fill:api.visual('color')}},
+        fits?{type:'text',style:{text:name,x:r.x+4,y:r.y+h/2,verticalAlign:'middle',fill:C.t2,font:`600 11px ${C.body}`},silent:true}:null].filter(Boolean)}}});
+  return {
+    animation:false, textStyle:{fontFamily:C.body,color:C.t2},
+    grid:[{left:58,right:gr,top:16,bottom:gridB},{left:58,right:gr,height:nr*(stripH+4),bottom:28}],
+    xAxis:[{type:'value',min:0,max:xmax,interval:tstep,gridIndex:0,axisLabel:{show:false},axisTick:{show:false},axisLine:{lineStyle:{color:C.ls}},splitLine:{lineStyle:{color:C.line,type:[2,3]}}},
+           {type:'value',min:0,max:xmax,interval:tstep,gridIndex:1,axisLabel:{formatter:hm,color:C.t2,fontFamily:C.body,fontSize:12},axisLine:{show:false},axisTick:{show:false},splitLine:{show:false}}],
+    yAxis:[{type:'value',min:+lo.toFixed(6),max:+hi.toFixed(6),interval:ystep,gridIndex:0,scale:true,axisLabel:{formatter:v=>v.toFixed(Math.max(1,ydec))+'×',color:C.t2,fontFamily:C.body,fontSize:12},splitLine:{lineStyle:{color:C.line}}},
+           {type:'category',gridIndex:1,data:G.map(A=>nr>1?sn(A):'stage'),inverse:true,axisLabel:{color:C.t2,fontFamily:C.body,fontSize:12},axisLine:{show:false},axisTick:{show:false}}],
+    dataZoom:[{type:'inside',xAxisIndex:[0,1],filterMode:'none'}],
+    tooltip:{trigger:'item',confine:true,backgroundColor:C.surf,borderColor:C.ls,textStyle:{color:C.ink,fontFamily:C.body,fontSize:13.5},extraCssText:'max-width:380px;line-height:1.5;white-space:normal;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12)',
+      formatter:p=>{if(!p.data||!p.data.ref)return '';
+        const [si,pi]=p.data.ref, A=G[si], s=series(A,view)[pi];
+        const delta=s.prev&&s.v?` · ${s.v>=s.prev?'+':''}${((s.v/s.prev-1)*100).toFixed(1)}% on the best before it`:'';
+        let w=''; if(view!=='geo'){const b=A.base.get(view), u=s.cur.get(view), f=A.floor.get(view); w=`<br>${us(b)} → ${us(u)} µs${f?` · ${(100*f/u).toFixed(1)}% of DRAM floor`:''}`}
+        return `<b>${esc(s.isBase?'base commit (main)':s.title)}</b><br><span style="font-size:13px;color:${C.t2}">${nr>1?`${esc(sn(A))} · `:''}at ${hm(s.t)} · ${vx(s.v)}${delta}${w}<br>commit <span style="font-family:${C.mono};font-size:12px">${esc(s.commit.slice(0,9))}</span>${s.busy?' · busy card, left out of the line':''}</span>`}},
+    series:series_
+  };
+}
+function renderChart(){
+  if(!window.echarts){document.getElementById('chart').textContent='The chart library did not load. Check the network and reload the page.';return}
+  if(!chart)chart=echarts.init(document.getElementById('chart'),null,{renderer:'svg'});
+  chart.setOption(option(),true);
+  const it=cur(), R=selected(it);
+  document.getElementById('chart-title').innerHTML=state.view==='geo'?`Speedup over main · geomean of ${R.keys.length} workloads`:`Speedup over main · <code>${esc(state.view)}</code>`;
+  const nr=noRatio(R,state.view);
+  document.getElementById('no-ratio').innerHTML=nr.length?`<span class="r" title="${esc(nr.map(c=>`${c.name}: ${[...c.why].join('; ')||'its time may not be divided against another'}`).join('\n'))}">no ratio: ${nr.map(c=>esc(c.name)+(c.n<c.of?` ${c.n}/${c.of}`:'')).join(', ')}</span>`:'';
+  document.getElementById('reset-slot').innerHTML=state.view==='geo'?'':`<button type="button" class="reset" id="reset">All workloads</button>`;
+  const rb=document.getElementById('reset'); if(rb)rb.onclick=()=>{state.view='geo'; renderChart(); renderWls()};
+}
+
+/* ---- runs + workloads ---- */
+function renderRuns(){
+  const it=cur(), v=vis(it), G=group(it), multi=v.length>1;
+  document.getElementById('runs').innerHTML=v.slice().reverse().map(A=>{const r=A.run, s=A.sum, st=runStyle(G.includes(A)?G:[A],A);
+    return `<button type="button" class="run" data-r="${esc(r.round)}" aria-pressed="${multi&&G.includes(A)}">
+      <span class="rh"><svg width="22" height="8" aria-hidden="true"><line x1="1" x2="21" y1="4" y2="4" stroke="var(${st.v})" stroke-width="2.4" stroke-dasharray="${st.dash==='dashed'?'6 4':st.dash==='dotted'?'2 3':''}"/></svg>
+      <span class="rn">${esc(r.round)}</span><span class="dt">${day(A)}</span>${r.pr?`<a href="${esc(r.pr)}" target="_blank" rel="noopener">#${esc(r.pr.split('/').pop())} ↗</a>`:''}</span>
+      <span class="rs"><span class="mchip" style="background:var(${st.v})">${esc(r.method)}</span> ${[r.model,r.effort,r.gpu,r.base_commit&&'base '+r.base_commit.slice(0,8),r.think_count+' thoughts',r.tool_count+' tool calls'].filter(Boolean).map(esc).join(' · ')}</span>
+      <span class="facts"><div><span class="k">best</span>${vx(s.best)}</div><div><span class="k">first gain at</span><b>${s.gain==null?'—':hm(s.gain)}</b></div><div><span class="k">duration</span><b>${hm(s.dur)}</b></div><div><span class="k">measures</span><b>${s.n}</b></div></span></button>`}).join('');
+}
+function bar(v){const w=72,h=10,c=w/2; if(v==null)return '<span></span>';
+  const f=Math.max(-1,Math.min(1,Math.log(v)/Math.log(2))), x=f>=0?c:c+f*c, wd=Math.max(1.5,Math.abs(f)*c), col=verdict(v)==='bad'?'var(--bad)':verdict(v)==='good'?'var(--good)':'var(--text-4)';
+  return `<svg width="${w}" height="${h}" aria-hidden="true"><rect width="${w}" height="${h}" rx="2" style="fill:var(--surface-2)"/><rect x="${x}" y="1" width="${wd}" height="${h-2}" rx="1.5" style="fill:${col}"/><line x1="${c}" x2="${c}" y1="0" y2="${h}" stroke="var(--text-3)"/></svg>`}
+function renderWls(){
+  const it=cur(), A=selected(it);
+  document.getElementById('wl-of').textContent=`${A.keys.length} · click one to plot it`;
+  document.getElementById('wls').innerHTML=A.keys.map(k=>{const b=A.base.get(k), u=bestUs(A,k), cm=A.comps.get(k)||{};
+    const names=Object.keys(cm).filter(n=>!cm[n].no_ratio), bc=names.length?names.reduce((a,n)=>cm[n].time_us<cm[a].time_us?n:a):null, vc=bc&&u?cm[bc].time_us/u:null, v=u?b/u:null;
+    const tip=`${k}\nmain ${us(b)} µs → best ${us(u)} µs${bc?`\nfastest comparator: ${bc} ${us(cm[bc].time_us)} µs`:''}${Object.keys(cm).filter(n=>cm[n].no_ratio).map(n=>`\nno ratio: ${n} ${us(cm[n].time_us)} µs`).join('')}`;
+    return `<button type="button" class="wl" data-k="${esc(k)}" aria-pressed="${state.view===k}" title="${esc(tip)}"><span class="cs">${esc(k)}</span>
+      <span class="ln">${bar(v)}${vx(v)}<span class="cp">${bc?`<span class="cn" style="color:var(${cvar(bc)})">${esc(bc)}</span>${vx(vc)}`:'<span class="v none">no comparator</span>'}</span></span></button>`}).join('');
+}
+
+function renderEmpty(){
+  ['head','runs','wls','chart-title','no-ratio','reset-slot'].forEach(id=>{document.getElementById(id).innerHTML=''});
+  document.getElementById('runs').innerHTML='<div class="none">No round matches the filters.</div>';
+  document.getElementById('wl-of').textContent=''; if(chart)chart.clear();
+}
+function renderAll(){
+  const it=cur();
+  if(!it||!vis(it).length){const f=ITEMS.find(x=>vis(x).length); if(f){pickItem(f.id);return} renderItems(); renderEmpty(); return}
+  const s=selected(it); state.run=s.run.round; if(state.view!=='geo'&&!s.base.has(state.view))state.view='geo';
+  renderItems(); renderHead(); renderChart(); renderRuns(); renderWls();
+  if(/^[A-Za-z0-9-]+$/.test(state.item)&&location.hash.slice(1)!==state.item){try{history.replaceState(null,'','#'+state.item)}catch(e){}}
+}
+document.getElementById('q').addEventListener('input',e=>{state.q=e.target.value; renderItems()});
+document.getElementById('sort').addEventListener('change',e=>{state.sort=e.target.value; renderItems()});
+document.getElementById('items').addEventListener('click',e=>{const b=e.target.closest('.item'); if(b)pickItem(b.dataset.id)});
+document.getElementById('runs').addEventListener('click',e=>{if(e.target.closest('a'))return; const b=e.target.closest('.run'); if(b){state.run=b.dataset.r; renderAll()}});
+/* filters: tick boxes; the list opens under its button and closes on a click outside or Escape */
+document.addEventListener('change',e=>{const d=e.target.closest&&e.target.closest('.flt'); if(d)readFilter(d)});
+document.addEventListener('click',e=>{
+  const all=e.target.closest&&e.target.closest('.flt .all'); if(all){const d=all.closest('.flt'); d.querySelectorAll('input').forEach(b=>{b.checked=true}); readFilter(d); return}
+  document.querySelectorAll('.flt[open]').forEach(d=>{if(!d.contains(e.target))d.removeAttribute('open')})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.flt[open]').forEach(d=>d.removeAttribute('open'))});
+document.addEventListener('toggle',e=>{const d=e.target; if(!d.classList||!d.classList.contains('flt')||!d.open)return;
+  const r=d.querySelector('summary').getBoundingClientRect(), p=d.querySelector('.pop'); p.style.top=(r.bottom+6)+'px'; p.style.left='0px';
+  p.style.left=Math.max(8,Math.min(r.left,innerWidth-p.offsetWidth-8))+'px'},true);
+document.getElementById('wls').addEventListener('click',e=>{const b=e.target.closest('.wl'); if(!b)return; state.view=state.view===b.dataset.k?'geo':b.dataset.k; renderChart(); renderWls()});
+addEventListener('hashchange',()=>{const id=decodeURIComponent(location.hash.slice(1)); if(id&&id!==state.item&&items.has(id))pickItem(id)});
+new ResizeObserver(()=>{if(!chart)return; chart.resize(); const b=document.getElementById('chart'); if(state.item&&(b.clientWidth!==drawn[0]||b.clientHeight!==drawn[1]))renderChart()}).observe(document.getElementById('chart'));
+
+function setTheme(t){
+  if(t)document.documentElement.setAttribute('data-theme',t); else document.documentElement.removeAttribute('data-theme');
+  document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));
+  try{localStorage.setItem('perf-theme',t)}catch(e){}
+  if(state.item)renderChart();
+}
+document.querySelector('.theme').addEventListener('click',e=>{const b=e.target.closest('button'); if(b)setTheme(b.dataset.t)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.item)renderChart()});
+let saved=''; try{saved=localStorage.getItem('perf-theme')||''}catch(e){}
+setTheme(saved);
+renderFilters();
+pickItem(decodeURIComponent(location.hash.slice(1)));
+}
+</script>
+</body>
+</html>
