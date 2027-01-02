@@ -110,15 +110,16 @@ nav:
   # Serving first: it is how every model below is run. Then one page per model,
   # in the order the index numbers them — the dense Qwen decoders, the
   # mixture-of-experts one, then the two with a multi-token prediction layer.
-  - Models:
+  # Named apart from the Models groups under API Reference and Benchmarks,
+  # which hold the same models' classes and their serving numbers.
+  - Models Guide:
     - models/index.md
     - Serving: models/serving.md
-    - Supported Models:
-      - Qwen3.8: models/qwen3-8.md
-      - Qwen3.8-Flash-Next: models/qwen3-8-flash-next.md
-      - Qwen3.6-35B-A3B: models/qwen3-5-moe.md
-      - DeepSeek-V4-Flash: models/deepseek-v4-flash.md
-      - GLM-5.3-Flash: models/glm5-next.md
+    - Qwen3.8: models/qwen3-8.md
+    - Qwen3.8-Flash-Next: models/qwen3-8-flash-next.md
+    - Qwen3.6-35B-A3B: models/qwen3-5-moe.md
+    - DeepSeek-V4-Flash: models/deepseek-v4-flash.md
+    - GLM-5.3-Flash: models/glm5-next.md
   - Benchmarks:
     - benchmarks/index.md
   # A page of its own, outside the theme: it draws the rounds topa publishes, which
@@ -268,7 +269,7 @@ plugins:
             Models: 模型
             Operators: 算子
             Serving: 引擎接入
-            Supported Models: 支持的模型
+            Models Guide: 模型指南
             Trace: Trace
             Conv & Pool: Conv & Pool
             SSM: SSM
