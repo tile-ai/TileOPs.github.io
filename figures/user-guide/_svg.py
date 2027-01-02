@@ -158,12 +158,17 @@ class Drawing:
         return zh if self.lang == "zh" else en
 
     def text(self, x, y, s, *, size=13, weight="normal", style="normal",
-             fill=INK, anchor="start", owner=None):
+             fill=INK, anchor="start", owner=None, halo=False):
         if not s:
             return
+        # A halo is a white stroke painted under the fill: it hides the lifeline or
+        # the frame edge the text crosses, and follows the glyphs exactly.
+        coat = (' stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round" '
+                'paint-order="stroke"' if halo else "")
         self.parts.append(
             f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" '
-            f'font-style="{style}" fill="{fill}" text-anchor="{anchor}">{esc(s)}</text>'
+            f'font-style="{style}" fill="{fill}" text-anchor="{anchor}"{coat}>'
+            f'{esc(s)}</text>'
         )
         w = text_width(s, size, weight == "bold")
         left = x if anchor == "start" else x - w / 2 if anchor == "middle" else x - w
@@ -353,15 +358,9 @@ class Drawing:
         if label:
             (x1, y1), (x2, y2) = pts[at], pts[at + 1]
             mx, my = (x1 + x2) / 2 + dx, (y1 + y2) / 2 + dy
-            lines = label.split("\n")
-            w = max(text_width(ln, size) for ln in lines)
-            bx = mx if anchor == "start" else mx - w / 2 if anchor == "middle" else mx - w
-            self.parts.append(
-                f'<rect x="{bx - 3:.1f}" y="{my - 12:.1f}" width="{w + 6:.1f}" '
-                f'height="{16 * len(lines):.1f}" fill="#FFFFFF" fill-opacity="0.9"/>'
-            )
-            for i, ln in enumerate(lines):
-                self.text(mx, my + 16 * i, ln, size=size, fill=SUB, anchor=anchor)
+            for i, ln in enumerate(label.split("\n")):
+                self.text(mx, my + 16 * i, ln, size=size, fill=SUB, anchor=anchor,
+                          halo=True)
 
     # --- checks -------------------------------------------------------------
 
@@ -457,8 +456,9 @@ class Drawing:
         return head + "".join(self.parts) + "</svg>\n"
 
 
-MSG_ROW = 17        # a line of message text in a sequence figure
-MSG_GAP = 11        # between one message and the next
+MSG_ROW = 18        # a line of message text in a sequence figure
+MSG_GAP = 16        # between one message and the next, which is what keeps the
+                    # figure legible once a wide viewport scales it up
 SELF_W = 34         # how far a self-message loops out to the right
 ACT_W = 10          # an activation bar's width, centred on the lifeline
 HEAD_H = 46         # a participant's head
@@ -507,14 +507,9 @@ class Seq:
         self.y += MSG_ROW * len(lines)
         for i, ln in enumerate(lines):
             ty = self.y - MSG_ROW * (len(lines) - i) + 4
-            # Masked, like a self-message's: the text crosses the lifelines and the
-            # activation bars of every column between the two ends.
-            self.d.parts.append(
-                f'<rect x="{min(x1, x2) + 7:.1f}" y="{ty - 13:.1f}" '
-                f'width="{text_width(ln, 13) * 0.88 + 6:.1f}" height="17" '
-                f'fill="#FFFFFF" fill-opacity="0.92"/>'
-            )
-            self.d.text(min(x1, x2) + 10, ty, ln, size=13, fill=SUB)
+            # Haloed: the text crosses the lifelines and the activation bars of
+            # every column between the two ends.
+            self.d.text(min(x1, x2) + 10, ty, ln, size=13, fill=SUB, halo=True)
         dash = ' stroke-dasharray="6,4"' if dashed else ""
         self.d.parts.append(
             f'<path d="M{x1:.1f},{self.y + 8:.1f} L{x2:.1f},{self.y + 8:.1f}" '
@@ -530,7 +525,7 @@ class Seq:
                          min(self.cap, self.d.width - (x + SELF_W + 10) - 16), 13)
         lines = [ln for ln in lines if ln]
         top = self.y + 4
-        bottom = top + max(16, MSG_ROW * len(lines) - 4)
+        bottom = top + max(18, MSG_ROW * len(lines) - 4)
         # Both ends of the loop sit on the same vertical: the right edge of the
         # activation bar while one is open, the lifeline otherwise. Starting on the
         # lifeline instead would run the loop down the bar's own border.
@@ -541,16 +536,8 @@ class Seq:
             f'stroke="{LINE}" stroke-width="1.3" marker-end="url(#arrow)"/>'
         )
         for i, ln in enumerate(lines):
-            tx = x + SELF_W + 10
-            # The mask hides the lifelines the text crosses. text_width is an upper
-            # bound, so it is taken in a little; a few pixels of dotted line showing
-            # beats a white bar stretching past the words on a frame's grey.
-            w = text_width(ln, 13) * 0.88
-            self.d.parts.append(
-                f'<rect x="{tx - 3:.1f}" y="{top + MSG_ROW * i - 9:.1f}" '
-                f'width="{w + 6:.1f}" height="17" fill="#FFFFFF" fill-opacity="0.92"/>'
-            )
-            self.d.text(tx, top + MSG_ROW * i + 4, ln, size=13, fill=SUB)
+            self.d.text(x + SELF_W + 10, top + MSG_ROW * i + 4, ln, size=13,
+                        fill=SUB, halo=True)
         self.y = max(bottom, top + MSG_ROW * len(lines)) + MSG_GAP
 
     def enter(self, b, lines=(), *, leave=False):
@@ -605,7 +592,7 @@ class Seq:
         self.y += h + MSG_GAP
 
     def divider(self, label):
-        self.y += 10
+        self.y += 16
         w = text_width(label, 16, bold=True) + 40
         x = (self.d.width - w) / 2
         self.d.parts.append(
@@ -616,7 +603,7 @@ class Seq:
         )
         self.d.text(self.d.width / 2, self.y + 18, label, size=15, weight="bold",
                     fill=TITLE_INK, anchor="middle")
-        self.y += 26 + 14
+        self.y += 26 + 20
 
     # --- activation ---------------------------------------------------------
 
@@ -637,20 +624,20 @@ class Seq:
     # --- frames -------------------------------------------------------------
 
     def open(self, kind, label, left=None, right=None):
-        self.y += 4
+        self.y += 7
         self.stack.append({"kind": kind, "label": label, "top": self.y,
                            "left": left, "right": right, "else_ys": []})
-        self.y += 21
+        self.y += 30
 
     def alt_else(self, label):
         f = self.stack[-1]
         self.y += 4
         f["else_ys"].append((self.y, label))
-        self.y += 20
+        self.y += 32
 
     def close(self):
         f = self.stack.pop()
-        self.y += 9
+        self.y += 13
         x1 = self.x.get(f["left"], 0) - 40 if f["left"] else 40
         x2 = self.x.get(f["right"], 0) + 40 if f["right"] else self.d.width - 40
         top, bottom = f["top"], self.y
@@ -681,7 +668,7 @@ class Seq:
                 f'<text x="{x1 + 11:.1f}" y="{ey + 16:.1f}" font-size="12" '
                 f'fill="{SUB}">{esc(elabel)}</text>'
             )
-        self.y += 4
+        self.y += 7
 
     # --- the heads, and the finished drawing --------------------------------
 
