@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | 1 | 加载 backend 注册表 | • 必须在任何被 trace 的代码之前完成<br>• 实例的第一次调用可能已在 `torch.compile` 中，dynamo 无法 trace 模块导入与注册<br>• 构造按约定在编译之外进行 |
 | 2 | 按 manifest 检查参数取值，把求出的值保存为 `_construction_indices` | • 构造参数的错误在构造时报出<br>• 调用复用求出的值；plan 未命中时按当时的参数重新求 |
-| 3 | 安装实现表并检查契约，见[第 4 节](#target)；同时建立两个 entry 缓存 `_entries_by_call` 与 `_built_entries`，均为空 | • 结果由 op 类的 `kernel_types` 与注册表决定，对一个实例不变<br>• 只解析类，不需要设备 |
+| 3 | 安装实现表并检查契约，见[第 4 节](#target)；同时建立两个 entry 缓存 `_entries_by_call` 与 `_built_entries`，均为空 | • 结果由 kernel 包与注册表决定；只有选定 target 时进程默认包已变，才会重新安装<br>• 只解析类，不需要设备 |
 | 4 | 登记实例为 `_instance_identity`，由它得到 `_instance_key`；有编译边界的 op，key 还包含各 manifest 参数的值 | • 编译边界的 custom op 按这个字符串 key 找回实例<br>• key 必须在 trace 之前存在，作为编译期常量；不会分给其他实例<br>• 有编译边界的 op 在 manifest 参数被赋值时重新计算它 |
 | 5 | 建立绑定组的 `_target_kernels`、构造组的锁 `_building`，以及运行组的 `_delegates`、`_delegate_stages`、`_effect_branches`、`_plans`，全部为空，见[类结构与实例状态 § 实例状态](structure.md#state) | 基类读写这些字段时不判断字段是否存在 |
 
@@ -134,9 +134,9 @@ target 被调用前，生成的检查已经运行，基类保证以下五点：
 
 ### 安装实现表 {#install}
 
-实现表 `_installed_kernel_types` 记录每个 key 对应的实现类。`Op.__init__` 依次：
+实现表是 `_layers`，每个来源一层，每层记录各 key 对应的实现类、优先关系与所属接口。`Op.__init__` 依次：
 
-1. 合并 `kernel_types` 与 backend 为这个 op 注册的 kernel type，key 不能重复；
+1. 先取 kernel 包为这个 op 登记的 kernel（`tileops` 内的 op 用默认包 `tileops-nvidia-h200`），再取 `kernel_types` 的——只有在 `tileops` 之外定义的 op 才声明它；同一层内 key 不能重复；
 1. 检查实现符合 kernel 接口的契约，不合要求时在构造时抛出 `TypeError` 或 `ValueError`：
     - 同时继承 `Kernel` 与所在 key 的 kernel 接口；
     - `entry_for` 是类方法；
@@ -167,7 +167,7 @@ target 被调用前，生成的检查已经运行，基类保证以下五点：
 | 2 | 何时存在 | 导入模块时 | 第一次需要它的调用到来时构造 |
 | 3 | 携带什么 | 可用性与适用范围的声明（`supported_archs`、`refusal`、`preferred_over`）和 `entry_for` | 构造参数（由 identity 确定）与一个或多个 kernel |
 | 4 | 数量 | 每个 key 一个 | 每个接口下，每个 `(kernel type, identity, build target)` 至多一个，例如 `n=4096`、fp16 一个，`n=8192`、bf16 又一个 |
-| 5 | 保存在 | `kernel_types`、`_installed_kernel_types` | `_built_entries` |
+| 5 | 保存在 | `_layers` | `_built_entries` |
 | 6 | 用途 | 基类据此选择这次调用的实现 | 子类调用它：`entry(x, weight)` |
 
 `register_kernel_builder` 登记的 builder 直接构造 target 的 kernel，不经过 kernel type 的选择，见[第 4 节](#target)。

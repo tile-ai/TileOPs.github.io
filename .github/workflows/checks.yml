@@ -72,7 +72,7 @@ jobs:
       - name: Check the API pages against the checkout
         run: python scripts/check_api_pages.py
 
-      # Render the Models pages' serving sections from the test fixture rather
+      # Render the model benchmark pages from the test fixture rather
       # than the network: the build then exercises the substitution hook, not
       # just the line it falls back to, and does so against a snapshot that
       # does not change under it.

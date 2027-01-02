@@ -4,23 +4,31 @@ This page describes the two steps of adding a kernel to an existing op, the defa
 
 ## 1. Step 1: register the implementation with the op {#register}
 
-An implementation is a class that subclasses both `Kernel` (or one of its subclasses) and a kernel interface. A TileOPs developer adds it to the op's `kernel_types` under a snake_case key.
+An implementation is a class that subclasses both `Kernel` (or one of its subclasses) and a kernel interface. The op names the interfaces it runs; the kernel package registers the implementations of them, in its family's `registry.py`, under a snake_case key.
 
 ```python
 # src/tileops/_ops/norm/batch_norm.py
 class BatchNormFwdOp(Op):
-    kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
-        "fwd_train_whole": BatchNormFwdTrainWholeKernel,
-        "fwd_train_wide": BatchNormFwdTrainWideKernel,
-        "fwd_train_split": BatchNormFwdTrainSplitKernel,
-        "fwd_train_kernel": BatchNormFwdTrainKernel,
-        "fwd_infer_kernel": BatchNormFwdInferKernel,
-    }
     interfaces: ClassVar[Mapping[str, type[KernelInterface]]] = {
         "batch_norm_fwd_train": BatchNormTrainFwdInterface,
         "batch_norm_fwd_infer": BatchNormInferFwdInterface,
     }
 ```
+
+```python
+# targets/nvidia/h200/tileops_nvidia_h200/norm/registry.py
+KERNELS = {
+    "BatchNormFwdOp": {
+        "fwd_train_whole": BatchNormFwdTrainWholeKernel,
+        "fwd_train_wide": BatchNormFwdTrainWideKernel,
+        "fwd_train_split": BatchNormFwdTrainSplitKernel,
+        "fwd_train_kernel": BatchNormFwdTrainKernel,
+        "fwd_infer_kernel": BatchNormFwdInferKernel,
+    },
+}
+```
+
+An op defined outside `tileops` declares its implementations on the class, in `kernel_types`, instead of registering them in a package.
 
 A key belongs to the interface its class subclasses; no separate mapping is written. The implementation class also satisfies the following:
 
@@ -51,7 +59,7 @@ When a new implementation's applicability overlaps an existing implementation, w
 The SM90 GQA dense decode implementations ws and bs1 are case 3: both serve some batch-1 decode calls, and where both apply, bs1 declares that it wins:
 
 ```python
-# src/tileops/_kernels/attention/gqa/decode_bs1.py
+# targets/nvidia/h200/tileops_nvidia_h200/attention/gqa/decode_bs1.py
 class GQADecodeBs1Kernel(Kernel, GQADenseFwdInterface):
     supported_archs: list[int] = [90]
     preferred_over = frozenset({"gqa_dense_decode_ws"})
@@ -83,7 +91,7 @@ Two non-general implementations need a precedence declaration as soon as their a
 An interface with a single implementation therefore only needs the class to subclass the interface. `RMSNormGatedKernel` declares only its supported architectures and its own `entry_for`:
 
 ```python
-# src/tileops/_kernels/norm/rms_norm_gated.py
+# targets/nvidia/h200/tileops_nvidia_h200/norm/rms_norm_gated.py
 class RMSNormGatedKernel(Kernel, RMSNormGatedFwdInterface):
     supported_archs: list[int] = [80, 86, 89, 90]
 
@@ -106,10 +114,10 @@ A new kernel that changes the semantics or the call contract, for example by ret
 | 3 | a faster algorithm on some shape range or some architecture | a new implementation |
 | 4 | the same algorithm with a split count of 1 or greater than 1 | a parameter inside the implementation |
 
-A new interface needs a call spec type and an interface class. When the family has several kernel files, both are written in `src/tileops/_kernels/<family>/call_spec.py`; when it has a single kernel file, both are written in that kernel file. Interface classes are named `{Name}{Fwd|Bwd}Interface`, with the word for the variant placed before the direction suffix, for example `BatchNormTrainFwdInterface`; the pre-commit hook `interface-names-lint` checks this. Several interfaces of one family can share a call spec type; for example, the six interfaces of BatchNorm and InstanceNorm all use `BatchNormCall`.
+A new interface needs a call spec type and an interface class. Both are written in `src/tileops/contracts/<family>.py`, the module a kernel package imports as `tileops.contracts.<family>`. Interface classes are named `{Name}{Fwd|Bwd}Interface`, with the word for the variant placed before the direction suffix, for example `BatchNormTrainFwdInterface`; the pre-commit hook `interface-names-lint` checks this. Several interfaces of one family can share a call spec type; for example, the six interfaces of BatchNorm and InstanceNorm all use `BatchNormCall`.
 
 ```python
-# src/tileops/_kernels/norm/call_spec.py
+# src/tileops/contracts/norm.py
 @dataclasses.dataclass(frozen=True)
 class LayerNormCall(CallSpec):
     """The facts that select an implementation normalizing trailing rows and build it.

@@ -9,7 +9,7 @@ spec 最先编写，因为其余六处的内容都由 spec 决定，最后也都
 | 1 | [`src/tileops/manifest/spec/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/manifest/spec)`<family>.yaml` | 校验器的 `schema` 与 `signature` 两级 | spec 本身 |
 | 2 | [`src/tileops/_ops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_ops)`<family>/…` | 校验器对照 `__init__`、`forward` 与声明的 kernel；每次调用前后生成的检查 | op 类，继承 `Op` |
 | 3 | [`src/tileops/_ops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_ops)`<family>/__init__.py` 与 [`src/tileops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops)`<family>.py` | 校验器：family 的 `__all__` 与 manifest 一致 | op 名，由所属 family 导出，并出现在公开路径 `tileops.<family>.<Op>` 上 |
-| 4 | [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels)`<family>/…` | —— | kernel 类，继承 `Kernel` |
+| 4 | [`targets/nvidia/h200/tileops_nvidia_h200/`](https://github.com/tile-ai/TileOPs/tree/main/targets/nvidia/h200/tileops_nvidia_h200)`<family>/…` 及其 `registry.py` | —— | kernel 类（继承 `Kernel`），以及把它们登记给 op 的列表 |
 | 5 | [`workloads/`](https://github.com/tile-ai/TileOPs/tree/main/workloads)`<family>…` 与 [`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls)`<family>.py` | `bench.cases()`：op 没有登记调用 workload 的工厂时，收集用例即报错；每个 case 在 benchmark 运行时调用这个工厂 | workload 类：输入、参考实现 `ref_program` 与容差；调用 workload 的工厂登记在 `workloads/calls/` 中 |
 | 6 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<名字>.py` | 契约测试，逐个运行每个 workload 行 | 与 workload 的 `ref_program` 的数值比对 |
 | 7 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<名字>.py` | 校验器的 `bench` 级 | benchmark |
@@ -64,17 +64,12 @@ op 类继承 [`Op`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_op
 ```python
 class GEMMFwdOp(Op):
     contraction_dtype_from = "T"                      # FLOPs priced on T's tensor cores
-    kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
-        "gemm_tma": GEMMTMAKernel,
-        "gemm_cp_async": GEMMCpAsyncKernel,
-        "gemv": GemvKernel,
-    }
     interfaces: ClassVar[Mapping[str, type[KernelInterface]]] = {"gemm": GEMMFwdInterface}
 
     def __init__(self, trans_a=False, trans_b=True, *, target=None):
         self.trans_a = trans_a
         self.trans_b = trans_b
-        super().__init__(target=target)               # checks the params, installs kernel_types
+        super().__init__(target=target)               # checks the params, finds the kernels
 
     def forward(self, a, b):                          # the generated checks have run
         a, b = a.contiguous(), b.contiguous()         # handed over as the spec declares it
@@ -97,7 +92,7 @@ class GEMMFwdOp(Op):
 | # | 成员 | 编写依据 |
 | --- | --- | --- |
 | 1 | `__init__` | `signature.params` 的名字、顺序与默认值，再加上仅限关键字的 `target`；先把每个 manifest 参数赋给同名属性，再调用 `super().__init__(target=target)`；没有参数的 op 不写 |
-| 2 | `kernel_types` | 能服务这个 op 的 Kernel 类，各对应一个 key |
+| 2 | —— | `tileops` 内的 op 不写 kernel 类名，由 kernel 包在第 4 处登记；在 `tileops` 之外定义的 op 仍自行声明 `kernel_types` |
 | 3 | `interfaces` | op 发出的每一个 kernel 调用各占一条，从 `kernel_for` 使用的名字映射到服务这个调用的各实现所继承的 `KernelInterface` 类 |
 | 4 | `forward` | 参数按 `signature.inputs` 的顺序，有 manifest `default` 的输入以它为默认值，排在没有 `default` 的输入之后；方法体把输入转为连续张量，写出构造 call spec 的函数，取得 kernel，再调用它 |
 | 5 | `contraction_dtype_from` | 可选。FLOPs 属于矩阵乘收缩的 op 用它指明收缩所用 dtype 来自哪个输入或 dtype 索引，roofline 据此按该 dtype 的 tensor core 峰值计价，而不是 fp32 CUDA core |
@@ -121,7 +116,7 @@ class GEMMFwdOp(Op):
 
 op 按 kernel 接口的抽象 `forward` 方法所声明的参数及其顺序调用取得的 kernel。
 
-kernel 接口是写在 [`src/tileops/_kernels/<family>/call_spec.py`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels) 中的一个类，与它在 `request` 中指定的 call spec 放在一起；只有一个 kernel 文件的 family 把两者都写在那个文件中。类名的格式是 `{Name}{Fwd|Bwd}Interface`，表示变体的词写在方向之前，由 `interface-names-lint` 检查。kernel 接口的抽象 `forward` 是所有实现（in-tree 实现与 backend 提供的实现）共同依据的唯一契约，因此它的 docstring 写明每个张量的形状、dtype、内存布局、设备，以及是否被原地写入：
+kernel 接口是写在 [`src/tileops/contracts/<family>.py`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/contracts) 中的一个类，与它在 `request` 中指定的 call spec 放在一起。该模块以 `tileops.contracts.<family>` 公开：导入它不会引入任何 kernel，也不会引入 TileLang，因此 kernel 包可以只读契约而不依赖实现。类名的格式是 `{Name}{Fwd|Bwd}Interface`，表示变体的词写在方向之前，由 `interface-names-lint` 检查。kernel 接口的抽象 `forward` 是所有实现（in-tree 实现与 backend 提供的实现）共同依据的唯一契约，因此它的 docstring 写明每个张量的形状、dtype、内存布局、设备，以及是否被原地写入：
 
 ```python
 class GEMMFwdInterface(KernelInterface):
@@ -145,9 +140,9 @@ class GEMMFwdInterface(KernelInterface):
         """
 ```
 
-实现是同时继承 `Kernel` 与某一个 kernel 接口的类，以一个 key 列在 `kernel_types` 中。一次调用由哪个实现服务，取决于各实现自己声明的可用性、适用范围与优先关系，op 不参与选择。只有一个实现的 kernel 接口，除继承 kernel 接口外不需要其他声明。选择规则、各项声明的写法与常见报错见 [op 如何选择 kernel](user-guide/dispatch/index.md) 与[如何为 op 新增 kernel](user-guide/dispatch/writing.md)。
+实现是同时继承 `Kernel` 与某一个 kernel 接口的类，以一个 key 列在所属 family 的 [`registry.py`](https://github.com/tile-ai/TileOPs/tree/main/targets/nvidia/h200/tileops_nvidia_h200) 中。一次调用由哪个实现服务，取决于各实现自己声明的可用性、适用范围与优先关系，op 不参与选择。只有一个实现的 kernel 接口，除继承 kernel 接口外不需要其他声明。选择规则、各项声明的写法与常见报错见 [op 如何选择 kernel](user-guide/dispatch/index.md) 与[如何为 op 新增 kernel](user-guide/dispatch/writing.md)。
 
-op 不编写 `entry_for`，也不自行维护 kernel 缓存。完全没有 in-tree 实现、只依赖外部 backend 的 op 不写 `kernel_types` 与 `interfaces`；没有 target 认领调用设备时，调用抛出 `OpNotAvailableError`。backend 新增实现或接管整个 op 的方式见 [backend 如何接入](user-guide/dispatch/backends.md)。
+op 不编写 `entry_for`，也不自行维护 kernel 缓存。完全没有 in-tree 实现、只依赖外部 backend 的 op 不写 `interfaces`，也不出现在任何 registry 中；没有 target 认领调用设备时，调用抛出 `OpNotAvailableError`。backend 新增实现或接管整个 op 的方式见 [backend 如何接入](user-guide/dispatch/backends.md)。
 
 ### 注册
 
@@ -160,7 +155,7 @@ op 名需要加入两处的导入与 `__all__`：
 
 ## 第三步：写 kernel
 
-kernel 类继承 [`Kernel`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/kernel_base.py) 与它实现的 kernel 接口，放在 [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels) 下，用 TileLang 编写：构造函数只保存会编译进程序的值；首次使用某个配置调用程序时，`self.program` 才构建并编译对应的程序。kernel 类实现 `forward`，由基类的 `__call__` 调用。构造函数由本类 `entry_for` 返回的 builder 调用；`forward` 接受 kernel 接口规定的参数，也就是第二步中的 `kernel(a, b)`。
+kernel 类继承 [`Kernel`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/kernel_base.py) 与它实现的 kernel 接口，放在 [`targets/nvidia/h200/tileops_nvidia_h200/`](https://github.com/tile-ai/TileOPs/tree/main/targets/nvidia/h200/tileops_nvidia_h200) 下，用 TileLang 编写：构造函数只保存会编译进程序的值；首次使用某个配置调用程序时，`self.program` 才构建并编译对应的程序。kernel 类实现 `forward`，由基类的 `__call__` 调用。构造函数由本类 `entry_for` 返回的 builder 调用；`forward` 接受 kernel 接口规定的参数，也就是第二步中的 `kernel(a, b)`。
 
 kernel 是这七处中唯一不受 spec 约束的一处：kernel 不读取 spec，也不对照 spec 检查。
 
@@ -186,7 +181,7 @@ class GEMMTMAKernel(Kernel, GEMMFwdInterface):
 
 构造函数也可以接收整个 call spec，此时 `entry_for` 返回的 builder 写作 `lambda: cls(call)`。上面的硬性要求同样适用：构造函数只从 call spec 中读取会编译进生成代码的值，`RMSNormGatedKernel` 就是这样写的。
 
-构建函数（上例中的 `_gemm_kernel`）用 `tileops._kernels.build_target.target_cache` 缓存，它同时按构建所针对的设备区分结果；每个参数都必须可哈希。lint 不允许在 `src/tileops/_kernels/` 下直接使用 `functools` 缓存。
+构建函数（上例中的 `_gemm_kernel`）用 `tileops._kernels.build_target.target_cache` 缓存，它同时按构建所针对的设备区分结果；每个参数都必须可哈希。lint 不允许在 kernel 包中直接使用 `functools` 缓存。
 
 划分错误的后果是重新编译。decode 逐步推进时，`seq_len` 每一步加 1，batch 随 running set 变化：
 

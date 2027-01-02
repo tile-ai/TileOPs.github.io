@@ -43,8 +43,8 @@ jobs:
       # push deploy never serves a stale page. Falls back to the placeholder if
       # the snapshot is unavailable.
       - run: bash scripts/render_bench.sh
-      # And the serving sections of the Models pages from the same snapshot.
-      # Falls back to the no-run line if nothing has been published.
+      # And the model pages of that section, from the serving snapshot of the
+      # same branch. Falls back to the no-run line if nothing is published.
       - run: bash scripts/render_serving.sh
       # Collect the rounds on the `traces` branch into the one file the Live Rounds page reads.
       - run: python scripts/render_rounds.py

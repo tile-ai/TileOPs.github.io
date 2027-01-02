@@ -4,23 +4,31 @@
 
 ## 1. 第一步：把实现登记到 op {#register}
 
-实现是同时继承 `Kernel`（或它的子类）与一个 kernel 接口的类。TileOPs 开发者把它加入 op 的 `kernel_types`，key 使用 snake_case。
+实现是同时继承 `Kernel`（或它的子类）与一个 kernel 接口的类。op 声明自己运行的接口；实现由 kernel 包在对应 family 的 `registry.py` 中注册，key 使用 snake_case。
 
 ```python
 # src/tileops/_ops/norm/batch_norm.py
 class BatchNormFwdOp(Op):
-    kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
-        "fwd_train_whole": BatchNormFwdTrainWholeKernel,
-        "fwd_train_wide": BatchNormFwdTrainWideKernel,
-        "fwd_train_split": BatchNormFwdTrainSplitKernel,
-        "fwd_train_kernel": BatchNormFwdTrainKernel,
-        "fwd_infer_kernel": BatchNormFwdInferKernel,
-    }
     interfaces: ClassVar[Mapping[str, type[KernelInterface]]] = {
         "batch_norm_fwd_train": BatchNormTrainFwdInterface,
         "batch_norm_fwd_infer": BatchNormInferFwdInterface,
     }
 ```
+
+```python
+# targets/nvidia/h200/tileops_nvidia_h200/norm/registry.py
+KERNELS = {
+    "BatchNormFwdOp": {
+        "fwd_train_whole": BatchNormFwdTrainWholeKernel,
+        "fwd_train_wide": BatchNormFwdTrainWideKernel,
+        "fwd_train_split": BatchNormFwdTrainSplitKernel,
+        "fwd_train_kernel": BatchNormFwdTrainKernel,
+        "fwd_infer_kernel": BatchNormFwdInferKernel,
+    },
+}
+```
+
+在 `tileops` 之外定义的 op 不走 kernel 包，仍在类上用 `kernel_types` 声明自己的实现。
 
 一个 key 属于它的类所继承的接口，不需要另写映射。实现类还要满足：
 
@@ -51,7 +59,7 @@ class BatchNormFwdOp(Op):
 GQA dense decode 在 SM90 上的 ws 与 bs1 两个实现属于第 3 种情况：二者都服务一部分 batch 为 1 的 decode 调用；二者都适用时，bs1 声明它优先于 ws：
 
 ```python
-# src/tileops/_kernels/attention/gqa/decode_bs1.py
+# targets/nvidia/h200/tileops_nvidia_h200/attention/gqa/decode_bs1.py
 class GQADecodeBs1Kernel(Kernel, GQADenseFwdInterface):
     supported_archs: list[int] = [90]
     preferred_over = frozenset({"gqa_dense_decode_ws"})
@@ -83,7 +91,7 @@ class GQADecodeBs1Kernel(Kernel, GQADenseFwdInterface):
 因此，接口只有一个实现时，该实现类只需继承接口。`RMSNormGatedKernel` 只声明了支持的架构与自己的 `entry_for`：
 
 ```python
-# src/tileops/_kernels/norm/rms_norm_gated.py
+# targets/nvidia/h200/tileops_nvidia_h200/norm/rms_norm_gated.py
 class RMSNormGatedKernel(Kernel, RMSNormGatedFwdInterface):
     supported_archs: list[int] = [80, 86, 89, 90]
 
@@ -106,10 +114,10 @@ class RMSNormGatedKernel(Kernel, RMSNormGatedFwdInterface):
 | 3 | 某个 shape 范围或某个架构上有更快的算法 | 新实现 |
 | 4 | 同一算法的 split 数为 1 或大于 1 | 实现内部的参数 |
 
-新接口需要一个 call spec 类型与一个接口类。family 下有多个 kernel 文件时，两者都写在 `src/tileops/_kernels/<family>/call_spec.py`；只有一个 kernel 文件时，两者都写在这个 kernel 文件中。接口类按 `{Name}{Fwd|Bwd}Interface` 命名，表示变体的词写在方向后缀之前，例如 `BatchNormTrainFwdInterface`，由 pre-commit 的 `interface-names-lint` 检查。同一 family 的多个接口可以共用一个 call spec 类型，例如 BatchNorm 与 InstanceNorm 的六个接口都用 `BatchNormCall`。
+新接口需要一个 call spec 类型与一个接口类。两者都写在 `src/tileops/contracts/<family>.py`，即 kernel 包以 `tileops.contracts.<family>` 导入的模块。接口类按 `{Name}{Fwd|Bwd}Interface` 命名，表示变体的词写在方向后缀之前，例如 `BatchNormTrainFwdInterface`，由 pre-commit 的 `interface-names-lint` 检查。同一 family 的多个接口可以共用一个 call spec 类型，例如 BatchNorm 与 InstanceNorm 的六个接口都用 `BatchNormCall`。
 
 ```python
-# src/tileops/_kernels/norm/call_spec.py
+# src/tileops/contracts/norm.py
 @dataclasses.dataclass(frozen=True)
 class LayerNormCall(CallSpec):
     """The facts that select an implementation normalizing trailing rows and build it.

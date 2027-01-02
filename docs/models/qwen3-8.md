@@ -33,7 +33,7 @@ model = Qwen3_8ForCausalLM.from_pretrained("/path/to/Qwen3.5-27B", max_seq_len=4
 ```
 
 The class takes the shared constructor options and adds none of its own. They are documented
-in the [Models API](../api/models.md#tileops.models._causal_lm.CausalLM).
+in the [Models API](../api/models/index.md#tileops.models._causal_lm.CausalLM).
 
 ## Model architecture
 
@@ -333,4 +333,4 @@ Qwen3.6-27B and Qwen3.5-27B read back to the same config: the same layer count, 
 
 ## Performance
 
-<!-- serving-results -->
+[Serving benchmark results](../benchmarks/models/qwen3-8.md): latency, accuracy checks and generated text, from the latest nightly run that published.

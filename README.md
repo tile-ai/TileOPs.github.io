@@ -32,8 +32,10 @@ Two things to know before the first run.
 - **The checkout is not optional.** Without it, mkdocstrings cannot import
   `tileops`, and the build aborts rather than warns.
 
-`bash scripts/dev.sh bench` puts real numbers on the Benchmarks pages. They are
-generated output — change the renderer, never the pages.
+`bash scripts/dev.sh bench` puts real numbers on the Benchmarks pages. The op pages are
+written in whole by the renderer — change the renderer, never the page. The pages under
+`docs/benchmarks/models/` are committed prose holding a marker, and only the fragment
+the marker takes is generated.
 
 `bash scripts/dev.sh rounds` puts the rounds on the Live Rounds page: it collects the
 published traces on the `traces` branch into `docs/live/rounds.json`, which is gitignored.
@@ -48,13 +50,16 @@ nav is the current page list.
 Three groups of pages are generated, in whole or in part:
 
 - `docs/api/` — the op entries are generated from TileOPs docstrings by mkdocstrings;
-  the introductions, `index.md` and `models.md` are written by hand.
+  the introductions, `index.md` and the pages under `models/` are written by hand.
 - `docs/design/` — mirrored from that repo's `docs/design/` at build time.
-- `docs/benchmarks/` — rendered from the nightly snapshot at deploy time.
+- `docs/benchmarks/` — the op pages are rendered from the nightly snapshot at deploy
+  time; the pages under `models/` are written by hand and take their numbers from the
+  serving snapshot through a marker.
 
 `hooks.py` cleans up after the first two and stands in for the third: it rewrites
-the repo-relative paths mirrored content arrives with, and expands the single
-Benchmarks nav entry, since those pages do not exist until the renderer has run.
+the repo-relative paths mirrored content arrives with, expands the single Benchmarks
+nav entry, since the op pages do not exist until the renderer has run, and substitutes
+each serving fragment into the model page that carries its marker.
 
 ## Checks
 

@@ -61,13 +61,13 @@
 
 | No. | 组 | 何时写入 | 撤销 target 选择时 | 字段 |
 | --- | --- | --- | --- | --- |
-| 1 | 构造 | 构造时，之后不再写 | 保留 | `target`、`_installed_kernel_types`、`_preferred_over`、`_keys_by_interface`、`_instance_identity`、`_building` |
+| 1 | 构造 | 构造时；选定 target 时，若进程默认 kernel 包已变，重新安装 `_layers` 与 `_kernel_package` | 保留 | `target`、`_layers`、`_kernel_package`、`_instance_identity`、`_building` |
 | 2 | 绑定 | 选定 target、构造 kernel 时 | 重置为初值 | `_target_builder`、`_serving_target`、`_entries_by_call`、`_built_entries`、`_target_kernels` |
 | 3 | 运行 | 构造之后仍会写入 | 保留 | manifest 参数、`_construction_indices`、`_instance_key`、`_tune_requested`、`_delegates`、`_delegate_stages`、`_effect_branches`、`_plans`、`_last_call`、`_tune_warned` |
 
 表 2 的补充说明：
 
-- **构造组：** 由构造函数与 `Op.__init__` 写入。`_instance_identity` 是实例在编译边界注册表中的登记。`_building` 是一把锁，并发的调用在它之下只解析一次 plan、只构造一次 entry。不声明自己 kernel 的组合 op 不建立 `_installed_kernel_types`、`_preferred_over`、`_keys_by_interface`，读取类属性上的空映射。
+- **构造组：** 由构造函数与 `Op.__init__` 写入。`_instance_identity` 是实例在编译边界注册表中的登记。`_building` 是一把锁，并发的调用在它之下只解析一次 plan、只构造一次 entry。不运行自己 kernel 的组合 op 的 `_layers` 为空元组，各子 op 分别安装自己的实现层。
 - **绑定组：** 构造时建成空表或取类属性初值，初值见表 3；调用的第 4、5 步写入，见[构造与调用 § 一次调用的七步](lifecycle.md#serve)；撤销时 `_reset_binding` 重置为初值，见[构造与调用 § 失败与撤销](lifecycle.md#failure)。
 - **运行组：**
     - manifest 参数可以在构造后赋值：plan 以参数为键，下一次 plan 未命中时重新求出 `_construction_indices`；有编译边界的 op 在赋值时还会重新计算 `_instance_key`；
@@ -113,8 +113,8 @@
 
 | No. | 新增 | 需要做的 | 基类保证 |
 | --- | --- | --- | --- |
-| 1 | 有编译边界的 op | • 同名的 manifest 条目，条目没有 composition<br>• 通过 `fullgraph=True` 的冷编译<br>• 运行自己的 kernel 时，声明 `kernel_types` 与 `interfaces`<br>• 构造函数、`forward`<br>• 登记冷编译测试 | 检查、target 选择、记录和失败处理由 `_execute` 完成 |
-| 2 | 没有编译边界的 op | • 同名的 manifest 条目<br>• 运行自己的 kernel 时，声明 `kernel_types` 与 `interfaces`<br>• 构造函数、`forward` | 同上 |
+| 1 | 有编译边界的 op | • 同名的 manifest 条目，条目没有 composition<br>• 通过 `fullgraph=True` 的冷编译<br>• 运行自己的 kernel 时，声明 `interfaces`<br>• 构造函数、`forward`<br>• 登记冷编译测试 | 检查、target 选择、记录和失败处理由 `_execute` 完成 |
+| 2 | 没有编译边界的 op | • 同名的 manifest 条目<br>• 运行自己的 kernel 时，声明 `interfaces`<br>• 构造函数、`forward` | 同上 |
 | 3 | 组合 op | `delegate_types`，每个子 op 经 `delegate_for` 持有 | 每个子调用归入一个 stage，否则报错 |
 | 4 | target | 为 op 注册 builder | 与 in-tree kernel 经过相同的检查、记录和失败处理 |
 | 5 | kernel 实现 | • 按[如何为 op 新增 kernel](../dispatch/writing.md#register)同时继承 `Kernel` 与 kernel 接口、注册<br>• 需要时覆盖默认的 `refusal`、`entry_for` 与优先关系 | • 不改 op<br>• entry 按 `(实现类, identity, build target)` 缓存 |

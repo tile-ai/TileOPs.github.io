@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Render the serving fragments of the Models section from a nightly snapshot.
 
-Output is one fragment per model page plus `summary.md`, written to a directory
-outside `docs/`. `hooks.py` substitutes each fragment into the page that carries
-the matching marker, so a page's prose stays in git and its numbers do not.
+Output is one fragment per model plus `summary.md`, written to a directory
+outside `docs/`. `hooks.py` substitutes each fragment into the page under
+`docs/benchmarks/models/` that carries the matching marker, so a page's prose
+stays in git and its numbers do not.
 
 Rules this renderer follows:
 
@@ -47,7 +48,8 @@ EMPTY = "·"
 # renders: every field is read defensively, and the mismatch is reported.
 SCHEMA_VERSION = 1
 
-# One entry per page under docs/models/. `checkpoints` maps the checkpoint name
+# One entry per page under docs/benchmarks/models/, which hooks.py lists in this
+# order. `checkpoints` maps the checkpoint name
 # a run reports in `target.model` to the Hugging Face repository it came from;
 # the first entry is the model's own name on the page.
 MODELS = [
@@ -669,7 +671,7 @@ def run_block(result):
 # --- the fragments ----------------------------------------------------------
 
 def model_fragment(model, results, broken=None):
-    """A model page's serving section: every run that covers one of its checkpoints.
+    """A model's benchmark page: every run that covers one of its checkpoints.
 
     A run the renderer cannot describe is reported and left out, rather than
     taking the deploy with it: the rest of the site is not wrong because one
@@ -698,7 +700,7 @@ def model_fragment(model, results, broken=None):
     if not results:
         return (f"No serving run has published results for {model['title']}. The "
                 f"[Serving workflow]({_GH}/actions/workflows/serving.yml) measures the "
-                f"targets listed on [Serving](serving.md).\n")
+                f"targets listed on [Serving](../../models/serving.md).\n")
     return ""
 
 
@@ -745,8 +747,7 @@ def summary_fragment(by_slug):
                 checks_passed(r["summary"]), speedup_span(r),
             ])
             page = ""  # a second run of the same model does not repeat its name
-    head = ("Each run sends the same requests to one engine twice: once with TileOPs' model "
-            "and once with the engine's own. The speedup spans the run's scenarios.")
+    head = "The speedup spans the eligible scenarios of the run it is taken from."
     return head + "\n\n" + table(
         ["Model", "Engine", "Run", "Checks", "Request speedup"], rows, "lllrr") + "\n"
 

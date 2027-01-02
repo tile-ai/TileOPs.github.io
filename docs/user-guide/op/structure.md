@@ -96,7 +96,7 @@ the selected target, so they belong to the binding group.
 
 | No. | Group | Written | On undoing the target selection | Fields |
 | --- | --- | --- | --- | --- |
-| 1 | construction | at construction, never after | kept | `target`, `_installed_kernel_types`, `_preferred_over`, `_keys_by_interface`, `_instance_identity`, `_building` |
+| 1 | construction | at construction; `_layers` and `_kernel_package` again at target selection, if the process default package has changed since | kept | `target`, `_layers`, `_kernel_package`, `_instance_identity`, `_building` |
 | 2 | binding | when a target is selected and kernels are built | reset to initial values | `_target_builder`, `_serving_target`, `_entries_by_call`, `_built_entries`, `_target_kernels` |
 | 3 | running | still written after construction | kept | manifest parameters, `_construction_indices`, `_instance_key`, `_tune_requested`, `_delegates`, `_delegate_stages`, `_effect_branches`, `_plans`, `_last_call`, `_tune_warned` |
 
@@ -105,8 +105,7 @@ Notes on Table 2:
 - **Construction group:** written by the constructor and `Op.__init__`. `_instance_identity` is
   the instance's entry in the compile boundary's registry. `_building` is the lock
   under which concurrent calls resolve one plan or build one entry once. A composite op that
-  declares no kernel of its own does not build `_installed_kernel_types`, `_preferred_over`
-  or `_keys_by_interface`, and reads the empty mappings on the class attributes.
+  declares no kernel of its own installs no layer; its sub-ops install their own.
 - **Binding group:** built empty or given class-attribute initial values at construction,
   listed in Table 3; written in steps 4 and 5 of a call, see
   [Construction and calls § The seven steps of a call](lifecycle.md#serve); reset to the
@@ -185,8 +184,8 @@ takes; the full steps to add an op (tests, benchmarks, registration and so on) a
 
 | No. | Added | What to do | The base class guarantees |
 | --- | --- | --- | --- |
-| 1 | an op with a compile boundary | • A manifest entry of the same name, with no composition<br>• Passing a cold `fullgraph=True` compile<br>• When it runs kernels of its own, declaring `kernel_types` and `interfaces`<br>• The constructor and `forward`<br>• Registering the cold-compile test | `_execute` does the checks, target selection, recording and failure handling |
-| 2 | an op without a compile boundary | • A manifest entry of the same name<br>• When it runs kernels of its own, declaring `kernel_types` and `interfaces`<br>• The constructor and `forward` | the same |
+| 1 | an op with a compile boundary | • A manifest entry of the same name, with no composition<br>• Passing a cold `fullgraph=True` compile<br>• When it runs kernels of its own, declaring `interfaces`<br>• The constructor and `forward`<br>• Registering the cold-compile test | `_execute` does the checks, target selection, recording and failure handling |
+| 2 | an op without a compile boundary | • A manifest entry of the same name<br>• When it runs kernels of its own, declaring `interfaces`<br>• The constructor and `forward` | the same |
 | 3 | a composite op | `delegate_types`, with every sub-op held through `delegate_for` | every sub-call is filed under one stage, or the call raises |
 | 4 | a target | registering a builder for the op | the same checks, recording and failure handling as the in-tree kernels |
 | 5 | a kernel implementation | • Inheriting both `Kernel` and the kernel interface, and registering, as in [Adding a kernel to an op](../dispatch/writing.md#register)<br>• Overriding the default `refusal`, `entry_for` and precedence where needed | • The op does not change<br>• Entries are cached by `(implementation class, identity, build target)` |

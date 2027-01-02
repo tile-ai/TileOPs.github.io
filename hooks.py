@@ -6,11 +6,12 @@ untranslated-page notice.
   `on_page_markdown` rewrites them after include-markdown has pulled the content
   in. A mirrored page outside docs/design gets the same treatment for each link
   whose target this site does not have.
-* The Benchmarks pages are generated at deploy time and cannot be listed in
-  `mkdocs.yml`; `on_config` expands that one nav entry to whatever the renderer
-  produced.
-* A Models page's prose is source and its serving numbers are not;
-  `on_page_markdown` substitutes the marker the page carries with the fragment
+* The Benchmarks op pages are generated at deploy time and cannot be listed in
+  `mkdocs.yml`; `on_config` expands that one nav entry to an Operators group
+  holding whatever the renderer produced, beside the page the models' results
+  land on.
+* A page under docs/benchmarks/models/ is prose in git and numbers that are
+  not; `on_page_markdown` substitutes the marker it carries with the fragment
   `scripts/gen_serving_pages.py` wrote for it, or with the line that says the
   renderer has not run.
 * mkdocs-static-i18n serves the default-language page where a locale has no
@@ -116,7 +117,7 @@ def _insert_serving(markdown, src):
 def on_page_markdown(markdown, page, config, files):
     src = page.file.src_path.replace("\\", "/")
 
-    if src.startswith("models/"):
+    if src.startswith("benchmarks/models/"):
         markdown = _insert_serving(markdown, src)
 
     if src.startswith("design/"):
@@ -142,8 +143,16 @@ def on_page_markdown(markdown, page, config, files):
 # Benchmarks pages in nav order — `DATA_PAGES` in the renderer, repeated here
 # because the nav is built before the renderer has run. A page the renderer did
 # not produce is left out; one it produced that is not listed here is appended.
+# The Benchmarks landing page, ahead of the two groups under it.
+_BENCH_TOP = ["index.md"]
+
+# The Models group, in the order scripts/gen_serving_pages.py numbers the models.
+# tests/test_serving.py holds the two lists to the same order.
+_BENCH_MODELS = ["index.md", "qwen3-8.md", "qwen3-8-flash-next.md", "qwen3-5-moe.md",
+                 "deepseek-v4-flash.md", "glm5-next.md"]
+
 _BENCH_ORDER = [
-    "index.md", "reading.md",
+    "reading.md",
     "elementwise.md", "rope.md", "reduction.md", "normalization.md",
     "conv-pool.md", "gemm.md", "quantization.md", "attention.md", "moe.md",
     "sampling.md", "linear-attention.md", "ssm.md", "other.md",
@@ -165,15 +174,30 @@ def _bust_css_cache(config):
 
 
 def on_config(config):
-    """Version the stylesheet URL; expand the Benchmarks nav entry."""
+    """Version the stylesheet URL; expand the Benchmarks nav entry.
+
+    Benchmarks holds two groups, as API Reference does: the op pages the
+    renderer produced, and the models' serving results. Only the op pages are
+    generated, so only they are discovered here.
+    """
     _bust_css_cache(config)
     bench_dir = os.path.join(config["docs_dir"], "benchmarks")
     if not os.path.isdir(bench_dir):
         return config
     present = {f for f in os.listdir(bench_dir) if f.endswith(".md")}
-    ordered = [f for f in _BENCH_ORDER if f in present]
-    ordered += sorted(present - set(ordered))
-    entries = [f"benchmarks/{f}" for f in ordered]
+    ops = [f for f in _BENCH_ORDER if f in present]
+    ops += sorted(present - set(ops) - set(_BENCH_TOP))
+
+    models_dir = os.path.join(bench_dir, "models")
+    in_models = set(os.listdir(models_dir)) if os.path.isdir(models_dir) else set()
+    models = [f for f in _BENCH_MODELS if f in in_models]
+    models += sorted(f for f in in_models - set(models) if f.endswith(".md"))
+
+    entries = [f"benchmarks/{f}" for f in _BENCH_TOP if f in present]
+    if ops:
+        entries.append({"Operators": [f"benchmarks/{f}" for f in ops]})
+    if models:
+        entries.append({"Models": [f"benchmarks/models/{f}" for f in models]})
 
     for section in config["nav"]:
         if isinstance(section, dict) and "Benchmarks" in section:

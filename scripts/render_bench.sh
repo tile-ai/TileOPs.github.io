@@ -50,9 +50,15 @@ read_meta() {  # read_meta <key>; missing key -> "unknown"
 bench_commit="$(read_meta commit)"
 bench_date="$(read_meta date)"
 bench_gpu="$(read_meta gpu)"
-# Beijing time first, UTC in brackets, both from one clock reading.
-now="$(date +%s)"
-rendered="$(TZ=CST-8 date -d "@$now" +'%Y-%m-%d %H:%M') Beijing time ($(date -u -d "@$now" +'%Y-%m-%d %H:%M') UTC)"
+# Beijing time first, UTC in brackets, both from one clock reading. Formatted in
+# Python: `date -d` is GNU's, and a developer on macOS renders with BSD date.
+rendered="$(python3 -c "
+import datetime as dt
+now = dt.datetime.now(dt.timezone.utc)
+fmt = '%Y-%m-%d %H:%M'
+bj = now.astimezone(dt.timezone(dt.timedelta(hours=8))).strftime(fmt)
+print(f'{bj} Beijing time ({now.strftime(fmt)} UTC)')
+")"
 
 test_arg=()
 [ -f "$work/test_results.xml" ] && test_arg=(--test-xml "$work/test_results.xml")

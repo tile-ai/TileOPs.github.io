@@ -113,8 +113,11 @@ case "$cmd" in
     ;;
   bench)
     bash scripts/render_bench.sh
-    # Every page under docs/benchmarks/ is gitignored except index.md, whose
-    # committed copy is the placeholder the render has just overwritten.
+    # And the models' numbers, which reach their pages as fragments under
+    # ./_serving rather than as pages of their own.
+    bash scripts/render_serving.sh
+    # Every generated page directly under docs/benchmarks/ is gitignored except
+    # index.md, whose committed copy the render has just overwritten.
     echo "==> restore the placeholder before committing:"
     echo "    git checkout docs/benchmarks/index.md"
     ;;

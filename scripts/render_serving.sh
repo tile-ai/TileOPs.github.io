@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fetch the newest serving snapshot from tile-ai/TileOPs-nightly and regenerate
-# the serving fragments of the Models section into ./_serving.
+# the fragments of Benchmarks > Models into ./_serving.
 #
 # The fragments are build artifacts, not source: hooks.py substitutes each into
 # the page carrying its marker, and a page with no fragment keeps the line that
@@ -36,17 +36,17 @@ fi
 # 404 means the serving workflow has published nothing, and is the one status
 # that may render the no-run line and succeed.
 if [ "$code" = "404" ]; then
-  echo "::warning::${snapshots} serves no serving snapshot; the model pages will say there are no results"
+  echo "::warning::${snapshots} serves no serving snapshot; the model benchmark pages will say there are no results"
   echo '{"schema_version": 1, "results": [], "missing": []}' > "$work/serving_results.json"
 elif [ "$code" != "200" ]; then
-  echo "::error::fetching serving_results.json answered ${code}; aborting so the live model pages are not overwritten"
+  echo "::error::fetching serving_results.json answered ${code}; aborting so the live benchmark pages are not overwritten"
   exit 1
 fi
 
 # A file that is not the snapshot is a failed fetch, whatever the status said.
 if ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' \
      "$work/serving_results.json" 2>/dev/null; then
-  echo "::error::serving_results.json is not valid JSON; aborting so the live model pages are not overwritten"
+  echo "::error::serving_results.json is not valid JSON; aborting so the live benchmark pages are not overwritten"
   exit 1
 fi
 

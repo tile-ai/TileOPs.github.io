@@ -22,7 +22,7 @@ A subclass's constructor is written one of two ways, by its direct parent class:
 | --- | --- | --- |
 | 1 | Load the backend registry | • It must finish before any traced code<br>• An instance's first call may already be inside `torch.compile`, and dynamo cannot trace module imports and registration<br>• By convention, construction happens outside compilation |
 | 2 | Check the parameter values against the manifest, and keep the solved values as `_construction_indices` | • Errors in the constructor's arguments are reported at construction<br>• A call reuses the solved values; a plan miss solves them again for the parameters as they are then |
-| 3 | Install the implementation table and check the contracts, see [§ 4](#target); this also builds the two entry caches `_entries_by_call` and `_built_entries`, both empty | • The result depends on the op class's `kernel_types` and the registry, and does not change for an instance<br>• It resolves classes only and needs no device |
+| 3 | Install the implementation table and check the contracts, see [§ 4](#target); this also builds the two entry caches `_entries_by_call` and `_built_entries`, both empty | • The result depends on the kernel package and the registry; it is installed again only if the process default package has changed by the time a target is selected<br>• It resolves classes only and needs no device |
 | 4 | Register the instance as `_instance_identity`, and build `_instance_key` from it; in an op with a compile boundary, the key also encodes the manifest parameters' values | • The compile boundary's custom ops look the instance up by this string key<br>• The key must exist before tracing, as a compile-time constant; no other instance gets it<br>• In an op with a compile boundary, assigning a manifest parameter recomputes it |
 | 5 | Build the binding group's `_target_kernels`, the construction group's lock `_building`, and the running group's `_delegates`, `_delegate_stages`, `_effect_branches` and `_plans`, all empty; see [Class structure and instance state § Instance state](structure.md#state) | The base class reads and writes these fields without asking whether they exist |
 
@@ -197,11 +197,13 @@ things:
 
 ### Installing the implementation table {#install}
 
-The implementation table `_installed_kernel_types` records the implementation class of each
-key. `Op.__init__`, in order:
+The implementation table is `_layers`, one layer per source, each recording the
+implementation class of every key along with its precedence and its interface. `Op.__init__`,
+in order:
 
-1. merges `kernel_types` with the kernel types backends registered for this op; keys must not
-   repeat;
+1. takes the kernels the kernel package registered for this op — for an op of `tileops`, the
+   default package `tileops-nvidia-h200` — then those of `kernel_types`, which only an op
+   defined outside `tileops` declares; keys must not repeat within a layer;
 1. checks that the implementations follow their kernel interfaces' contracts, raising
    `TypeError` or `ValueError` at construction otherwise:
     - each inherits both `Kernel` and the kernel interface of its key;
@@ -242,7 +244,7 @@ example:
 | 2 | Exists from | module import | built when the first call that needs it arrives |
 | 3 | Carries | its availability and applicability declarations (`supported_archs`, `refusal`, `preferred_over`) and `entry_for` | its construction arguments (settled by the identity) and one or more kernels |
 | 4 | How many | one per key | under each interface, at most one per `(kernel type, identity, build target)`, for example one for `n=4096`, fp16 and another for `n=8192`, bf16 |
-| 5 | Kept in | `kernel_types`, `_installed_kernel_types` | `_built_entries` |
+| 5 | Kept in | `_layers` | `_built_entries` |
 | 6 | Used for | the base class selects this call's implementation from it | the subclass calls it: `entry(x, weight)` |
 
 `register_kernel_builder` registers a builder that builds the target's kernel directly,

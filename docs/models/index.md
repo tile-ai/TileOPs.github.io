@@ -1,8 +1,9 @@
 # Models
 
 [`tileops.models`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/models) holds
-published models composed from the public ops. Each model runs on one device and advances
-one request at a time.
+published models composed from the public ops. Each runs on one device. The shared
+interface advances one request at a time; DeepSeek-V4-Flash also
+[prefills and decodes a batch](../api/models/deepseek-v4-flash.md).
 
 The models are installed from TileOPs `main`. The `models` extra adds
 [`safetensors`](https://github.com/huggingface/safetensors), used to load a checkpoint:
@@ -19,7 +20,7 @@ tokens = model.generate(prompt_ids, max_new_tokens=128)   # prompt_ids: a list o
 ```
 
 The caller tokenizes the prompt and decodes the tokens. The constructor options and the
-methods every model shares are in the [Models API](../api/models.md).
+methods every model shares are in the [Models API](../api/models/index.md).
 
 ## Supported models
 
@@ -31,11 +32,9 @@ methods every model shares are in the [Models API](../api/models.md).
 | 4 | [DeepSeek-V4-Flash](deepseek-v4-flash.md) | `tileops.models.deepseek_v4_flash` | [DeepSeek-V4-Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash) |
 | 5 | [GLM-5.3-Flash](glm5-next.md) | `tileops.models.glm5_next` | [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash); text, images and videos |
 
-## Latest serving results
-
-<!-- serving-summary -->
 
 ## In this section
 
 - [Serving](serving.md): running a model's text decoder inside [SGLang](https://github.com/sgl-project/sglang) or [vLLM](https://github.com/vllm-project/vllm), and where the measured results come from.
-- [Models API](../api/models.md): the constructor options, the methods and the config classes.
+- [Models API](../api/models/index.md): the constructor options, the methods and the config classes.
+- [Serving benchmark results](../benchmarks/models/index.md): what the nightly run measured against the engine's own implementation.

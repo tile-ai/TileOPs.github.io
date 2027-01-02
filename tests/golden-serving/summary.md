@@ -1,4 +1,4 @@
-Each run sends the same requests to one engine twice: once with TileOPs' model and once with the engine's own. The speedup spans the run's scenarios.
+The speedup spans the eligible scenarios of the run it is taken from.
 
 | Model | Engine | Run | Checks | Request speedup |
 | --- | --- | --- | ---: | ---: |

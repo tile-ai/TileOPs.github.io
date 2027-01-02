@@ -12,6 +12,8 @@ op = GEMMFwdOp()                     # construct once, reuse
 d = op(a, b)                         # the first call builds the kernel
 ```
 
+## Operators
+
 | Page | What it covers |
 | --- | --- |
 | [Elementwise](elementwise.md) | unary and binary maps, activations, dropout, and the in-place forms |
@@ -32,8 +34,18 @@ d = op(a, b)                         # the first call builds the kernel
 | [Indexing](indexing.md) | embedding lookup, concatenation and masked scatter |
 | [Hyper-Connections](hyper-connection.md) | Manifold-Constrained Hyper-Connections and gated residual streams |
 | [N-gram Hash](ngram-hash.md) | the n-gram hash |
-| [Models](models.md) | the interface every published model shares, and the config classes |
-| [Trace](trace.md) | the in-kernel timeline tracer, a tool rather than an op |
+
+## Models
+
+| Page | What it covers |
+| --- | --- |
+| [Models](models/index.md) | the interface every published model shares, and a page per model: its classes, its config, and the calls only it offers |
+
+## Tools
+
+| Page | What it covers |
+| --- | --- |
+| [Trace](trace.md) | the in-kernel timeline tracer |
 
 ## Related pages
 

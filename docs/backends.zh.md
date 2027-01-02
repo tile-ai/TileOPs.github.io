@@ -276,8 +276,8 @@ register_kernel_builder(op="GEMMFwdOp", target="acme", build_kernel=build_gemm)
 
 - **`kernel_for` 与各实现的 `entry_for` 只服务 in-tree 实现。** 它们决定取哪个 in-tree kernel、按什么查表以及如何构造。op 选中某个 target 之后，整个 op 由这个 target 服务，这几处都不会执行。
 - **张量按位置传入，参数按名字传入。** 在 `build_kernel(*inputs, **params)` 中，位置实参描述各输入（`TensorSpec`；张量序列是由它组成的 tuple；调用期标量是它的 Python 类型；持有 `None` 的输入是 `None`），关键字实参是 manifest 中 `params` 的名字与本次调用的确定值。
-- **一组 `(op, target)` 只注册一个 builder。** in-tree 路径会选用哪个实现（例如 GEMM 在 `kernel_types` 中声明的多个实现之一）不会告诉 backend，`build_kernel` 从 `TensorSpec` 自行判断应返回哪个 kernel。
-- **backend 不必自己缓存构建结果。** [记忆键](#memo)已出现过时，op 层不会再次调用 `build_kernel`；需要更细的区分或更少的重建时，backend 在 `build_kernel` 内部另加一层缓存。专为外部 backend 编写的 op 既不声明 `kernel_types` 也不声明 `interfaces`，没有 target 认领设备时，调用直接抛出 `OpNotAvailableError`。
+- **一组 `(op, target)` 只注册一个 builder。** in-tree 路径会选用哪个实现（例如 GEMM 在 kernel 包的 registry 中声明的多个实现之一）不会告诉 backend，`build_kernel` 从 `TensorSpec` 自行判断应返回哪个 kernel。
+- **backend 不必自己缓存构建结果。** [记忆键](#memo)已出现过时，op 层不会再次调用 `build_kernel`；需要更细的区分或更少的重建时，backend 在 `build_kernel` 内部另加一层缓存。专为外部 backend 编写的 op 既不声明 kernel 包的 registry 也不声明 `interfaces`，没有 target 认领设备时，调用直接抛出 `OpNotAvailableError`。
 
 ## 实现一个可运行的 backend {#runnable}
 
@@ -631,7 +631,7 @@ backend 对一个 op 的结论是「通过了这台设备上实际运行的测�
 - 各测试的 `checked_outputs`；
 - 按测试文件统计的被去掉的测试数。被去掉的测试不进 JUnit；运行时加 `--tileops-dropped-report=<csv>`，按测试文件写出收集到的测试数与被去掉的测试数。
 
-TileOPs 的 in-tree kernel（[`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels)）是**默认实现**：它没有 target 名，也不进入注册表。
+默认 kernel 包 `tileops-nvidia-h200`（[`targets/nvidia/h200/tileops_nvidia_h200/`](https://github.com/tile-ai/TileOPs/tree/main/targets/nvidia/h200/tileops_nvidia_h200)）中的 kernel 是**默认实现**：它没有 target 名，也不进入注册表。
 
 **默认使用 in-tree 实现。** 没有安装 backend、没有通过 `target=` 指名、也没有设置进程默认值时，调用由 in-tree 实现服务。安装一个 backend 之后，只有当它的 `detect` 认领了这块设备，或者它被 `target=` 或 `set_default_target` 指名时，该 op 的 kernel 才换成这个 backend 的那一套。
 

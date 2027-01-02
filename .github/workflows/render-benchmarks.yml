@@ -1,6 +1,6 @@
 name: Daily refresh
 
-# Daily refresh of the whole site: the Benchmarks pages and the Models pages' serving
+# Daily refresh of the whole site: the Benchmarks op pages and the serving
 # sections from the newest snapshot in
 # tile-ai/TileOPs-nightly, the Live Rounds page from the `traces` branch, and every page that reads the TileOPs
 # checkout — the API reference from its docstrings, the mirrored design docs — since this
@@ -60,7 +60,7 @@ jobs:
       - name: Render benchmark page from the newest snapshot
         run: bash scripts/render_bench.sh
 
-      - name: Render the Models pages' serving sections from the newest snapshot
+      - name: Render Benchmarks > Models from the newest snapshot
         run: bash scripts/render_serving.sh
 
       - name: Collect the rounds from the traces branch

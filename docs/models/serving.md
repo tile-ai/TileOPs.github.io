@@ -23,10 +23,11 @@ serves real checkpoints through the plugins and measures them against the engine
 model. It publishes one file to the `snapshots` branch of
 [tile-ai/TileOPs-nightly](https://github.com/tile-ai/TileOPs-nightly), and only after a
 passing run, so a failed run leaves the last good results in place. This site re-reads
-that file every day and rebuilds the model pages from it.
+that file every day and rebuilds [Benchmarks > Models](../benchmarks/models/index.md)
+from it.
 
-One target is measured today, and its results are rendered onto that model's page:
+One target is measured today:
 
-| Target | Engine | Model page |
+| Target | Engine | Results |
 | --- | --- | --- |
-| `sglang-qwen3.8-27b` | SGLang | [Qwen3.8](qwen3-8.md) |
+| `sglang-qwen3.8-27b` | SGLang | [Qwen3.8](../benchmarks/models/qwen3-8.md) |
