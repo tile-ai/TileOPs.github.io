@@ -63,37 +63,49 @@ nav:
     - Using torch.compile: torch-compile.md
     - Timing Benchmarks: timing.md
     - Writing Benchmarks: user-guide/benchmark/writing.md
-  # In the Benchmarks pages' order: the pointwise transforms with the positional
-  # rotation beside them, the axis reductions and the normalizations built on
-  # them, the windowed kernels, the matmul and the quantization around it, then
-  # attention, the expert routing after it and sampling at the end of a decode
-  # step, then the sequence-mixing kernels. The pages Benchmarks folds into Other
-  # follow: FFT, Transform, Indexing, Hyper-Connections and N-gram Hash. Top-k shares the Sampling page, though its op is
-  # exported from `tileops.attention` and its benchmark sits on Attention. Pages are not one per family. The FP8
-  # lightning indexer is a section of the Attention page, where its single op is
-  # used. Models and Trace come last: the first is composed from the ops, the second is a tool.
+  # Two groups: the ops, then the models composed from them. Trace is neither —
+  # it is a tool — and comes last.
+  #
+  # The op pages run in the Benchmarks pages' order: the pointwise transforms
+  # with the positional rotation beside them, the axis reductions and the
+  # normalizations built on them, the windowed kernels, the matmul and the
+  # quantization around it, then attention, the expert routing after it and
+  # sampling at the end of a decode step, then the sequence-mixing kernels. The
+  # pages Benchmarks folds into Other follow: FFT, Transform, Indexing,
+  # Hyper-Connections and N-gram Hash. Top-k shares the Sampling page, though
+  # its op is exported from `tileops.attention` and its benchmark sits on
+  # Attention. Pages are not one per family. The FP8 lightning indexer is a
+  # section of the Attention page, where its single op is used.
   - API Reference:
     - api/index.md
     - API Stability: stability.md
-    - Elementwise: api/elementwise.md
-    - RoPE: api/rope.md
-    - Reduction: api/reduction.md
-    - Normalization: api/normalization.md
-    - Pooling: api/pool.md
-    - Convolution: api/convolution.md
-    - GEMM: api/linear-algebra.md
-    - Quantization & Dequantization: api/quantization.md
-    - Attention: api/attention.md
-    - MoE: api/moe.md
-    - Top-k & Sampling: api/sampling.md
-    - Linear Attention: api/linear-attention.md
-    - Mamba: api/mamba.md
-    - FFT: api/fft.md
-    - Transform: api/transform.md
-    - Indexing: api/indexing.md
-    - Hyper-Connections: api/hyper-connection.md
-    - N-gram Hash: api/ngram-hash.md
-    - Models: api/models.md
+    - Operators:
+      - Elementwise: api/elementwise.md
+      - RoPE: api/rope.md
+      - Reduction: api/reduction.md
+      - Normalization: api/normalization.md
+      - Pooling: api/pool.md
+      - Convolution: api/convolution.md
+      - GEMM: api/linear-algebra.md
+      - Quantization & Dequantization: api/quantization.md
+      - Attention: api/attention.md
+      - MoE: api/moe.md
+      - Top-k & Sampling: api/sampling.md
+      - Linear Attention: api/linear-attention.md
+      - Mamba: api/mamba.md
+      - FFT: api/fft.md
+      - Transform: api/transform.md
+      - Indexing: api/indexing.md
+      - Hyper-Connections: api/hyper-connection.md
+      - N-gram Hash: api/ngram-hash.md
+    # One page per model, in the Models section's order.
+    - Models:
+      - api/models/index.md
+      - Qwen3.8: api/models/qwen3-8.md
+      - Qwen3.8-Flash-Next: api/models/qwen3-8-flash-next.md
+      - Qwen3.6-35B-A3B: api/models/qwen3-5-moe.md
+      - DeepSeek-V4-Flash: api/models/deepseek-v4-flash.md
+      - GLM-5.3-Flash: api/models/glm5-next.md
     - Trace: api/trace.md
   # Serving first: it is how every model below is run. Then one page per model,
   # in the order the index numbers them — the dense Qwen decoders, the
@@ -254,6 +266,7 @@ plugins:
             N-gram Hash: N-gram Hash
             Top-k & Sampling: Top-k & Sampling
             Models: 模型
+            Operators: 算子
             Serving: 引擎接入
             Supported Models: 支持的模型
             Trace: Trace

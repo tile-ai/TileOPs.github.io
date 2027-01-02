@@ -24,7 +24,7 @@ tokens = model.generate(prompt_ids, max_new_tokens=128)
 ```
 
 The class takes the shared constructor options and adds none of its own. They are documented
-in the [Models API](../api/models.md#tileops.models._causal_lm.CausalLM). The expert routing
+in the [Models API](../api/models/index.md#tileops.models._causal_lm.CausalLM). The expert routing
 runs on the [MoE ops](../api/moe.md).
 
 ## Architecture

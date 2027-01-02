@@ -6,9 +6,10 @@ untranslated-page notice.
   `on_page_markdown` rewrites them after include-markdown has pulled the content
   in. A mirrored page outside docs/design gets the same treatment for each link
   whose target this site does not have.
-* The Benchmarks pages are generated at deploy time and cannot be listed in
-  `mkdocs.yml`; `on_config` expands that one nav entry to whatever the renderer
-  produced.
+* The Benchmarks op pages are generated at deploy time and cannot be listed in
+  `mkdocs.yml`; `on_config` expands that one nav entry to an Operators group
+  holding whatever the renderer produced, beside the page the models' results
+  land on.
 * A Models page's prose is source and its serving numbers are not;
   `on_page_markdown` substitutes the marker the page carries with the fragment
   `scripts/gen_serving_pages.py` wrote for it, or with the line that says the
@@ -101,10 +102,18 @@ def _serving_fragment(name):
         return f.read().strip()
 
 
+# A fragment's links are written relative to docs/models/, where most of them
+# are substituted; the Benchmarks page that takes the summary is one level over.
+_FRAGMENT_LINK = re.compile(r"\]\((?!\.\.?/|[a-z]+:)([\w.-]+\.md)\)")
+
+
 def _insert_serving(markdown, src):
     """Substitute whichever serving marker `src` carries."""
     if _SERVING_SUMMARY in markdown:
-        markdown = markdown.replace(_SERVING_SUMMARY, _serving_fragment("summary"))
+        summary = _serving_fragment("summary")
+        if not src.startswith("models/"):
+            summary = _FRAGMENT_LINK.sub(r"](../models/\1)", summary)
+        markdown = markdown.replace(_SERVING_SUMMARY, summary)
     if _SERVING_MARKER in markdown:
         # The fragment is named after the page, with the locale suffix dropped:
         # a Chinese page shows the same numbers as the English one.
@@ -116,7 +125,7 @@ def _insert_serving(markdown, src):
 def on_page_markdown(markdown, page, config, files):
     src = page.file.src_path.replace("\\", "/")
 
-    if src.startswith("models/"):
+    if src.startswith("models/") or src.startswith("benchmarks/"):
         markdown = _insert_serving(markdown, src)
 
     if src.startswith("design/"):
@@ -142,8 +151,13 @@ def on_page_markdown(markdown, page, config, files):
 # Benchmarks pages in nav order — `DATA_PAGES` in the renderer, repeated here
 # because the nav is built before the renderer has run. A page the renderer did
 # not produce is left out; one it produced that is not listed here is appended.
+# The Benchmarks section's own pages: its landing page, and the models' results,
+# which are one page rather than a group of them.
+_BENCH_TOP = ["index.md"]
+_BENCH_TAIL = ["models.md"]
+
 _BENCH_ORDER = [
-    "index.md", "reading.md",
+    "reading.md",
     "elementwise.md", "rope.md", "reduction.md", "normalization.md",
     "conv-pool.md", "gemm.md", "quantization.md", "attention.md", "moe.md",
     "sampling.md", "linear-attention.md", "ssm.md", "other.md",
@@ -165,15 +179,25 @@ def _bust_css_cache(config):
 
 
 def on_config(config):
-    """Version the stylesheet URL; expand the Benchmarks nav entry."""
+    """Version the stylesheet URL; expand the Benchmarks nav entry.
+
+    Benchmarks holds two groups, as API Reference does: the op pages the
+    renderer produced, and the models' serving results. Only the op pages are
+    generated, so only they are discovered here.
+    """
     _bust_css_cache(config)
     bench_dir = os.path.join(config["docs_dir"], "benchmarks")
     if not os.path.isdir(bench_dir):
         return config
     present = {f for f in os.listdir(bench_dir) if f.endswith(".md")}
-    ordered = [f for f in _BENCH_ORDER if f in present]
-    ordered += sorted(present - set(ordered))
-    entries = [f"benchmarks/{f}" for f in ordered]
+    ops = [f for f in _BENCH_ORDER if f in present]
+    ops += sorted(present - set(ops) - set(_BENCH_TOP) - set(_BENCH_TAIL))
+
+    ops = [f for f in ops if f not in _BENCH_TAIL]
+    entries = [f"benchmarks/{f}" for f in _BENCH_TOP if f in present]
+    if ops:
+        entries.append({"Operators": [f"benchmarks/{f}" for f in ops]})
+    entries += [f"benchmarks/{f}" for f in _BENCH_TAIL if f in present]
 
     for section in config["nav"]:
         if isinstance(section, dict) and "Benchmarks" in section:

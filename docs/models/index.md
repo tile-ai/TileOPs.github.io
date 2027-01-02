@@ -19,7 +19,7 @@ tokens = model.generate(prompt_ids, max_new_tokens=128)   # prompt_ids: a list o
 ```
 
 The caller tokenizes the prompt and decodes the tokens. The constructor options and the
-methods every model shares are in the [Models API](../api/models.md).
+methods every model shares are in the [Models API](../api/models/index.md).
 
 ## Supported models
 
@@ -38,4 +38,4 @@ methods every model shares are in the [Models API](../api/models.md).
 ## In this section
 
 - [Serving](serving.md): running a model's text decoder inside [SGLang](https://github.com/sgl-project/sglang) or [vLLM](https://github.com/vllm-project/vllm), and where the measured results come from.
-- [Models API](../api/models.md): the constructor options, the methods and the config classes.
+- [Models API](../api/models/index.md): the constructor options, the methods and the config classes.

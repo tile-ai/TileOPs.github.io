@@ -23,7 +23,7 @@ model = Glm5NextForCausalLM.from_pretrained("/path/to/GLM-5.3-Flash", max_seq_le
 tokens, accepted = model.speculate(prompt_ids, max_new_tokens=128)
 ```
 
-Besides the shared options of the [Models API](../api/models.md#tileops.models._causal_lm.CausalLM),
+Besides the shared options of the [Models API](../api/models/index.md#tileops.models._causal_lm.CausalLM),
 the text decoder takes one of its own.
 
 | Option | Default | Meaning |

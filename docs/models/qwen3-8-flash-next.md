@@ -21,7 +21,7 @@ model = Qwen3_8FlashNextForCausalLM.from_pretrained(
 tokens = model.generate(prompt_ids, max_new_tokens=128)
 ```
 
-Besides the shared options of the [Models API](../api/models.md#tileops.models._causal_lm.CausalLM),
+Besides the shared options of the [Models API](../api/models/index.md#tileops.models._causal_lm.CausalLM),
 this class takes one of its own.
 
 | Option | Default | Meaning |

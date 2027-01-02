@@ -1058,7 +1058,7 @@ def index_page(args, meta: dict, rows: list[tuple],
 
     # Entry table into the data pages. Coverage only: the per-page verdict
     # tallies belong on the page that shows the rows behind them.
-    lines += ["## Data", "",
+    lines += ["## Operators", "",
               "| Page | Ops | Workloads |", "| --- | --- | --- |"]
     for slug, title, _ in DATA_PAGES:
         page_rows = by_page.get(slug, [])
@@ -1066,6 +1066,11 @@ def index_page(args, meta: dict, rows: list[tuple],
             continue
         n_w = sum(s["workloads"] for _, _, s, _, _ in page_rows)
         lines.append(f"| [{title}]({slug}.md) | {len(page_rows)} | {n_w} |")
+
+    lines += ["", "## Models", "",
+              "A model's request time against another engine serving the same "
+              "checkpoint, from a separate nightly run: "
+              "[Models](models.md).", ""]
     return "\n".join(lines) + "\n"
 
 

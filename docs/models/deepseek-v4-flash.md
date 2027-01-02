@@ -22,7 +22,7 @@ model = DeepseekV4FlashForCausalLM.from_pretrained(
 tokens, accepted = model.speculate(prompt_ids, max_new_tokens=128)
 ```
 
-Besides the shared options of the [Models API](../api/models.md#tileops.models._causal_lm.CausalLM),
+Besides the shared options of the [Models API](../api/models/index.md#tileops.models._causal_lm.CausalLM),
 this class takes one of its own.
 
 | Option | Default | Meaning |
@@ -31,40 +31,9 @@ this class takes one of its own.
 
 ## Serving many requests
 
-The methods above run one request, in the model's own cache. To run several, hold a
-[`RequestCache`](#tileops.models.deepseek_v4_flash.cache.RequestCache) and give each request a
-slot: `prefill_batch` runs the next chunk of each, `decode_batch` takes one token of each in a
-single step.
-
-```python
-from tileops.models.deepseek_v4_flash import RequestCache
-
-cache = RequestCache(model.config, slots=8, max_seq_len=4096, device=model.device)
-slots = [cache.allocate() for _ in prompts]
-
-logits = model.prefill_batch(prompts, [0] * len(prompts), slots, cache)   # or chunk by chunk
-while running:
-    logits = model.decode_batch(next_ids, positions, slots, cache)
-cache.free(slots[0])
-```
-
-A prompt may be split into chunks of any size; `decode_batch` continues wherever the chunks
-left off. On a CUDA device with `cuda_graph`, the first decode step of a given number of
-requests captures a graph that later steps replay.
-
-::: tileops.models.deepseek_v4_flash.cache.RequestCache
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["allocate", "free", "states", "check"]
-
-::: tileops.models.deepseek_v4_flash.model.DeepseekV4FlashForCausalLM
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: ["prefill_batch", "decode_batch"]
-      show_bases: false
-      inherited_members: false
+The calls above run one request. To serve several at once — a `RequestCache` of slots,
+`prefill_batch` and `decode_batch` — see the
+[DeepSeek-V4-Flash API](../api/models/deepseek-v4-flash.md).
 
 ## Model architecture
 
