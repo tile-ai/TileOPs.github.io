@@ -24,7 +24,7 @@ docker run --rm -it --gpus all \
   ghcr.io/tile-ai/tileops-dev:cuda13.2-torch2.14-tilelang0.1.16
 
 # 以下命令在容器内执行
-pip install -e . --no-deps --no-build-isolation
+pip install -e . -e ./targets/nvidia/h200 --no-deps --no-build-isolation
 ```
 
 - 镜像发布在 [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev)，tag 的格式为 `cuda<版本>-torch<版本>-tilelang<版本>`，其中 TileLang 版本与 `main` 上 `pyproject.toml` 固定的 `tilelang` 版本一致。
@@ -50,7 +50,7 @@ pre-commit install
 ### 使用本地环境 { #local }
 
 ```bash
-pip install -e . --group dev -c constraints.txt
+pip install -e . -e ./targets/nvidia/h200 --group dev -c constraints.txt
 pre-commit install
 ```
 
@@ -128,7 +128,7 @@ python -m pytest -q -p tests.privateuse1.target --tileops-device=tileops_test \
 ## 运行 benchmark { #bench }
 
 ```bash
-UV_NO_BUILD_ISOLATION=1 uv pip install -e . --group dev --group bench \
+UV_NO_BUILD_ISOLATION=1 uv pip install -e . -e ./targets/nvidia/h200 --group dev --group bench \
   -c constraints.txt --override .github/runner/overrides.txt
 python -m pytest -q <bench-file>
 ```
@@ -175,7 +175,7 @@ python scripts/test_node_delta.py --base upstream/main
 ### 本地安装在重新解析 CUDA 或 TileLang 时失败 { #faq-rebuild }
 
 ```bash
-PIP_NO_BUILD_ISOLATION=1 pip install -e . --group dev -c constraints.txt
+PIP_NO_BUILD_ISOLATION=1 pip install -e . -e ./targets/nvidia/h200 --group dev -c constraints.txt
 ```
 
 本机已安装 CUDA 与 TileLang 时，关闭构建隔离，构建过程直接使用已安装的版本。

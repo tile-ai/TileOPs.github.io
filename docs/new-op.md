@@ -12,7 +12,7 @@ the other six places are written from it.**{ .keystone }
 | 1 | [`src/tileops/manifest/spec/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/manifest/spec)`<family>.yaml` | the validator's `schema` and `signature` levels | the spec itself |
 | 2 | [`src/tileops/_ops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_ops)`<family>/…` | the validator, against `__init__`, `forward` and the declared kernels; the checks generated around every call | the op class, subclassing `Op` |
 | 3 | [`src/tileops/_ops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_ops)`<family>/__init__.py` and [`src/tileops/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops)`<family>.py` | the validator: the family's `__all__` agrees with the manifest | the op's name, exported by its family and on the public path `tileops.<family>.<Op>` |
-| 4 | [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels)`<family>/…` | — | the kernel classes, subclassing `Kernel` |
+| 4 | [`targets/nvidia/h200/tileops_nvidia_h200/`](https://github.com/tile-ai/TileOPs/tree/main/targets/nvidia/h200/tileops_nvidia_h200)`<family>/…` and its `registry.py` | — | the kernel classes, subclassing `Kernel`, and the list that registers them for the op |
 | 5 | [`workloads/`](https://github.com/tile-ai/TileOPs/tree/main/workloads)`<family>…` and [`workloads/calls/`](https://github.com/tile-ai/TileOPs/tree/main/workloads/calls)`<family>.py` | `bench.cases()`, which fails at collection when the op has no registered call-workload factory; each case calls the factory when the benchmark runs | the workload class: the inputs, the reference `ref_program` and the tolerance; the call-workload factory, registered in `workloads/calls/` |
 | 6 | [`tests/ops/`](https://github.com/tile-ai/TileOPs/tree/main/tests/ops)`test_<name>.py` | the contract tests, which run every workload row | the numerical comparison against the workload's `ref_program` |
 | 7 | [`benchmarks/ops/`](https://github.com/tile-ai/TileOPs/tree/main/benchmarks/ops)`bench_<name>.py` | the validator's `bench` level | the benchmark |
@@ -78,17 +78,12 @@ subclasses `Op` imports `Op`, `Kernel`, `KernelInterface`, `CallSpec` and `Entry
 ```python
 class GEMMFwdOp(Op):
     contraction_dtype_from = "T"                      # FLOPs priced on T's tensor cores
-    kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
-        "gemm_tma": GEMMTMAKernel,
-        "gemm_cp_async": GEMMCpAsyncKernel,
-        "gemv": GemvKernel,
-    }
     interfaces: ClassVar[Mapping[str, type[KernelInterface]]] = {"gemm": GEMMFwdInterface}
 
     def __init__(self, trans_a=False, trans_b=True, *, target=None):
         self.trans_a = trans_a
         self.trans_b = trans_b
-        super().__init__(target=target)               # checks the params, installs kernel_types
+        super().__init__(target=target)               # checks the params, finds the kernels
 
     def forward(self, a, b):                          # the generated checks have run
         a, b = a.contiguous(), b.contiguous()         # handed over as the spec declares it
@@ -111,7 +106,7 @@ class GEMMFwdOp(Op):
 | # | Member | Written from |
 | --- | --- | --- |
 | 1 | `__init__` | the names, order and defaults in `signature.params`, then the keyword-only `target`; it assigns each manifest parameter to the attribute of the same name, then calls `super().__init__(target=target)`; an op without params writes none |
-| 2 | `kernel_types` | the Kernel classes that can serve the op, each under a key |
+| 2 | — | an op of `tileops` names no kernel class; the kernel package lists them for it, step 4. An op defined outside `tileops` declares its own `kernel_types` |
 | 3 | `interfaces` | one entry per kernel call the op makes, mapping the name `kernel_for` uses to the `KernelInterface` class that the implementations serving that call inherit |
 | 4 | `forward` | the parameters: the order of `signature.inputs`, an input with a manifest `default` taking it as its default and following the inputs without one; the body: making the inputs contiguous, writing the function that builds the call spec, fetching the kernel and calling it |
 | 5 | `contraction_dtype_from` | optional: for an op whose FLOPs are matmul contractions, the input or dtype index whose dtype they run in; the roofline then prices them on that dtype's tensor cores instead of fp32 CUDA cores |
@@ -160,9 +155,10 @@ The op calls the returned kernel with the parameters of the kernel interface's
 abstract `forward`, in that order.
 
 A kernel interface is a class in
-[`src/tileops/_kernels/<family>/call_spec.py`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels),
-next to the call spec it names in `request`; a family with one kernel file keeps both
-in that file. Its name has the form `{Name}{Fwd|Bwd}Interface`, with variant words
+[`src/tileops/contracts/<family>.py`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/contracts), next to the call spec
+it names in `request`. The module is public as `tileops.contracts.<family>`: importing it
+pulls in no kernel and no TileLang, so a kernel package can read the contract without the
+implementations. Its name has the form `{Name}{Fwd|Bwd}Interface`, with variant words
 before the direction, and `interface-names-lint` checks it. Its abstract `forward` is
 the only contract every implementation, in-tree or from a backend, is written against,
 so its docstring states each tensor's shape, dtype, memory layout, device, and whether
@@ -191,7 +187,7 @@ class GEMMFwdInterface(KernelInterface):
 ```
 
 An implementation is a class that inherits both `Kernel` and one kernel interface, and
-is listed in `kernel_types` under a key. Which implementation serves a call follows
+is listed for the op under a key in its family's [`registry.py`](https://github.com/tile-ai/TileOPs/tree/main/targets/nvidia/h200/tileops_nvidia_h200). Which implementation serves a call follows
 from the availability, applicability and precedence each implementation declares about
 itself; the op takes no part in the selection. A kernel interface with one
 implementation needs no declaration beyond the inheritance. The selection rules, how to
@@ -200,8 +196,8 @@ write each declaration, and the common errors are in
 [Adding a kernel to an op](user-guide/dispatch/writing.md).
 
 An op does not write `entry_for` and keeps no kernel cache of its own. An op with no
-in-tree implementation, which depends only on an external backend, declares neither
-`kernel_types` nor `interfaces`; when no target claims the call's device, the call
+in-tree implementation, which depends only on an external backend, declares no
+`interfaces` and appears in no registry; when no target claims the call's device, the call
 raises `OpNotAvailableError`. How a backend adds an implementation or serves the whole
 op is in [How a backend joins TileOPs](user-guide/dispatch/backends.md).
 
@@ -217,7 +213,7 @@ API reference does not include it.
 
 ## Step 3: write the kernel
 
-A kernel class subclasses [`Kernel`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/kernel_base.py) and the kernel interface it implements, lives under [`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels), is written in
+A kernel class subclasses [`Kernel`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/kernel_base.py) and the kernel interface it implements, lives under [`targets/nvidia/h200/tileops_nvidia_h200/`](https://github.com/tile-ai/TileOPs/tree/main/targets/nvidia/h200/tileops_nvidia_h200), is written in
 TileLang. The constructor records the values compiled into the program; `self.program`
 builds and compiles it the first time a call runs under a given config. It implements `forward`, which the base
 class's `__call__` runs. Its constructor is called by the builder its own `entry_for`
@@ -259,7 +255,7 @@ only values compiled into the generated code, as `RMSNormGatedKernel` does.
 Memoize the builder (`_gemm_kernel` above) with
 `tileops._kernels.build_target.target_cache`, which also keys a build by the device it
 compiles for; every parameter must be hashable. Lint rejects a plain `functools` cache
-under `src/tileops/_kernels/`.
+in a kernel package.
 
 A wrong split causes recompilation. Decode advances one token per step, so `seq_len`
 grows by one every step, and the batch changes with the running set:

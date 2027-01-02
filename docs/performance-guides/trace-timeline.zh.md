@@ -13,7 +13,7 @@
 
 ## 编写带追踪的 kernel { #write-a-traced-kernel }
 
-下面是一个完整的、接入了追踪的 warp specialization GEMM（示意用，单缓冲）。编号 `(1)`–`(7)` 的标记是仅有的与追踪相关的代码，各自的说明和 API 文档链接见代码下方。生产环境中的多 stage 版本见 [`src/tileops/_kernels/gemm/dense.py`](https://github.com/tile-ai/TileOPs/blob/main/src/tileops/_kernels/gemm/dense.py)。
+下面是一个完整的、接入了追踪的 warp specialization GEMM（示意用，单缓冲）。编号 `(1)`–`(7)` 的标记是仅有的与追踪相关的代码，各自的说明和 API 文档链接见代码下方。生产环境中的多 stage 版本见 [`targets/nvidia/h200/tileops_nvidia_h200/gemm/dense.py`](https://github.com/tile-ai/TileOPs/blob/main/targets/nvidia/h200/tileops_nvidia_h200/gemm/dense.py)。
 
 ```{ .python .annotate }
 import tilelang

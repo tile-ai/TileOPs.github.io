@@ -25,6 +25,12 @@ serves three goals:
 pip install tileops
 ```
 
+This brings `tileops-nvidia-h200`, the kernel package for H200, at the same version. A checkout installs both:
+
+```bash
+pip install -e . -e ./targets/nvidia/h200
+```
+
 TileOPs requires the following configuration:
 
 - Linux
@@ -49,7 +55,8 @@ docker run --rm -it --gpus all \
   ghcr.io/tile-ai/tileops-dev:cuda13.2-torch2.14-tilelang0.1.16
 
 # inside the container
-pip install --no-deps git+https://github.com/tile-ai/TileOPs
+pip install --no-deps git+https://github.com/tile-ai/TileOPs \
+  "tileops-nvidia-h200 @ git+https://github.com/tile-ai/TileOPs#subdirectory=targets/nvidia/h200"
 ```
 
 `--no-deps` keeps the stack the image already carries.

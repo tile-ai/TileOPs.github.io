@@ -12,6 +12,12 @@ TileOPs 是一个面向大模型推理的探索性算子库，构建在 [TileLan
 pip install tileops
 ```
 
+这会一并装上同版本的 kernel 包 `tileops-nvidia-h200`（面向 H200）。从源码安装时两个包一起装：
+
+```bash
+pip install -e . -e ./targets/nvidia/h200
+```
+
 TileOPs 需要以下配置：
 
 - Linux
@@ -30,7 +36,8 @@ docker run --rm -it --gpus all \
   ghcr.io/tile-ai/tileops-dev:cuda13.2-torch2.14-tilelang0.1.16
 
 # 以下命令在容器内执行
-pip install --no-deps git+https://github.com/tile-ai/TileOPs
+pip install --no-deps git+https://github.com/tile-ai/TileOPs \
+  "tileops-nvidia-h200 @ git+https://github.com/tile-ai/TileOPs#subdirectory=targets/nvidia/h200"
 ```
 
 `--no-deps` 保留镜像中已有的依赖。

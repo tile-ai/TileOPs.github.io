@@ -36,7 +36,7 @@ TileOPs 的组件分为四层：
 | No. | 部分 | 位置 | 内容 |
 | --- | --- | --- | --- |
 | 1 | spec | `src/tileops/manifest/spec/<family>.yaml` | 签名、workload 行、roofline 公式 |
-| 2 | kernel 接口与实现 | `src/tileops/_kernels/`；kernel 接口与 call spec 通常放在 family 的 `call_spec.py` 中，只有一个 kernel 文件的 family 写在该文件里 | kernel 接口规定 call spec 的类型与 `forward` 的参数；实现是 `Kernel` 的子类，并继承相应的 kernel 接口。默认的 `entry_for(call)` 直接用 call spec 构造实现，不能准确表示构造参数时再覆写它 |
+| 2 | kernel 接口与实现 | kernel 接口与 call spec 写在 `src/tileops/contracts/<family>.py`；实现放在 kernel 包中，默认包是 `targets/nvidia/h200/tileops_nvidia_h200/` | kernel 接口规定 call spec 的类型与 `forward` 的参数；实现是 `Kernel` 的子类，并继承相应的 kernel 接口。默认的 `entry_for(call)` 直接用 call spec 构造实现，不能准确表示构造参数时再覆写它 |
 | 3 | Op 类 | `src/tileops/_ops/`，并由 `tileops.<family>` 导出 | 与 `params` 一致的 `__init__`，赋值 manifest 参数后调用 `super().__init__(target=target)`，仅在 manifest 声明了参数时编写；`kernel_types`（键到实现类）与 `interfaces`（调用位置到 kernel 接口）；计算本体 `forward`，在其中构造 call spec，并通过 `kernel_for` 取得要调用的 entry；Google 风格的 docstring，文档站的 API 参考由它生成 |
 | 4 | 参考实现 | `workloads/` | 以该 op 命名的 workload 类，或 family 共用的参数化 workload 类上的 `ref_program`，以及 workload 行无法确定的输入构造 |
 | 5 | 正确性测试 | `tests/ops/` | 数值容差，以及覆盖 kernel 各分支所需的形状 |

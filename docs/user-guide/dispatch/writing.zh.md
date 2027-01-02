@@ -51,7 +51,7 @@ class BatchNormFwdOp(Op):
 GQA dense decode 在 SM90 上的 ws 与 bs1 两个实现属于第 3 种情况：二者都服务一部分 batch 为 1 的 decode 调用；二者都适用时，bs1 声明它优先于 ws：
 
 ```python
-# src/tileops/_kernels/attention/gqa/decode_bs1.py
+# targets/nvidia/h200/tileops_nvidia_h200/attention/gqa/decode_bs1.py
 class GQADecodeBs1Kernel(Kernel, GQADenseFwdInterface):
     supported_archs: list[int] = [90]
     preferred_over = frozenset({"gqa_dense_decode_ws"})
@@ -83,7 +83,7 @@ class GQADecodeBs1Kernel(Kernel, GQADenseFwdInterface):
 因此，接口只有一个实现时，该实现类只需继承接口。`RMSNormGatedKernel` 只声明了支持的架构与自己的 `entry_for`：
 
 ```python
-# src/tileops/_kernels/norm/rms_norm_gated.py
+# targets/nvidia/h200/tileops_nvidia_h200/norm/rms_norm_gated.py
 class RMSNormGatedKernel(Kernel, RMSNormGatedFwdInterface):
     supported_archs: list[int] = [80, 86, 89, 90]
 
@@ -106,10 +106,10 @@ class RMSNormGatedKernel(Kernel, RMSNormGatedFwdInterface):
 | 3 | 某个 shape 范围或某个架构上有更快的算法 | 新实现 |
 | 4 | 同一算法的 split 数为 1 或大于 1 | 实现内部的参数 |
 
-新接口需要一个 call spec 类型与一个接口类。family 下有多个 kernel 文件时，两者都写在 `src/tileops/_kernels/<family>/call_spec.py`；只有一个 kernel 文件时，两者都写在这个 kernel 文件中。接口类按 `{Name}{Fwd|Bwd}Interface` 命名，表示变体的词写在方向后缀之前，例如 `BatchNormTrainFwdInterface`，由 pre-commit 的 `interface-names-lint` 检查。同一 family 的多个接口可以共用一个 call spec 类型，例如 BatchNorm 与 InstanceNorm 的六个接口都用 `BatchNormCall`。
+新接口需要一个 call spec 类型与一个接口类。两者都写在 `src/tileops/contracts/<family>.py`，即 kernel 包以 `tileops.contracts.<family>` 导入的模块。接口类按 `{Name}{Fwd|Bwd}Interface` 命名，表示变体的词写在方向后缀之前，例如 `BatchNormTrainFwdInterface`，由 pre-commit 的 `interface-names-lint` 检查。同一 family 的多个接口可以共用一个 call spec 类型，例如 BatchNorm 与 InstanceNorm 的六个接口都用 `BatchNormCall`。
 
 ```python
-# src/tileops/_kernels/norm/call_spec.py
+# src/tileops/contracts/norm.py
 @dataclasses.dataclass(frozen=True)
 class LayerNormCall(CallSpec):
     """The facts that select an implementation normalizing trailing rows and build it.

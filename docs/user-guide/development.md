@@ -28,7 +28,7 @@ docker run --rm -it --gpus all \
   ghcr.io/tile-ai/tileops-dev:cuda13.2-torch2.14-tilelang0.1.16
 
 # inside the container
-pip install -e . --no-deps --no-build-isolation
+pip install -e . -e ./targets/nvidia/h200 --no-deps --no-build-isolation
 ```
 
 - The image is published at [ghcr.io/tile-ai/tileops-dev](https://github.com/tile-ai/TileOPs/pkgs/container/tileops-dev)
@@ -60,7 +60,7 @@ pre-commit install
 ### A local environment { #local }
 
 ```bash
-pip install -e . --group dev -c constraints.txt
+pip install -e . -e ./targets/nvidia/h200 --group dev -c constraints.txt
 pre-commit install
 ```
 
@@ -152,7 +152,7 @@ Set `OMP_NUM_THREADS=1` when running these with `-n`.
 ## Running benchmarks { #bench }
 
 ```bash
-UV_NO_BUILD_ISOLATION=1 uv pip install -e . --group dev --group bench \
+UV_NO_BUILD_ISOLATION=1 uv pip install -e . -e ./targets/nvidia/h200 --group dev --group bench \
   -c constraints.txt --override .github/runner/overrides.txt
 python -m pytest -q <bench-file>
 ```
@@ -218,7 +218,7 @@ A PR to `main` runs these checks:
 ### A local install fails while re-resolving CUDA or TileLang { #faq-rebuild }
 
 ```bash
-PIP_NO_BUILD_ISOLATION=1 pip install -e . --group dev -c constraints.txt
+PIP_NO_BUILD_ISOLATION=1 pip install -e . -e ./targets/nvidia/h200 --group dev -c constraints.txt
 ```
 
 With CUDA and TileLang already installed, turning off build isolation lets the

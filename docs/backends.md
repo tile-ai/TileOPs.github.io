@@ -344,12 +344,12 @@ This call path implies four things:
   and the keyword arguments are the manifest's `params` names with the values settled for
   this call.
 - **One builder per `(op, target)`.** The backend is not told which kernel the in-tree
-  path would run (GEMM, for one, declares several in `kernel_types`); `build_kernel` decides from the
+  path would run (GEMM, for one, has several in the kernel package's registry); `build_kernel` decides from the
   `TensorSpec`s which kernel to return.
 - **The backend needs no memoisation of its own.** For a [memo key](#memo) it has seen,
   the op layer does not call `build_kernel` again. For a finer split, or fewer rebuilds,
   the backend adds a cache inside `build_kernel`. An op written only for external backends
-  declares neither `kernel_types` nor `interfaces`; a call on it with no target claiming
+  declares no `interfaces` and appears in no registry; a call on it with no target claiming
   the device raises `OpNotAvailableError`.
 
 ## Writing a backend that runs {#runnable}
@@ -789,7 +789,7 @@ A claim comes with three sets of numbers:
   `--tileops-dropped-report=<csv>` on the run writes, per test file, the tests collected and
   the tests dropped.
 
-The in-tree kernels ([`src/tileops/_kernels/`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/_kernels))
+The kernels of the default package, `tileops-nvidia-h200` ([`targets/nvidia/h200/tileops_nvidia_h200/`](https://github.com/tile-ai/TileOPs/tree/main/targets/nvidia/h200/tileops_nvidia_h200)),
 are the **default implementation**: they have no target name and are not in the registry.
 
 **The in-tree implementations run by default.** With no backend installed, no `target=`

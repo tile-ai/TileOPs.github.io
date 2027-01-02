@@ -61,13 +61,13 @@
 
 | No. | 组 | 何时写入 | 撤销 target 选择时 | 字段 |
 | --- | --- | --- | --- | --- |
-| 1 | 构造 | 构造时，之后不再写 | 保留 | `target`、`_installed_kernel_types`、`_preferred_over`、`_keys_by_interface`、`_instance_identity`、`_building` |
+| 1 | 构造 | 构造时，之后不再写 | 保留 | `target`、`_layers`、`_kernel_package`、`_instance_identity`、`_building` |
 | 2 | 绑定 | 选定 target、构造 kernel 时 | 重置为初值 | `_target_builder`、`_serving_target`、`_entries_by_call`、`_built_entries`、`_target_kernels` |
 | 3 | 运行 | 构造之后仍会写入 | 保留 | manifest 参数、`_construction_indices`、`_instance_key`、`_tune_requested`、`_delegates`、`_delegate_stages`、`_effect_branches`、`_plans`、`_last_call`、`_tune_warned` |
 
 表 2 的补充说明：
 
-- **构造组：** 由构造函数与 `Op.__init__` 写入。`_instance_identity` 是实例在编译边界注册表中的登记。`_building` 是一把锁，并发的调用在它之下只解析一次 plan、只构造一次 entry。不声明自己 kernel 的组合 op 不建立 `_installed_kernel_types`、`_preferred_over`、`_keys_by_interface`，读取类属性上的空映射。
+- **构造组：** 由构造函数与 `Op.__init__` 写入。`_instance_identity` 是实例在编译边界注册表中的登记。`_building` 是一把锁，并发的调用在它之下只解析一次 plan、只构造一次 entry。不声明自己 kernel 的组合 op 不建立 `_layers`、`_kernel_package`，读取类属性上的空映射。
 - **绑定组：** 构造时建成空表或取类属性初值，初值见表 3；调用的第 4、5 步写入，见[构造与调用 § 一次调用的七步](lifecycle.md#serve)；撤销时 `_reset_binding` 重置为初值，见[构造与调用 § 失败与撤销](lifecycle.md#failure)。
 - **运行组：**
     - manifest 参数可以在构造后赋值：plan 以参数为键，下一次 plan 未命中时重新求出 `_construction_indices`；有编译边界的 op 在赋值时还会重新计算 `_instance_key`；
