@@ -25,11 +25,11 @@ from _svg import (  # noqa: E402
     rule,
 )
 
-WIDTH = 1580
-LEFT_X, LEFT_W = 30, 460        # the generated plan and the record of a call
-MID_X, MID_W = 530, 640         # Op
-RIGHT_X, RIGHT_W = 1222, 330    # one kernel and the interfaces it inherits
-CHANNEL = 1198                  # the gap the kernel's inheritance edge runs in
+WIDTH = 1240
+LEFT_X, LEFT_W = 20, 330        # the generated plan and the record of a call
+MID_X, MID_W = 390, 520         # Op
+RIGHT_X, RIGHT_W = 960, 260     # one kernel and the interfaces it inherits
+CHANNEL = 940                   # the gap the kernel's inheritance edge runs in
 
 
 def op_rows(d):
@@ -115,15 +115,16 @@ def draw(lang: str) -> str:
         Row("interfaces : rms_norm"),
         rule(),
         Row("forward(x, weight=None)"),
-    ], w=290)
-    moe = d.class_box("moe", MID_X + 340, 56, "FusedMoEExpertsFwdOp", [
+    ], w=240)
+    moe = d.class_box("moe", MID_X + 280, 56, "FusedMoEExpertsFwdOp", [
         Row(L("delegate_types : 5 个 stage", "delegate_types : 5 stages")),
         rule(),
         Row("forward(hidden_states, ...)"),
-    ], w=300)
-    grouped = d.class_box("grouped", MID_X + 340, 200, "MoEGroupedGEMMFwdOp", [
+    ], w=240)
+    grouped = d.class_box("grouped", MID_X + 280, 200, "MoEGroupedGEMMFwdOp", [
+        Row(L("«Op 子类»", "«Op subclass»"), italic=True),
         Row("forward(...)"),
-    ], w=320, stereotype=L("Op 子类", "Op subclass"))
+    ], w=240, title_size=13)
 
     op = d.class_box("op", MID_X, 300, "Op", op_rows(d), fill=OP, w=MID_W)
 
@@ -190,19 +191,20 @@ def draw(lang: str) -> str:
     ], fill=KERNEL, w=RIGHT_W)
 
     # The subclasses inherit Op; one holds two of another op.
-    d.edge([(rms.x + 145, rms.y2), (rms.x + 145, op.y)], kind="inherit")
-    lane = MID_X + 315
-    d.edge([(moe.x, moe.y + 44), (lane, moe.y + 44), (lane, 272),
-            (op.x + 470, 272), (op.x + 470, op.y)], kind="inherit")
-    d.edge([(moe.x + 150, moe.y2), (moe.x + 150, grouped.y)], kind="hold",
+    d.edge([(rms.x + 120, rms.y2), (rms.x + 120, op.y)], kind="inherit")
+    # Below the third subclass, which the lane runs past.
+    lane, turn = MID_X + 258, grouped.y2 + 9
+    d.edge([(moe.x, moe.y + 44), (lane, moe.y + 44), (lane, turn),
+            (op.x + 400, turn), (op.x + 400, op.y)], kind="inherit")
+    d.edge([(moe.x + 120, moe.y2), (moe.x + 120, grouped.y)], kind="hold",
            label="2", dx=8, dy=-8)
 
     # Op against what the class definition generated for it.
     d.edge([(op.x, 360), (boundary.x2, 360)], kind="depend")
     d.edge([(op.x, 620), (plan.x2, 620)], label="0..1", dx=0, dy=-8, anchor="middle")
     d.edge([(op.x, 920), (call.x2, 920)], label="last_call", dx=0, dy=-8, anchor="middle")
-    d.edge([(boundary.x + 150, boundary.y2), (boundary.x + 150, plan.y)])
-    d.edge([(plan.x + 300, plan.y2), (plan.x + 300, call.y)], kind="depend")
+    d.edge([(boundary.x + 110, boundary.y2), (boundary.x + 110, plan.y)])
+    d.edge([(plan.x + 230, plan.y2), (plan.x + 230, call.y)], kind="depend")
 
     # Op, the kernel its table selects, and the entry it caches.
     d.edge([(op.x2, 640), (onchip.x, 640)], label=L("实现表[key]", "table[key]"),
@@ -211,9 +213,9 @@ def draw(lang: str) -> str:
            dx=0, dy=-8, anchor="middle")
     d.edge([(onchip.x, 600), (CHANNEL, 600), (CHANNEL, 160), (kernel.x, 160)],
            kind="inherit")
-    d.edge([(onchip.x + 165, onchip.y), (onchip.x + 165, rmsiface.y2)], kind="inherit")
-    d.edge([(rmsiface.x + 80, rmsiface.y), (rmsiface.x + 80, iface.y2)], kind="inherit")
-    d.edge([(onchip.x + 80, onchip.y2), (onchip.x + 80, entry.y)], kind="depend")
+    d.edge([(onchip.x + 130, onchip.y), (onchip.x + 130, rmsiface.y2)], kind="inherit")
+    d.edge([(rmsiface.x + 65, rmsiface.y), (rmsiface.x + 65, iface.y2)], kind="inherit")
+    d.edge([(onchip.x + 65, onchip.y2), (onchip.x + 65, entry.y)], kind="depend")
 
     return d.render(op.y2 + 40)
 

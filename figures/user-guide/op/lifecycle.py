@@ -11,20 +11,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from _svg import KERNEL, OP, PLAN, Drawing, Seq, main  # noqa: E402
 
-WIDTH = 1960
+WIDTH = 1400
 
 COLS = [
     # key, x, fill, label lines; the Chinese labels are beside them
-    ("caller", 70, None, ("Caller",), ("调用方",)),
-    ("sub", 250, OP, ("op subclass",), ("op 子类",)),
-    ("base", 520, OP, ("Op base class",), ("Op 基类",)),
-    ("plan", 800, PLAN, ("_SignaturePlan",), ("_SignaturePlan",)),
-    ("cb", 1010, PLAN, ("_CompileBoundary",), ("_CompileBoundary",)),
-    ("cop", 1200, PLAN, ("custom op",), ("custom op",)),
-    ("child", 1380, OP, ("sub-op",), ("子 op",)),
-    ("kern", 1600, KERNEL, ("kernel implementation", "class · entry"),
-     ("kernel 实现类 · entry",)),
-    ("tk", 1860, KERNEL, ("target's kernel",), ("target 的 kernel",)),
+    ("caller", 55, None, ("Caller",), ("调用方",)),
+    ("sub", 200, OP, ("op subclass",), ("op 子类",)),
+    ("base", 360, OP, ("Op base class",), ("Op 基类",)),
+    ("plan", 520, PLAN, ("_SignaturePlan",), ("_SignaturePlan",)),
+    ("cb", 700, PLAN, ("_CompileBoundary",), ("_CompileBoundary",)),
+    ("cop", 850, PLAN, ("custom op",), ("custom op",)),
+    ("child", 980, OP, ("sub-op",), ("子 op",)),
+    ("kern", 1130, KERNEL, ("kernel impl.", "class · entry"),
+     ("kernel 实现类", "· entry")),
+    ("tk", 1320, KERNEL, ("target's kernel",), ("target 的 kernel",)),
 ]
 
 

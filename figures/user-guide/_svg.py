@@ -64,6 +64,48 @@ def text_width(s: str, size: float, bold: bool = False) -> float:
     return sum(size if ord(c) > 0x2E7F else per_ascii for c in s)
 
 
+def wrap(text: str, max_width: float, size: float = 13) -> list[str]:
+    """Break `text` into lines no wider than `max_width`.
+
+    A script gives a sentence and a width; the lines are worked out here, so text
+    that grows or is translated re-wraps instead of needing its breaks re-typed.
+    Latin text breaks at spaces, CJK between characters, and a run of either inside
+    the other breaks at the boundary between them.
+    """
+    if not text:
+        return []
+    lines, cur = [], ""
+    for token in _tokens(text):
+        candidate = cur + token
+        if cur and text_width(candidate.strip(), size) > max_width:
+            lines.append(cur.strip())
+            cur = token.lstrip()
+        else:
+            cur = candidate
+    if cur.strip():
+        lines.append(cur.strip())
+    return lines
+
+
+def _tokens(text: str):
+    """The pieces `wrap` may start a line with: words, and single CJK characters."""
+    token = ""
+    for ch in text:
+        if ord(ch) > 0x2E7F:          # a CJK character stands alone
+            if token:
+                yield token
+                token = ""
+            yield ch
+        elif ch == " ":
+            token += ch
+            yield token
+            token = ""
+        else:
+            token += ch
+    if token:
+        yield token
+
+
 def esc(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
@@ -143,8 +185,21 @@ class Drawing:
 
     def class_box(self, key, x, y, title, rows=(), *, fill=OP, w=None,
                   stereotype=None, title_size=15, row_size=13):
-        """A titled box over a rule, then one row per entry. Returns the Box."""
+        """A titled box over a rule, then one row per entry. Returns the Box.
+
+        With `w` given, a row too wide for it wraps onto further rows, so narrowing
+        a column re-flows its text instead of overflowing.
+        """
         rows = list(rows)
+        if w:
+            flowed = []
+            for r in rows:
+                parts = wrap(r.text, w - 2 * PAD_X, row_size) if r.text else [r.text]
+                for j, part in enumerate(parts):
+                    flowed.append(r if j == 0 and part == r.text else
+                                  Row(part, italic=r.italic, bold=r.bold,
+                                      fill=r.fill, rule=r.rule and j == 0))
+            rows = flowed
         w = w or self.box_width(title, rows, title_size, row_size)
         h = HEAD + sum(SECTION if r.rule and r.text else ROW for r in rows) + 10
         self.parts.append(
@@ -184,7 +239,10 @@ class Drawing:
 
     def node(self, key, x, y, w, lines, *, fill=SYS, size=13, pad=14,
              bold_first=False, align="middle"):
-        """A rounded box of text lines. Its height follows the line count."""
+        """A rounded box of text. A string is wrapped to the box; a list is taken
+        as the lines themselves. Its height follows the line count."""
+        if isinstance(lines, str):
+            lines = wrap(lines, w - 2 * PAD_X, size)
         lines = [ln for ln in lines if ln]
         h = 2 * pad + ROW * len(lines) - 4
         self.parts.append(
@@ -272,7 +330,17 @@ class Drawing:
         tail; depend — dashed with an arrow.
         """
         pts = [(float(x), float(y)) for x, y in points]
-        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+        # A hollow diamond is centred on the point it is drawn at. The path starts
+        # half a diamond along its own direction, which is away from the box the
+        # whole sits in, so the diamond lands outside that border rather than over
+        # the box's title. The edge is still recorded as ending on the border.
+        drawn = list(pts)
+        if kind == "hold" and len(pts) >= 2:
+            dx, dy = pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]
+            n = (dx * dx + dy * dy) ** 0.5
+            if n:
+                drawn[0] = (pts[0][0] + dx / n * 7, pts[0][1] + dy / n * 7)
+        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in drawn)
         dash = ' stroke-dasharray="6,4"' if kind == "depend" else ""
         head = {"plain": "arrow", "inherit": "triangle", "hold": "arrow",
                 "depend": "open"}[kind]
@@ -330,6 +398,22 @@ class Drawing:
                 if abs(x2 - x1) + abs(y2 - y1) < MIN_SEGMENT:
                     bad.append(f"the edge from {pts[0]} turns after "
                                f"{abs(x2 - x1) + abs(y2 - y1):.0f} units")
+
+        # An endpoint belongs on a box's border. Inside one, the box paints over the
+        # arrowhead; a few units short of one, the arrow stops in mid-air and the
+        # gap reads as a mistake rather than as a choice.
+        for pts in self.edges:
+            for p in (pts[0], pts[-1]):
+                for key, b in self.boxes.items():
+                    if b.x + 2 < p[0] < b.x2 - 2 and b.y + 2 < p[1] < b.y2 - 2:
+                        bad.append(f"an edge ends at {p}, inside box {key!r}")
+                        continue
+                    if _on_border(p, b):
+                        continue
+                    near = _border_gap(p, b)
+                    if near is not None and near < 9:
+                        bad.append(f"an edge ends at {p}, {near:.0f} units short of "
+                                   f"box {key!r}")
 
         for pts in self.edges:
             ends = [pts[0], pts[-1]]
@@ -389,13 +473,17 @@ class Seq:
     and put behind the messages by ``finish``.
     """
 
-    def __init__(self, d: Drawing, cols, *, top=SEQ_TOP):
+    def __init__(self, d: Drawing, cols, *, top=SEQ_TOP, cap=320):
         self.d = d
+        # The widest a message's text may be set before it wraps. Holding it down
+        # keeps the columns close together, which is what keeps the figure narrow.
+        self.cap = cap
         self.cols = list(cols)
         self.x = {key: x for key, x, _, _ in self.cols}
         self.top = top
         self.y = top + HEAD_H + 26
         self.frames: list[str] = []
+        self.frame_labels: list[str] = []
         self.bands: list[str] = []
         self.acts: list[str] = []
         self.stack: list[dict] = []
@@ -404,12 +492,23 @@ class Seq:
     # --- messages -----------------------------------------------------------
 
     def msg(self, a, b, lines=(), *, dashed=False):
-        lines = [ln for ln in lines if ln]
         x1, x2 = self.x[a], self.x[b]
+        if isinstance(lines, str):
+            # The text starts at the left end of the arrow and may run past its
+            # right end; the drawing's edge is the bound.
+            lines = wrap(lines, min(self.cap, self.d.width - min(x1, x2) - 26), 13)
+        lines = [ln for ln in lines if ln]
         self.y += MSG_ROW * len(lines)
         for i, ln in enumerate(lines):
-            self.d.text(min(x1, x2) + 10, self.y - MSG_ROW * (len(lines) - i) + 4, ln,
-                        size=13, fill=SUB)
+            ty = self.y - MSG_ROW * (len(lines) - i) + 4
+            # Masked, like a self-message's: the text crosses the lifelines and the
+            # activation bars of every column between the two ends.
+            self.d.parts.append(
+                f'<rect x="{min(x1, x2) + 7:.1f}" y="{ty - 13:.1f}" '
+                f'width="{text_width(ln, 13) * 0.88 + 6:.1f}" height="17" '
+                f'fill="#FFFFFF" fill-opacity="0.92"/>'
+            )
+            self.d.text(min(x1, x2) + 10, ty, ln, size=13, fill=SUB)
         dash = ' stroke-dasharray="6,4"' if dashed else ""
         self.d.parts.append(
             f'<path d="M{x1:.1f},{self.y + 8:.1f} L{x2:.1f},{self.y + 8:.1f}" '
@@ -419,8 +518,11 @@ class Seq:
 
     def self_msg(self, a, lines):
         """A message an object sends itself: a small loop, text to its right."""
-        lines = [ln for ln in lines if ln]
         x = self.x[a]
+        if isinstance(lines, str):
+            lines = wrap(lines,
+                         min(self.cap, self.d.width - (x + SELF_W + 10) - 16), 13)
+        lines = [ln for ln in lines if ln]
         top = self.y + 4
         bottom = top + max(18, MSG_ROW * len(lines) - 4)
         self.d.parts.append(
@@ -433,7 +535,7 @@ class Seq:
             # The mask hides the lifelines the text crosses. text_width is an upper
             # bound, so it is taken in a little; a few pixels of dotted line showing
             # beats a white bar stretching past the words on a frame's grey.
-            w = text_width(ln, 13) * 0.92
+            w = text_width(ln, 13) * 0.88
             self.d.parts.append(
                 f'<rect x="{tx - 3:.1f}" y="{top + MSG_ROW * i - 9:.1f}" '
                 f'width="{w + 6:.1f}" height="17" fill="#FFFFFF" fill-opacity="0.92"/>'
@@ -462,9 +564,11 @@ class Seq:
         )
         self.y += MSG_GAP + 8
 
-    def note(self, a, lines):
+    def note(self, a, lines, *, width=360):
         """A note pinned beside a participant."""
         x = self.x[a] + 16
+        if isinstance(lines, str):
+            lines = wrap(lines, width, 12)
         w = max(text_width(ln, 12) for ln in lines) + 20
         h = MSG_ROW * len(lines) + 12
         self.d.parts.append(
@@ -478,6 +582,8 @@ class Seq:
     def note_over(self, a, b, lines):
         """A note spanning from one participant to another."""
         x1, x2 = self.x[a] - 60, self.x[b] + 60
+        if isinstance(lines, str):
+            lines = wrap(lines, x2 - x1 - 28, 12)
         h = MSG_ROW * len(lines) + 14
         self.d.parts.append(
             f'<path d="M{x1:.1f},{self.y:.1f} h{x2 - x1 - 12:.1f} l12,12 '
@@ -539,25 +645,32 @@ class Seq:
         x2 = self.x.get(f["right"], 0) + 40 if f["right"] else self.d.width - 40
         top, bottom = f["top"], self.y
         tab_w = text_width(f["label"], 12) + text_width(f["kind"], 12, True) + 30
-        parts = [
+        self.frames.append(
             f'<rect x="{x1:.1f}" y="{top:.1f}" width="{x2 - x1:.1f}" '
             f'height="{bottom - top:.1f}" rx="3" fill="#F1F5F9" fill-opacity="0.55" '
-            f'stroke="#94A3B8" stroke-width="1.1"/>',
+            f'stroke="#94A3B8" stroke-width="1.1"/>'
+        )
+        # The tab and the conditions go over the activation bars, which are opaque.
+        self.frame_labels.append(
             f'<path d="M{x1:.1f},{top:.1f} h{tab_w:.1f} l8,16 v2 H{x1:.1f} Z" '
-            f'fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.1"/>',
+            f'fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.1"/>'
             f'<text x="{x1 + 9:.1f}" y="{top + 14:.1f}" font-size="12" '
-            f'font-weight="bold" fill="{TITLE_INK}">{esc(f["kind"])}</text>',
+            f'font-weight="bold" fill="{TITLE_INK}">{esc(f["kind"])}</text>'
             f'<text x="{x1 + 13 + text_width(f["kind"], 12, True):.1f}" '
-            f'y="{top + 14:.1f}" font-size="12" fill="{SUB}">{esc(f["label"])}</text>',
-        ]
+            f'y="{top + 14:.1f}" font-size="12" fill="{SUB}">{esc(f["label"])}</text>'
+        )
         for ey, elabel in f["else_ys"]:
-            parts.append(
+            self.frames.append(
                 f'<line x1="{x1:.1f}" y1="{ey:.1f}" x2="{x2:.1f}" y2="{ey:.1f}" '
                 f'stroke="#94A3B8" stroke-width="1.1" stroke-dasharray="5,4"/>'
-                f'<text x="{x1 + 9:.1f}" y="{ey + 16:.1f}" font-size="12" '
-                f'fill="{SUB}">[{esc(elabel)}]</text>'
             )
-        self.frames.extend(parts)
+            self.frame_labels.append(
+                f'<rect x="{x1 + 4:.1f}" y="{ey + 3:.1f}" '
+                f'width="{text_width(elabel, 12) + 14:.1f}" height="17" rx="2" '
+                f'fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>'
+                f'<text x="{x1 + 11:.1f}" y="{ey + 16:.1f}" font-size="12" '
+                f'fill="{SUB}">{esc(elabel)}</text>'
+            )
         self.y += 6
 
     # --- the heads, and the finished drawing --------------------------------
@@ -595,7 +708,9 @@ class Seq:
                     f'fill="{TITLE_INK}" text-anchor="middle">{esc(ln)}</text>'
                 )
         # Bottom to top: the bands behind the heads, the heads and their lifelines,
-        # the frames, the activation bars, then the messages already in parts.
+        # the frames, the activation bars, the frames' labels — which would otherwise
+        # be painted over by a bar — then the messages already in parts.
+        self.d.parts[:0] = self.frame_labels
         self.d.parts[:0] = self.acts
         self.d.parts[:0] = self.frames
         self.d.parts[:0] = heads
@@ -610,6 +725,20 @@ def _on_border(p, b: Box, tol: float = 1.5) -> bool:
     return (within_x and within_y and
             (abs(x - b.x) <= tol or abs(x - b.x2) <= tol or
              abs(y - b.y) <= tol or abs(y - b.y2) <= tol))
+
+
+def _border_gap(p, b: Box):
+    """How far `p` is from `b`'s border, when it sits just off one of its sides."""
+    x, y = p
+    if b.x - 2 <= x <= b.x2 + 2:
+        gaps = [abs(y - b.y), abs(y - b.y2)]
+        if y < b.y or y > b.y2:
+            return min(gaps)
+    if b.y - 2 <= y <= b.y2 + 2:
+        gaps = [abs(x - b.x), abs(x - b.x2)]
+        if x < b.x or x > b.x2:
+            return min(gaps)
+    return None
 
 
 def _segment_enters(p, q, b: Box, tol: float = 1.0) -> bool:
