@@ -2485,6 +2485,7 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   font-family: var(--tf-mono);
   font-size: 0.58rem;
   font-weight: 600;
+  opacity: 0.92;
 }
 
 /* What a node computes, written out. Monospace because it is an expression
@@ -2546,4 +2547,23 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 /* The op tables: a numbered first column, narrow, and the op names beside it. */
 .md-typeset table:not([class]) td:first-child {
   font-variant-numeric: tabular-nums;
+}
+
+/* Below the width the mixer figures were drawn for, shrinking them further
+ * takes the edge labels under 6px. The drawing scrolls instead, at a floor it
+ * stays legible at; the caption wraps as normal underneath.
+ */
+@media screen and (max-width: 46em) {
+  .md-typeset figure.diagram {
+    align-items: stretch;
+    overflow-x: auto;
+  }
+
+  .md-typeset figure.diagram > svg {
+    min-width: 560px;
+  }
+
+  .md-typeset figure.diagram figcaption {
+    align-self: flex-start;
+  }
 }

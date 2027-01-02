@@ -169,13 +169,16 @@ class Flow:
 
     # --- edges, between ports only ------------------------------------------
 
-    def _draw(self, d, *, dash, head):
+    def _draw(self, d, *, dash, head, back=False):
         da = ' stroke-dasharray="5 4"' if dash else ""
         mk = ' marker-end="url(#fl-arrow)"' if head else ""
+        if back:
+            mk += ' marker-start="url(#fl-arrow-back)"'
         self.o.append(f'<path d="{d}" fill="none" stroke="{EDGE}" stroke-width="2.2" '
                       f'stroke-linecap="round" stroke-linejoin="round"{da}{mk}/>')
 
-    def line(self, p, q, label=None, *, dash=False, head=True, side=0, at=0.5):
+    def line(self, p, q, label=None, *, dash=False, head=True, side=0, at=0.5,
+             back=False):
         """A straight edge between two ports, leaving the border it starts on.
 
         `at` is where the label sits along the run: 0 at the start, 1 at the
@@ -183,14 +186,15 @@ class Flow:
         on the node it came from.
         """
         (x1, y1), (x2, y2) = leave(p, q), q
-        self._draw(f"M{x1} {y1} L{x2} {y2}", dash=dash, head=head)
+        self._draw(f"M{x1} {y1} L{x2} {y2}", dash=dash, head=head, back=back)
         if x1 == x2:
             self.segments.append(("v", x1, min(y1, y2), max(y1, y2), (p, q)))
         if label:
             self._label(x1 + side - len(label) * EDGE_EM / 2,
                         y1 + (y2 - y1) * at + 4, label)
 
-    def corner(self, p, q, label=None, *, first="v", dash=False, head=True, at=0.5):
+    def corner(self, p, q, label=None, *, first="v", dash=False, head=True, at=0.5,
+               back=False):
         """One corner between two ports: along `first`, then the other way.
 
         The shortest route when the ports face different axes — a cache on the
@@ -198,10 +202,10 @@ class Flow:
         """
         (x1, y1), (x2, y2) = leave(p, q), q
         if first == "v":
-            self._draw(f"M{x1} {y1} V{y2} H{x2}", dash=dash, head=head)
+            self._draw(f"M{x1} {y1} V{y2} H{x2}", dash=dash, head=head, back=back)
             self.segments.append(("v", x1, min(y1, y2), max(y1, y2), (p, None)))
         else:
-            self._draw(f"M{x1} {y1} H{x2} V{y2}", dash=dash, head=head)
+            self._draw(f"M{x1} {y1} H{x2} V{y2}", dash=dash, head=head, back=back)
             self.segments.append(("v", x2, min(y1, y2), max(y1, y2), (None, q)))
         if label:
             # On the long leg, not the short one: a label centred on a 30px
@@ -284,10 +288,14 @@ class Flow:
         return "\n".join([
             f'<svg viewBox="0 0 {self.w} {height}" width="{self.w}" height="{height}" '
             f'role="img" aria-label="{esc(label)}" xmlns="http://www.w3.org/2000/svg">',
-            '<defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" '
+            '<defs>'
+            '<marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" '
             'markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth">'
-            f'<path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="{EDGE}"/>'
-            '</marker></defs>',
+            f'<path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="{EDGE}"/></marker>'
+            '<marker id="fl-arrow-back" viewBox="0 0 14 12" refX="1.6" refY="6" '
+            'markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth">'
+            f'<path d="M13.4 0.8 L0.6 6 L13.4 11.2 Q9.8 6 13.4 0.8 Z" fill="{EDGE}"/></marker>'
+            '</defs>',
             *self.o, "</svg>",
         ])
 
@@ -366,7 +374,7 @@ def stack():
 
     head = f.node(L, final.bottom_y + 60, "LM head", "GEMMFwdOp", kind="proj",
                   min_w=MAIN)
-    f.line(final.port_bottom(COL), head.port_x(COL), "h  [T, 5,120]")
+    f.line(final.port_bottom(COL), head.port_x(COL), "h[-1:]  [1, 5,120]")
     bottom = leaves(f, head, "logits  [1, 248,320] fp32", at=0.5)
 
     f.check("stack")
@@ -402,10 +410,13 @@ def layer():
     f.line(second.bottom(IN_AT), mlp.port_x(second.bottom(IN_AT)[0]), "h")
     bottom = leaves(f, mlp, "x to the layer above, residual beside it")
 
-    # The residual is carried past the mixer and the MLP; both norms add into it.
-    f._draw(f"M{RES} {LEAD + 12} V{second.y + second.h / 2}", dash=False, head=False)
+    # The residual runs the whole height of the layer and on to the next one:
+    # each norm adds its input into it and reads it back, which is why they are
+    # add-and-norm rather than norms. The first layer of the stack has no
+    # residual to add into yet and starts with a plain RMSNorm instead.
+    f._draw(f"M{RES} {LEAD + 12} V{mlp.bottom_y + 34}", dash=False, head=True)
     for n in (first, second):
-        f.line((RES, n.y + n.h / 2), n.left())
+        f.line((RES, n.y + n.h / 2), n.left(), back=True)
     f.text(0, LEAD + 4, "residual", "dg-note")
 
     f.check("layer")
@@ -502,7 +513,7 @@ def gdn():
 
     state = f.state(SX, rule.bottom_y + 2, SW, "Recurrent state",
                     "fp32 [48, 128, 128]")
-    f.corner(rule.bottom(0.78), state.left(), first="v")
+    f.corner(rule.bottom(0.78), state.left(), first="v", back=True)
 
     norm = f.node(L, rule.bottom_y + 52, "Gated RMSNorm", "RMSNormGatedFwdOp", kind="norm",
                   min_w=MAIN)
