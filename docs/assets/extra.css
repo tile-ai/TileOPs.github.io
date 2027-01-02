@@ -2085,11 +2085,6 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
  * and the counter carries across the runs a model page may hold. The counter
  * is reset on `.md-typeset` where the body type is set.
  */
-.md-typeset figure.perf-chart {
-  margin: 1.1em 0 1.5em;
-  counter-increment: perf-fig;
-}
-
 /* Drawn at its own size rather than stretched to the column: the bars are the
  * figure, and a column twice their natural width does not make them read
  * better. `height: auto` keeps the proportions when a narrow screen does have
@@ -2099,7 +2094,6 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   display: block;
   max-width: 100%;
   height: auto;
-  margin: 0 auto;
 }
 
 /* The figure is centred in the column and its caption sits centred under it,
@@ -2435,8 +2429,15 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
  * series plus a neutral ground, so a diagram and a chart on the same page
  * belong to each other.
  */
-.md-typeset figure.diagram {
-  margin: 1.2em 0 1.5em;
+/* Flex rather than `margin: 0 auto` on the svg: the theme's own figure rules
+ * win over the margin, and centring the items is not something they contest.
+ */
+.md-typeset figure.diagram,
+.md-typeset figure.perf-chart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 1.3em auto 1.6em;
   counter-increment: perf-fig;
 }
 
@@ -2444,7 +2445,6 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   display: block;
   max-width: 100%;
   height: auto;
-  margin: 0 auto;
 }
 
 .md-typeset figure.diagram figcaption {

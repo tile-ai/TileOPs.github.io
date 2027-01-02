@@ -175,16 +175,22 @@ class Flow:
         self.o.append(f'<path d="{d}" fill="none" stroke="{EDGE}" stroke-width="2.2" '
                       f'stroke-linecap="round" stroke-linejoin="round"{da}{mk}/>')
 
-    def line(self, p, q, label=None, *, dash=False, head=True, side=8):
-        """A straight edge between two ports, leaving the border it starts on."""
+    def line(self, p, q, label=None, *, dash=False, head=True, side=0, at=0.5):
+        """A straight edge between two ports, leaving the border it starts on.
+
+        `at` is where the label sits along the run: 0 at the start, 1 at the
+        end. A long run wants its label near the top, where the eye is still
+        on the node it came from.
+        """
         (x1, y1), (x2, y2) = leave(p, q), q
         self._draw(f"M{x1} {y1} L{x2} {y2}", dash=dash, head=head)
         if x1 == x2:
             self.segments.append(("v", x1, min(y1, y2), max(y1, y2), (p, q)))
         if label:
-            self._label(x1 + side, (y1 + y2) / 2 + 4, label)
+            self._label(x1 + side - len(label) * EDGE_EM / 2,
+                        y1 + (y2 - y1) * at + 4, label)
 
-    def corner(self, p, q, label=None, *, first="v", dash=False, head=True):
+    def corner(self, p, q, label=None, *, first="v", dash=False, head=True, at=0.5):
         """One corner between two ports: along `first`, then the other way.
 
         The shortest route when the ports face different axes — a cache on the
@@ -198,8 +204,10 @@ class Flow:
             self._draw(f"M{x1} {y1} H{x2} V{y2}", dash=dash, head=head)
             self.segments.append(("v", x2, min(y1, y2), max(y1, y2), (None, q)))
         if label:
-            lx = (x1 + x2) / 2 - len(label) * EDGE_EM / 2
-            self._label(lx, y2 - 9, label)
+            # On the long leg, not the short one: a label centred on a 30px
+            # turn overhangs the node the turn arrives at.
+            lx = x1 - len(label) * EDGE_EM / 2
+            self._label(lx, y1 + (y2 - y1) * at + 4, label)
 
     def elbow(self, p, q, via, label=None, *, axis="v", dash=False, head=True,
               label_at=None):
@@ -224,6 +232,8 @@ class Flow:
             self._label(lx, ly, label)
 
     def _label(self, x, y, text):
+        if not text:
+            return
         w = len(text) * EDGE_EM
         self.o.append(f'<rect x="{x - 4}" y="{y - 11}" width="{w + 8}" height="15" rx="3" '
                       f'fill="var(--tf-diagram-fill)" opacity="0.95"/>')
@@ -231,6 +241,8 @@ class Flow:
         self._ink(x, y, w)
 
     def text(self, x, y, s, cls="dg-note", anchor="start"):
+        if not s:
+            return
         em = {"dg-note": NOTE_EM, "dg-edge": EDGE_EM, "dg-head": 7.2}.get(cls, NOTE_EM)
         self.o.append(f'<text x="{x}" y="{y}" class="{cls}" text-anchor="{anchor}" '
                       f'fill="{INK}">{esc(s)}</text>')
@@ -306,10 +318,9 @@ def fan_out(f, source, channels, y):
     """
     xs = [x for x, _ in channels]
     bus = y
-    f.line(source.bottom(0.28), (source.bottom(0.28)[0], bus - 14), head=False)
+    f.line(source.bottom(IN_AT), (source.bottom(IN_AT)[0], bus - 14), head=False)
     f._draw(f"M{min(xs)} {bus - 14} H{max(xs)}", dash=False, head=False)
-    f._draw(f"M{source.bottom(0.28)[0]} {bus - 14} L{source.bottom(0.28)[0]} {bus - 14}",
-            dash=False, head=False)
+
     out = []
     for i, (x, label) in enumerate(channels):
         f._draw(f"M{x} {bus - 14} V{bus}", dash=False, head=False)
@@ -353,7 +364,8 @@ def stack():
                    kind="norm", min_w=MAIN)
     f.line(layers[-1].port_bottom(COL), final.port_x(COL))
 
-    head = f.node(L, final.bottom_y + 42, "LM head", "GEMMFwdOp", kind="proj", min_w=MAIN)
+    head = f.node(L, final.bottom_y + 60, "LM head", "GEMMFwdOp", kind="proj",
+                  min_w=MAIN)
     f.line(final.port_bottom(COL), head.port_x(COL), "h  [T, 5,120]")
     bottom = leaves(f, head, "logits  [1, 248,320] fp32", at=0.5)
 
@@ -418,7 +430,7 @@ def attention():
     proj = f.node(L, 64, "Project q, k, v, gate", "GEMMFwdOp", kind="proj", min_w=MAIN)
     enter(f, proj, "x  [T, 5,120] bf16")
     (qx, qy), (kx, ky), (vx, vy), (gx, gy) = fan_out(
-        f, proj, [(54, "q  6,144"), (186, "k  1,024"), (VX, ""), (GATE, "")],
+        f, proj, [(MAIN * IN_AT, "q  6,144"), (232, "k  1,024"), (VX, ""), (GATE, "")],
         proj.bottom_y + 60)
 
     norm = f.node(L, gy + 46, "Norm and rotate q, k", "FusedQKNormRoPEFwdOp",
@@ -429,7 +441,7 @@ def attention():
     write = f.node(150, norm.bottom_y + 52, "Write k, v", "PagedKVCacheWriteFwdOp",
                    kind="mix")
     f.line(norm.bottom(0.62), write.port_x(norm.bottom(0.62)[0]), "k  [4, 256]")
-    f.line((vx, vy), write.port_x(vx), "v  1,024", side=-46)
+    f.line((vx, vy), write.port_x(vx), "v  1,024", at=0.62)
 
     attn = f.node(L, write.bottom_y + 52, "Causal grouped-query attention", "GQAPagedFwdOp",
                   kind="mix", min_w=MAIN)
@@ -445,7 +457,7 @@ def attention():
     gate = f.node(L, attn.bottom_y + 52, "Gate the output", "SigmoidFwdOp, MulFwdOp",
                   kind="point", min_w=MAIN)
     f.line(attn.bottom(IN_AT), gate.port_x(attn.bottom(IN_AT)[0]), "o  [T, 6,144]")
-    f.corner((gx, gy), gate.right(0.5), "gate  6,144", first="v")
+    f.corner((gx, gy), gate.right(0.5), "gate  6,144", first="v", at=0.14)
 
     out = f.node(L, gate.bottom_y + 52, "Project back", "GEMMFwdOp", kind="proj", min_w=MAIN)
     f.line(gate.bottom(IN_AT), out.port_x(gate.bottom(IN_AT)[0]))
@@ -464,16 +476,16 @@ def attention():
 def gdn():
     f = Flow(700)
     L, MAIN = 0, 400
-    ZX, BX, AX = 430, 456, 482
-    SX, SW = 518, 182
+    BX, AX, ZX = 422, 472, 522
+    SX, SW = 556, 144
 
     f.text(L, 14, "GATED DELTANET LAYER · 48 OF THE 64", "dg-head")
 
     proj = f.node(L, 64, "Project the mixer's inputs", "GEMMFwdOp", kind="proj",
                   min_w=MAIN)
     enter(f, proj, "x  [T, 5,120] bf16")
-    (mx, my), (zx, zy), (bx, by_), (ax, ay) = fan_out(
-        f, proj, [(54, "conv in  10,240"), (ZX, ""), (BX, ""), (AX, "")],
+    (mx, my), (bx, by_), (ax, ay), (zx, zy) = fan_out(
+        f, proj, [(MAIN * IN_AT, "conv in  10,240"), (BX, ""), (AX, ""), (ZX, "")],
         proj.bottom_y + 60)
 
     conv = f.node(L, my + 50, "Causal depthwise convolution", "CausalConv1dFwdOp",
@@ -483,12 +495,10 @@ def gdn():
     rule = f.node(L, conv.bottom_y + 84, "Gated delta rule", "GDNFwdOp", kind="mix",
                   min_w=MAIN)
     f.line(conv.bottom(IN_AT), rule.port_x(conv.bottom(IN_AT)[0]),
-           "q 2,048 · k 2,048 · v 6,144")
-    # Each gate turns in at its own height, so the two legs do not lie on top
-    # of each other and each can carry its own name.
-    for (cx, cy, port, lift, name) in ((bx, by_, rule.right_x - 150, 46, "b  48"),
-                                       (ax, ay, rule.right_x - 80, 24, "a  48")):
-        f.elbow((cx, cy), rule.port_x(port), via=rule.y - lift, label=name)
+           "q 2,048 · k 2,048 · v 6,144", at=0.16)
+    # One corner each, arriving on the right border at different heights.
+    f.corner((bx, by_), rule.right(0.3), "b  48", first="v", at=0.2)
+    f.corner((ax, ay), rule.right(0.68), "a  48", first="v", at=0.26)
 
     state = f.state(SX, rule.y + rule.h / 2 - 27, SW, "Recurrent state",
                     "fp32 [48, 128, 128]")
@@ -497,7 +507,7 @@ def gdn():
     norm = f.node(L, rule.bottom_y + 52, "Gated RMSNorm", "RMSNormGatedFwdOp", kind="norm",
                   min_w=MAIN)
     f.line(rule.bottom(IN_AT), norm.port_x(rule.bottom(IN_AT)[0]), "o  [T, 6,144]")
-    f.corner((zx, zy), norm.right(0.5), "z  6,144", first="v")
+    f.corner((zx, zy), norm.right(0.5), "z  6,144", first="v", at=0.16)
 
     out = f.node(L, norm.bottom_y + 52, "Project back", "GEMMFwdOp", kind="proj", min_w=MAIN)
     f.line(norm.bottom(IN_AT), out.port_x(norm.bottom(IN_AT)[0]))
