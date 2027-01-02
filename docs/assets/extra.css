@@ -2473,6 +2473,18 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   margin-inline: auto;
 }
 
+/* On a narrow viewport — a phone, or a display turned portrait — a drawing wider
+ * than the column would have to be panned, and panning a figure on a touch screen
+ * fights the page's own scroll. There it is fitted to the column instead: smaller
+ * type, but the whole figure at once. The wide viewport keeps it at its own size.
+ */
+@media screen and (max-width: 60rem) {
+  .md-typeset .diagram-scroll > svg,
+  .md-typeset .diagram-scroll img {
+    width: min(var(--drawing-width), 100%);
+  }
+}
+
 .md-typeset figure.diagram figcaption {
   margin: 0.9em auto 0;
   max-width: 34em;

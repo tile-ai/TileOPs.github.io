@@ -76,7 +76,7 @@ manifest 测试与 benchmark 所用的调用，包括形状、dtype 与输入张
 一次 op 调用分为构造与调用两个阶段。下图中青色的参与者由签名生成或由 Op 基类提供，紫色的参与者由开发者编写。
 
 <div class="diagram-scroll" markdown>
-![一次 op 调用的执行路径](img/call.svg){ style="--drawing-width: 78rem" }
+![一次 op 调用的执行路径](img/call.svg){ style="--drawing-width: 41rem" }
 </div>
 
 **图 2** 一次 op 调用的执行路径，从构造到检查过的输出。
@@ -95,7 +95,7 @@ manifest 测试与 benchmark 所用的调用，包括形状、dtype 与输入张
 下图左侧是开发者的步骤，右侧是系统在各步骤之后执行的生成与检查。
 
 <div class="diagram-scroll" markdown>
-![新增一个 op 的流程](img/new-op.svg){ style="--drawing-width: 68rem" }
+![新增一个 op 的流程](img/new-op.svg){ style="--drawing-width: 32.5rem" }
 </div>
 
 **图 3** 新增一个 op：开发者写什么，系统生成与检查什么，以及 CI 让未通过的改动走的回路。

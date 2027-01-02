@@ -37,7 +37,7 @@ return kernel(x, *operands)
 ```
 
 <div class="diagram-scroll" markdown>
-![一次 kernel_for 调用的路径](img/call.svg){ style="--drawing-width: 71rem" }
+![一次 kernel_for 调用的路径](img/call.svg){ style="--drawing-width: 43rem" }
 </div>
 
 **图 1** 一次 `kernel_for` 调用的命中与未命中路径。紫色为开发者编写的部分，青色为系统提供的部分。

@@ -70,7 +70,7 @@ Figure 1 strings the key steps of the three stages together in time order, with 
 stage split into running and ending.
 
 <div class="diagram-scroll" markdown>
-![The lifecycle of an op](img/lifecycle.svg){ style="--drawing-width: 98rem" }
+![The lifecycle of an op](img/lifecycle.svg){ style="--drawing-width: 70rem" }
 </div>
 
 **Figure 1** One op, from class definition to the end of a call.

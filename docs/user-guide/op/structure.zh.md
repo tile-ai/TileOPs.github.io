@@ -11,7 +11,7 @@
 ## 1. 类结构 {#structure}
 
 <div class="diagram-scroll" markdown>
-![Op 类结构](img/structure.svg){ style="--drawing-width: 79rem" }
+![Op 类结构](img/structure.svg){ style="--drawing-width: 62rem" }
 </div>
 
 **图 1** `Op` 及相关类的结构，只列出部分成员。

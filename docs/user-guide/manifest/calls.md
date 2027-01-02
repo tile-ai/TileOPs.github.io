@@ -72,7 +72,7 @@ The construction phase first settles the type family branches the parameters sel
 The call device is determined as shown below. At workload instantiation, tensors are placed by the same rules.
 
 <div class="diagram-scroll" markdown>
-![Call device](img/device.svg){ style="--drawing-width: 50rem" }
+![Call device](img/device.svg){ style="--drawing-width: 45rem" }
 </div>
 
 **Figure 1** How the call device is chosen. Workload instantiation places its tensors by the same rule.

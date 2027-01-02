@@ -76,7 +76,7 @@ The calls used by the manifest tests and the benchmarks, including shapes, dtype
 An op call has two phases: construction and call. In the figure below, cyan participants are generated from the signature or provided by the Op base class, and purple participants are written by the developer.
 
 <div class="diagram-scroll" markdown>
-![The execution path of one op call](img/call.svg){ style="--drawing-width: 78rem" }
+![The execution path of one op call](img/call.svg){ style="--drawing-width: 41rem" }
 </div>
 
 **Figure 2** The path of one op call, from the constructor to the checked outputs.
@@ -95,7 +95,7 @@ The details of each check are in [Calls and validation § 1](calls.md#call).
 The left side of the figure below shows the developer's steps; the right side shows the generation and checks the system runs after each step.
 
 <div class="diagram-scroll" markdown>
-![Workflow for adding an op](img/new-op.svg){ style="--drawing-width: 68rem" }
+![Workflow for adding an op](img/new-op.svg){ style="--drawing-width: 32.5rem" }
 </div>
 
 **Figure 3** Adding an op: what the developer writes, what the system generates and checks, and the loop CI puts a failing change through.

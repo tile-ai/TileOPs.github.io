@@ -143,7 +143,7 @@ vendor = bench.Implementation(
 ## compare() 的执行过程 {#compare}
 
 <div class="diagram-scroll" markdown>
-![compare() 的执行顺序](img/execution.svg){ style="--drawing-width: 66rem" }
+![compare() 的执行顺序](img/execution.svg){ style="--drawing-width: 39rem" }
 </div>
 
 **图 1** `bench.Runner.compare()` 的执行顺序：先校验每个实现，再计时。
@@ -220,7 +220,7 @@ case 的数据在首次访问时才创建，在测试结束后释放。因此 py
 ## 各层的分工 {#layers}
 
 <div class="diagram-scroll" markdown>
-![Benchmark 公开接口及其关系](img/interfaces.svg){ style="--drawing-width: 78rem" }
+![Benchmark 公开接口及其关系](img/interfaces.svg){ style="--drawing-width: 45rem" }
 </div>
 
 **图 2** benchmark 公开接口及其关系。红色成员由 benchmark 文件直接使用。

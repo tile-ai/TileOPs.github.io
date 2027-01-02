@@ -460,6 +460,7 @@ class Drawing:
 MSG_ROW = 17        # a line of message text in a sequence figure
 MSG_GAP = 11        # between one message and the next
 SELF_W = 34         # how far a self-message loops out to the right
+ACT_W = 10          # an activation bar's width, centred on the lifeline
 HEAD_H = 46         # a participant's head
 SEQ_TOP = 74        # where the heads sit, below the title
 
@@ -493,6 +494,11 @@ class Seq:
 
     def msg(self, a, b, lines=(), *, dashed=False):
         x1, x2 = self.x[a], self.x[b]
+        half = ACT_W / 2
+        if a in self.active:
+            x1 += half if x2 > x1 else -half
+        if b in self.active:
+            x2 += -half if x2 > x1 else half
         if isinstance(lines, str):
             # The text starts at the left end of the arrow and may run past its
             # right end; the drawing's edge is the bound.
@@ -525,9 +531,13 @@ class Seq:
         lines = [ln for ln in lines if ln]
         top = self.y + 4
         bottom = top + max(16, MSG_ROW * len(lines) - 4)
+        # Both ends of the loop sit on the same vertical: the right edge of the
+        # activation bar while one is open, the lifeline otherwise. Starting on the
+        # lifeline instead would run the loop down the bar's own border.
+        edge = x + (ACT_W / 2 if a in self.active else 0)
         self.d.parts.append(
-            f'<path d="M{x:.1f},{top:.1f} L{x + SELF_W:.1f},{top:.1f} '
-            f'L{x + SELF_W:.1f},{bottom:.1f} L{x + 2:.1f},{bottom:.1f}" fill="none" '
+            f'<path d="M{edge:.1f},{top:.1f} L{x + SELF_W:.1f},{top:.1f} '
+            f'L{x + SELF_W:.1f},{bottom:.1f} L{edge:.1f},{bottom:.1f}" fill="none" '
             f'stroke="{LINE}" stroke-width="1.3" marker-end="url(#arrow)"/>'
         )
         for i, ln in enumerate(lines):
@@ -619,7 +629,7 @@ class Seq:
             return
         x = self.x[key]
         self.acts.append(
-            f'<rect x="{x - 5:.1f}" y="{top:.1f}" width="10" '
+            f'<rect x="{x - ACT_W / 2:.1f}" y="{top:.1f}" width="{ACT_W}" '
             f'height="{self.y - top:.1f}" fill="#FFFFFF" stroke="{LINE}" '
             f'stroke-width="1.2"/>'
         )
@@ -675,10 +685,21 @@ class Seq:
 
     # --- the heads, and the finished drawing --------------------------------
 
+    def head_width(self, key) -> float:
+        """The width the head of `key` is drawn at."""
+        lines = next(ln for k, _, _, ln in self.cols if k == key)
+        return max(text_width(t, 14, bold=True) for t in lines) + 32
+
     def band(self, keys, label, *, fill=GROUP_FILL):
-        """A band over the heads of `keys`, naming what they have in common."""
-        xs = [self.x[k] for k in keys]
-        x1, x2 = min(xs) - 78, max(xs) + 78
+        """A band over the heads of `keys`, naming what they have in common.
+
+        It reaches just past the heads it covers rather than a fixed distance, so
+        two bands on neighbouring columns cannot grow into each other.
+        """
+        edges = [(self.x[k] - self.head_width(k) / 2,
+                  self.x[k] + self.head_width(k) / 2) for k in keys]
+        x1 = min(e[0] for e in edges) - 9
+        x2 = max(e[1] for e in edges) + 9
         self.bands.append(
             f'<rect x="{x1:.1f}" y="{self.top - 26:.1f}" width="{x2 - x1:.1f}" '
             f'height="{HEAD_H + 34:.1f}" rx="6" fill="{fill}" stroke="{GROUP_LINE}" '

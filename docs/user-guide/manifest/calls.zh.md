@@ -72,7 +72,7 @@ op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一�
 调用设备按下图确定。workload 实例化时，张量也按同样的规则放置。
 
 <div class="diagram-scroll" markdown>
-![调用设备](img/device.svg){ style="--drawing-width: 50rem" }
+![调用设备](img/device.svg){ style="--drawing-width: 45rem" }
 </div>
 
 **图 1** 调用设备的确定方式。workload 实例化按同一规则放置张量。

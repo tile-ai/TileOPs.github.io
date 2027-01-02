@@ -12,9 +12,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from _svg import DEV, SYS, Drawing, main  # noqa: E402
 
-WIDTH = 700
-DEV_X, DEV_W, DEV_BOX = 10, 320, 292      # the developer's lane, and a step in it
-SYS_X, SYS_W, SYS_BOX = 360, 320, 292
+# A step sits 20 inside its lane on both sides, so the lane's right edge does not
+# run against the text.
+WIDTH = 650
+DEV_X, DEV_W, DEV_BOX = 10, 300, 260
+SYS_X, SYS_W, SYS_BOX = 335, 300, 260
 GAP = 32                                   # between one step and the next,
                                            # enough for an arrowhead at each end
 LANE_TOP = 56
@@ -53,8 +55,7 @@ class Steps:
 def draw(lang: str) -> str:
     d = Drawing(WIDTH, lang)
     L = d.L
-    d.title(L("新增一个 op：开发者的步骤与系统的检查",
-              "Adding an op: the developer's steps and the checks"))
+    d.title(L("新增一个 op：步骤与检查", "Adding an op: steps and checks"), size=18)
 
     s = Steps(d)
     start_x = DEV_X + 20 + DEV_BOX / 2
@@ -86,7 +87,7 @@ def draw(lang: str) -> str:
 
     # The loop: CI refuses, the developer fixes the implementation, CI runs again.
     dec_y = s.y + 4
-    dec = d.decision("check", ci.x + ci.w / 2 - 130, dec_y, 260, 76,
+    dec = d.decision("check", ci.x + ci.w / 2 - 115, dec_y, 230, 70,
                      L("检查通过？", "Checks pass?"))
     d.edge([(ci.x + ci.w / 2, ci.y2), (dec.x + dec.w / 2, dec.y)])
 
@@ -96,12 +97,12 @@ def draw(lang: str) -> str:
     again = d.node("again", SYS_X + 20, fix.y2 + 32, SYS_BOX,
                    L("CI 再检查一次", "CI checks again"), fill=SYS, pad=12,
                    align="start")
-    d.edge([(dec.x, dec.y + 38), (fix.x + fix.w / 2, dec.y + 38),
+    d.edge([(dec.x, dec.y + 35), (fix.x + fix.w / 2, dec.y + 35),
             (fix.x + fix.w / 2, fix.y)], label=L("否", "no"), at=0, dx=-16, dy=-8,
            anchor="end")
     d.edge([(fix.x + fix.w / 2, fix.y2), (fix.x + fix.w / 2, fix.y2 + 16),
             (again.x + again.w / 2, fix.y2 + 16), (again.x + again.w / 2, again.y)])
-    rail = WIDTH - 8
+    rail = WIDTH - 3
     d.edge([(again.x2, again.y + 22), (rail, again.y + 22),
             (rail, ci.y + ci.h / 2), (ci.x2, ci.y + ci.h / 2)])
 

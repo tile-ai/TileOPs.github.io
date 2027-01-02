@@ -174,7 +174,7 @@ is a failed check, not a semantic difference.
 ## Inside compare() {#compare}
 
 <div class="diagram-scroll" markdown>
-![The order bench.Runner.compare() runs in](img/execution.svg){ style="--drawing-width: 66rem" }
+![The order bench.Runner.compare() runs in](img/execution.svg){ style="--drawing-width: 39rem" }
 </div>
 
 **Figure 1** The order `bench.Runner.compare()` runs in: every implementation is checked before any is timed.
@@ -280,7 +280,7 @@ correspond to the same case.
 ## Who owns what {#layers}
 
 <div class="diagram-scroll" markdown>
-![Benchmark public interfaces and their relations](img/interfaces.svg){ style="--drawing-width: 78rem" }
+![Benchmark public interfaces and their relations](img/interfaces.svg){ style="--drawing-width: 45rem" }
 </div>
 
 **Figure 2** The benchmark API's public types and how they relate. A member in red is named directly by a benchmark file.
