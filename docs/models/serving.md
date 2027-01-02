@@ -20,7 +20,8 @@ decode batch as one `decode_batch`, which constrains the server:
 
 - It refuses at startup the radix cache, SGLang's own CUDA graphs, FlashInfer autotuning,
   and a context length that is not a multiple of 128.
-- It answers 400 to a logprob request whose positions may lie in the prompt.
+- It answers 400 to a logprob request whose positions may lie in the prompt, and to a
+  request for logits at chosen prompt positions.
 - The checkpoint does not fit one H200. The README's command serves its first layers,
   which is enough to measure and not enough to read.
 

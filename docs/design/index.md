@@ -17,15 +17,15 @@ repository — the source of truth — pulled in at site build time.
 ## Building an op
 
 - [Op Interface Design](ops-design.md)
-  The decisions an op's interface follows, and its compile boundary.
-- [Op Interface Reference](ops-design-reference.md)
-  Kernel contracts, family bases, naming, and generated code.
+  What an op is, how a call finds its kernel, what a call guarantees, and how an op compiles.
 - [Slot Rules](op-slot-rules.md)
-  The authoritative rule, example, and common mistakes per op-file slot.
+  How to write an op: the rule for each part of an op file, when ops share a base,
+  and how ops and kernels are named.
 
 ## Acceptance
 
 - [Testing & Benchmarking](testing.md)
   How tests and benchmarks verify an op, and the reporting rules.
 - [Roofline](roofline.md)
-  Performance model and the `roofline` manifest field.
+  How a kernel is judged against the hardware limit: what the metric means, how an op
+  states its cost, and what a reader of that cost may assume.

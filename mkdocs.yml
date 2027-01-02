@@ -139,7 +139,6 @@ nav:
     - Layer Boundaries: design/layer-boundaries.md
     - Manifest: design/manifest.md
     - Op Interfaces: design/ops-design.md
-    - Op Interface Reference: design/ops-design-reference.md
     - Slot Rules: design/op-slot-rules.md
     - Testing: design/testing.md
     - Roofline: design/roofline.md
@@ -239,7 +238,6 @@ plugins:
             Adding a Backend: 接入新硬件 backend
             Manifest: manifest 规范
             Op Interfaces: op 接口
-            Op Interface Reference: op 接口参考
             Slot Rules: Slot 规则
             Roofline: Roofline
             Testing: 测试
