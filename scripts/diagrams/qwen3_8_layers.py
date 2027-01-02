@@ -511,10 +511,10 @@ def gdn():
     f.corner((bx, by_), rule.right(0.3), "b  48", first="v", at=0.2)
     f.corner((ax, ay), rule.right(0.68), "a  48", first="v", at=0.26)
 
-    state = f.state(SX, rule.bottom_y + 2, SW, "Recurrent state",
+    state = f.state(SX, rule.bottom_y + 16, SW, "Recurrent state",
                     "fp32 [48, 128, 128]")
     f.corner(rule.bottom(0.78), state.left(), "read, then written", first="v",
-             at=0.62)
+             at=0.4)
 
     norm = f.node(L, rule.bottom_y + 52, "Gated RMSNorm", "RMSNormGatedFwdOp", kind="norm",
                   min_w=MAIN)

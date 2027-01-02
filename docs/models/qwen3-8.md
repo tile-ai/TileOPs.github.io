@@ -279,12 +279,12 @@ The other 48. In place of a cache that grows with the sequence it keeps a recurr
 <path d="M472 170 V378.28 H400" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
 <rect x="452.25" y="217.15279999999998" width="39.5" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
 <text x="456.25" y="228.15279999999998" class="dg-edge" fill="var(--tf-diagram-ink)">a  48</text>
-<rect x="556" y="395" width="144" height="54" rx="7" fill="none" stroke="var(--tf-diagram-rule)" stroke-width="1.6" stroke-dasharray="6 4"/>
-<text x="628.0" y="417" class="dg-label" text-anchor="middle" fill="var(--tf-diagram-ink)">Recurrent state</text>
-<text x="628.0" y="434" class="dg-edge" text-anchor="middle" fill="var(--tf-diagram-ink)">fp32 [48, 128, 128]</text>
-<path d="M315.0 393 V422.0 H556" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="254.3" y="403.98" width="121.39999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="258.3" y="414.98" class="dg-edge" fill="var(--tf-diagram-ink)">read, then written</text>
+<rect x="556" y="409" width="144" height="54" rx="7" fill="none" stroke="var(--tf-diagram-rule)" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="628.0" y="431" class="dg-label" text-anchor="middle" fill="var(--tf-diagram-ink)">Recurrent state</text>
+<text x="628.0" y="448" class="dg-edge" text-anchor="middle" fill="var(--tf-diagram-ink)">fp32 [48, 128, 128]</text>
+<path d="M315.0 393 V436.0 H556" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="254.3" y="403.2" width="121.39999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="258.3" y="414.2" class="dg-edge" fill="var(--tf-diagram-ink)">read, then written</text>
 <rect x="0" y="445" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
 <rect x="0" y="445" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
 <text x="20" y="473.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated RMSNorm</text>
