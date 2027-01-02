@@ -40,7 +40,8 @@ in the [Models API](../api/models.md#tileops.models._causal_lm.CausalLM).
 64 layers, of two kinds. What separates them is only how a layer looks across positions: one keeps a cache of everything it has seen, the other folds the past into a state of fixed size. Around that choice the layers are the same — the same residual running through, the same two normalisations, the same MLP.
 
 <figure class="diagram">
-<svg viewBox="0 0 560 702" width="560" height="702" role="img" aria-label="The Qwen3.8-27B decoder: an embedding, 16 repeats of three Gated DeltaNet layers and one gated attention layer, a final fused add and norm, and the LM head" xmlns="http://www.w3.org/2000/svg">
+<div class="diagram-scroll">
+<svg viewBox="0 0 560 702" width="560" height="702" style="--drawing-width: 28rem" role="img" aria-label="The Qwen3.8-27B decoder: an embedding, 16 repeats of three Gated DeltaNet layers and one gated attention layer, a final fused add and norm, and the LM head" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth"><path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="var(--tf-diagram-edge)"/></marker></defs>
 <text x="0" y="14" class="dg-head" text-anchor="start" fill="var(--tf-diagram-ink)">DECODER STACK</text>
 <rect x="0" y="64" width="396" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
@@ -87,6 +88,7 @@ in the [Models API](../api/models.md#tileops.models._causal_lm.CausalLM).
 <path d="M198.0 635 V666" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
 <text x="119.25" y="682" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">logits  [1, 248,320] fp32</text>
 </svg>
+</div>
 <figcaption>The stack. Three Gated DeltaNet layers to every gated attention layer, repeated 16 times. <a href="https://github.com/tile-ai/TileOPs/blob/main/src/tileops/models/_components/hybrid_decoder.py"><code>hybrid_decoder.py</code></a></figcaption>
 </figure>
 
@@ -95,7 +97,8 @@ A box is one op. Where an op fuses several steps — the add with the norm, the 
 Every layer has the same steps around its mixer. The residual is carried from layer to layer and each normalisation adds into it, so a layer ends without a separate add.
 
 <figure class="diagram">
-<svg viewBox="0 0 560 540" width="560" height="540" role="img" aria-label="Inside one layer: a fused add and norm, the token mixer, a second fused add and norm, and the SwiGLU MLP as its two projections, with the residual carried down the left and added into by both norms" xmlns="http://www.w3.org/2000/svg">
+<div class="diagram-scroll">
+<svg viewBox="0 0 560 540" width="560" height="540" style="--drawing-width: 28rem" role="img" aria-label="Inside one layer: a fused add and norm, the token mixer, a second fused add and norm, and the SwiGLU MLP as its two projections, with the residual carried down the left and added into by both norms" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth"><path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="var(--tf-diagram-edge)"/></marker></defs>
 <text x="0" y="14" class="dg-head" text-anchor="start" fill="var(--tf-diagram-ink)">INSIDE ONE LAYER</text>
 <rect x="56" y="64" width="396" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
@@ -140,6 +143,7 @@ Every layer has the same steps around its mixer. The residual is carried from la
 <text x="8.8" y="46" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">residual</text>
 <text x="8.8" y="520" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">residual</text>
 </svg>
+</div>
 <figcaption>Inside one layer. A layer returns two things — the MLP's output and the residual — so the figure leaves by two edges. Each norm adds its input into the residual and reads the result back.</figcaption>
 </figure>
 
@@ -159,7 +163,8 @@ The ops the stack and its layers are made of, in the order a token meets them.
 16 of the layers mix this way. The output gate's rows sit in the second half of each head's `q_proj` in the checkpoint, so one set of weights yields q, k, v and the gate. A single-token call projects all four in one product; a longer one projects the gate separately, so that q and k stay contiguous for the norm that rewrites them in place.
 
 <figure class="diagram">
-<svg viewBox="0 0 700 721" width="700" height="721" role="img" aria-label="Gated attention layer as a dataflow: one projection splitting into q, k, v and a gate; q and k normalised and rotated in one fused kernel; k and v written to the paged cache the attention reads; the attention output multiplied by the sigmoid of the gate; and a projection back" xmlns="http://www.w3.org/2000/svg">
+<div class="diagram-scroll">
+<svg viewBox="0 0 700 721" width="700" height="721" style="--drawing-width: 35rem" role="img" aria-label="Gated attention layer as a dataflow: one projection splitting into q, k, v and a gate; q and k normalised and rotated in one fused kernel; k and v written to the paged cache the attention reads; the attention output multiplied by the sigmoid of the gate; and a projection back" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth"><path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="var(--tf-diagram-edge)"/></marker></defs>
 <text x="0" y="14" class="dg-head" text-anchor="start" fill="var(--tf-diagram-ink)">GATED ATTENTION LAYER · 16 OF THE 64</text>
 <rect x="0" y="64" width="364" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
@@ -222,6 +227,7 @@ The ops the stack and its layers are made of, in the order a token meets them.
 <path d="M109.2 654 V685" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
 <text x="46.2" y="701" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">out  [T, 5,120] bf16</text>
 </svg>
+</div>
 <figcaption>A gated attention layer. Each box is one op; the table below gives what each computes. <a href="https://github.com/tile-ai/TileOPs/blob/main/src/tileops/models/_components/gated_attention.py"><code>gated_attention.py</code></a></figcaption>
 </figure>
 
@@ -244,7 +250,8 @@ checkpoint's weights, $\odot$ is elementwise, and $\sigma$ the logistic function
 The other 48. In place of a cache that grows with the sequence it keeps a recurrent state of fixed size, so what a token costs here does not depend on how far into the sequence it arrives.
 
 <figure class="diagram">
-<svg viewBox="0 0 700 659" width="700" height="659" role="img" aria-label="Gated DeltaNet layer as a dataflow: one projection splitting into the convolution input and the gates b, a and z; a causal depthwise convolution advancing a convolution state; the gated delta rule over a fixed-size recurrent state; a gated RMSNorm; and a projection back" xmlns="http://www.w3.org/2000/svg">
+<div class="diagram-scroll">
+<svg viewBox="0 0 700 659" width="700" height="659" style="--drawing-width: 35rem" role="img" aria-label="Gated DeltaNet layer as a dataflow: one projection splitting into the convolution input and the gates b, a and z; a causal depthwise convolution advancing a convolution state; the gated delta rule over a fixed-size recurrent state; a gated RMSNorm; and a projection back" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth"><path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="var(--tf-diagram-edge)"/></marker></defs>
 <text x="0" y="14" class="dg-head" text-anchor="start" fill="var(--tf-diagram-ink)">GATED DELTANET LAYER · 48 OF THE 64</text>
 <rect x="0" y="64" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
@@ -303,6 +310,7 @@ The other 48. In place of a cache that grows with the sequence it keeps a recurr
 <path d="M120.0 592 V623" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
 <text x="57.0" y="639" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">out  [T, 5,120] bf16</text>
 </svg>
+</div>
 <figcaption>A Gated DeltaNet layer. Each box is one op; the table below gives what each computes. <a href="https://github.com/tile-ai/TileOPs/blob/main/src/tileops/models/_components/gated_delta_net.py"><code>gated_delta_net.py</code></a></figcaption>
 </figure>
 
