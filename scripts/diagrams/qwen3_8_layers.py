@@ -301,7 +301,10 @@ def fan_out(f, source, channels, y):
     for i, (x, label) in enumerate(channels):
         f._draw(f"M{x} {bus - 14} V{bus}", dash=False, head=False)
         f._label(x + 9, bus - 2 + (0 if i == 0 else i * 17), label)
-        out.append((x, bus))
+        # The edge that continues from here is nudged off its start by `leave`,
+        # which on a line already in progress reads as a break. Hand back a
+        # point a gap short of where the stub ends, so the two meet.
+        out.append((x, bus - GAP))
     return out
 
 
@@ -391,9 +394,11 @@ def layer():
 
 def attention():
     f = Flow(700)
-    L, MAIN = 0, 400
-    VX, GATE = 432, 466           # channels that bypass the nodes to their left
-    SX, SW = 502, 198
+    # The column is as wide as the widest node in it needs, so every node in
+    # the spine is that width and none is padded out past its neighbours.
+    L, MAIN = 0, 364
+    VX, GATE = 396, 472           # channels that bypass the nodes to their left
+    SX, SW = 508, 192
 
     f.text(L, 14, "GATED ATTENTION LAYER · 16 OF THE 64", "dg-head")
 
@@ -403,7 +408,8 @@ def attention():
         f, proj, [(54, "q  6,144"), (186, "k  1,024"), (VX, "v"), (GATE, "gate")],
         proj.bottom_y + 60)
 
-    norm = f.node(L, gy + 46, "Norm and rotate q, k", "FusedQKNormRoPEFwdOp", kind="norm")
+    norm = f.node(L, gy + 46, "Norm and rotate q, k", "FusedQKNormRoPEFwdOp",
+                  kind="norm", min_w=MAIN)
     f.line((qx, qy), norm.port_x(qx))
     f.line((kx, ky), norm.port_x(kx))
 

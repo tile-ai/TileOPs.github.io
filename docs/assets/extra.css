@@ -296,9 +296,9 @@ body,
   color: var(--md-default-fg-color);
   font-size: 0.78rem;
   line-height: 1.65;
-  /* The serving charts number themselves off this counter; see the chart
-     section near the end of the sheet. */
-  counter-reset: perf-fig;
+  /* The serving charts and the tables beside them number themselves off these;
+     see the chart section near the end of the sheet. */
+  counter-reset: perf-fig perf-tbl;
 }
 
 /* Selection in the accent, strong enough to read against the tinted table
@@ -2522,4 +2522,28 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 .md-typeset .dg-mult {
   font-size: 0.7rem;
   font-weight: 700;
+}
+
+/* A table's caption: a paragraph above it marked `{ .table-caption }`, so the
+ * caption is Markdown — its maths typesets — while still being numbered and
+ * set like the figure captions it sits among.
+ */
+.md-typeset p.table-caption {
+  margin: 1.4em auto 0.7em;
+  max-width: 40em;
+  counter-increment: perf-tbl;
+  color: var(--tf-muted);
+  font-size: 0.66rem;
+  line-height: 1.55;
+}
+
+.md-typeset p.table-caption::before {
+  color: var(--tf-ink);
+  content: "Table " counter(perf-tbl) " — ";
+  font-weight: 700;
+}
+
+/* The op tables: a numbered first column, narrow, and the op names beside it. */
+.md-typeset table:not([class]) td:first-child {
+  font-variant-numeric: tabular-nums;
 }
