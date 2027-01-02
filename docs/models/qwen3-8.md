@@ -40,51 +40,52 @@ in the [Models API](../api/models.md#tileops.models._causal_lm.CausalLM).
 64 layers, of two kinds. What separates them is only how a layer looks across positions: one keeps a cache of everything it has seen, the other folds the past into a state of fixed size. Around that choice the layers are the same — the same residual running through, the same two normalisations, the same MLP.
 
 <figure class="diagram">
-<svg viewBox="0 0 470 648" width="470" height="648" role="img" aria-label="The Qwen3.8-27B decoder: an embedding, 16 repeats of three Gated DeltaNet layers and one gated attention layer, a final fused add and norm, and the LM head" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 560 660" width="560" height="660" role="img" aria-label="The Qwen3.8-27B decoder: an embedding, 16 repeats of three Gated DeltaNet layers and one gated attention layer, a final fused add and norm, and the LM head" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth"><path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="var(--tf-diagram-edge)"/></marker></defs>
-<text x="16" y="14" class="dg-head" text-anchor="start" fill="var(--tf-diagram-ink)">DECODER STACK</text>
-<rect x="16" y="62" width="352" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
-<rect x="16" y="62" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
-<text x="36" y="90.0" class="dg-label" fill="var(--tf-diagram-ink)">Embedding</text>
-<text x="348" y="90.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">EmbeddingFwdOp</text>
-<path d="M192.0 30 V62" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<text x="202.0" y="34" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">token ids  [T]</text>
-<rect x="16" y="150" width="352" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
-<rect x="16" y="150" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
-<text x="36" y="178.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated DeltaNet layer</text>
-<text x="348" y="178.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">linear_attention</text>
-<rect x="16" y="226" width="352" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
-<rect x="16" y="226" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
-<text x="36" y="254.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated DeltaNet layer</text>
-<text x="348" y="254.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">linear_attention</text>
-<path d="M192.0 199 L192.0 226" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="16" y="302" width="352" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
-<rect x="16" y="302" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
-<text x="36" y="330.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated DeltaNet layer</text>
-<text x="348" y="330.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">linear_attention</text>
-<path d="M192.0 275 L192.0 302" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="16" y="378" width="352" height="46" rx="6" fill="var(--tf-diagram-wash-4)" stroke="var(--tf-chart-s4)" stroke-width="1.4"/>
-<rect x="16" y="378" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s4)"/>
-<text x="36" y="406.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated attention layer</text>
-<text x="348" y="406.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s4)">full_attention</text>
-<path d="M192.0 351 L192.0 378" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<path d="M192.0 111 L192.0 150" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="4" y="138" width="376" height="298" rx="8" fill="none" stroke="var(--tf-diagram-rule)" stroke-width="1.4" stroke-dasharray="6 4"/>
-<text x="394" y="285.0" class="dg-mult" fill="var(--tf-diagram-ink)">× 16</text>
-<text x="394" y="301.0" class="dg-note" fill="var(--tf-diagram-ink)">64 layers</text>
-<rect x="16" y="476" width="356.4" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
-<rect x="16" y="476" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
-<text x="36" y="504.0" class="dg-label" fill="var(--tf-diagram-ink)">Fused add + RMSNorm</text>
-<text x="352.4" y="504.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">FusedAddRMSNormFwdOp</text>
-<path d="M192.0 427 L192.0 476" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="16" y="564" width="352" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
-<rect x="16" y="564" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
-<text x="36" y="592.0" class="dg-label" fill="var(--tf-diagram-ink)">LM head</text>
-<text x="348" y="592.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
-<path d="M192.0 525 L192.0 564" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="196.0" y="537.5" width="89.89999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="200.0" y="548.5" class="dg-edge" fill="var(--tf-diagram-ink)">h  [T, 5,120]</text>
-<text x="16" y="636" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">logits  [1, 248,320] fp32</text>
+<text x="0" y="14" class="dg-head" text-anchor="start" fill="var(--tf-diagram-ink)">DECODER STACK</text>
+<rect x="0" y="64" width="396" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
+<rect x="0" y="64" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
+<text x="20" y="92.0" class="dg-label" fill="var(--tf-diagram-ink)">Embedding</text>
+<text x="376" y="92.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">EmbeddingFwdOp</text>
+<path d="M198.0 32 V64" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<text x="208.0" y="34" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">token ids  [T]</text>
+<rect x="14" y="152" width="368" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
+<rect x="14" y="152" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
+<text x="34" y="180.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated DeltaNet layer</text>
+<text x="362" y="180.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">linear_attention</text>
+<rect x="14" y="228" width="368" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
+<rect x="14" y="228" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
+<text x="34" y="256.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated DeltaNet layer</text>
+<text x="362" y="256.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">linear_attention</text>
+<path d="M198.0 201 L198.0 228" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="14" y="304" width="368" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
+<rect x="14" y="304" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
+<text x="34" y="332.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated DeltaNet layer</text>
+<text x="362" y="332.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">linear_attention</text>
+<path d="M198.0 277 L198.0 304" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="14" y="380" width="368" height="46" rx="6" fill="var(--tf-diagram-wash-4)" stroke="var(--tf-chart-s4)" stroke-width="1.4"/>
+<rect x="14" y="380" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s4)"/>
+<text x="34" y="408.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated attention layer</text>
+<text x="362" y="408.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s4)">full_attention</text>
+<path d="M198.0 353 L198.0 380" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<path d="M198.0 113 L198.0 152" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="0" y="138" width="396" height="302" rx="8" fill="none" stroke="var(--tf-diagram-rule)" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="410" y="287.0" class="dg-mult" fill="var(--tf-diagram-ink)">× 16</text>
+<text x="410" y="303.0" class="dg-note" fill="var(--tf-diagram-ink)">64 layers</text>
+<rect x="0" y="480" width="396" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
+<rect x="0" y="480" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
+<text x="20" y="508.0" class="dg-label" fill="var(--tf-diagram-ink)">Fused add + RMSNorm</text>
+<text x="376" y="508.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">FusedAddRMSNormFwdOp</text>
+<path d="M198.0 429 L198.0 480" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="0" y="568" width="396" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
+<rect x="0" y="568" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
+<text x="20" y="596.0" class="dg-label" fill="var(--tf-diagram-ink)">LM head</text>
+<text x="376" y="596.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
+<path d="M198.0 529 L198.0 568" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="202.0" y="541.5" width="89.89999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="206.0" y="552.5" class="dg-edge" fill="var(--tf-diagram-ink)">h  [T, 5,120]</text>
+<path d="M198.0 617 V644" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<text x="208.0" y="642" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">logits  [1, 248,320] fp32</text>
 </svg>
 <figcaption>The stack. Three Gated DeltaNet layers to every gated attention layer, repeated 16 times. <a href="https://github.com/tile-ai/TileOPs/blob/main/src/tileops/models/_components/hybrid_decoder.py"><code>hybrid_decoder.py</code></a></figcaption>
 </figure>
@@ -92,41 +93,42 @@ in the [Models API](../api/models.md#tileops.models._causal_lm.CausalLM).
 Every layer has the same four steps around its mixer. The residual is carried from layer to layer and each normalisation adds into it, so a layer ends without a separate add.
 
 <figure class="diagram">
-<svg viewBox="0 0 560 416" width="560" height="416" role="img" aria-label="Inside one layer: a fused add and norm, the token mixer, a second fused add and norm, and the SwiGLU MLP, with the residual carried down the left and added into by both norms" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 560 426" width="560" height="426" role="img" aria-label="Inside one layer: a fused add and norm, the token mixer, a second fused add and norm, and the SwiGLU MLP, with the residual carried down the left and added into by both norms" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth"><path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="var(--tf-diagram-edge)"/></marker></defs>
 <text x="0" y="14" class="dg-head" text-anchor="start" fill="var(--tf-diagram-ink)">INSIDE ONE LAYER</text>
-<rect x="54" y="62" width="420" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
-<rect x="54" y="62" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
-<text x="74" y="90.0" class="dg-label" fill="var(--tf-diagram-ink)">Fused add + RMSNorm</text>
-<text x="454" y="90.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">FusedAddRMSNormFwdOp</text>
-<path d="M171.60000000000002 30 V62" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<text x="181.60000000000002" y="34" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">x from the layer below</text>
-<rect x="54" y="152" width="420" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
-<rect x="54" y="152" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
-<text x="74" y="180.0" class="dg-label" fill="var(--tf-diagram-ink)">Token mixer</text>
-<text x="454" y="180.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">Gated DeltaNet or gated attention</text>
-<path d="M201.0 111 L201.0 152" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="205.0" y="124.5" width="14.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="209.0" y="135.5" class="dg-edge" fill="var(--tf-diagram-ink)">h</text>
-<rect x="54" y="242" width="420" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
-<rect x="54" y="242" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
-<text x="74" y="270.0" class="dg-label" fill="var(--tf-diagram-ink)">Fused add + RMSNorm</text>
-<text x="454" y="270.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">FusedAddRMSNormFwdOp</text>
-<path d="M201.0 201 L201.0 242" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="205.0" y="214.5" width="64.69999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="209.0" y="225.5" class="dg-edge" fill="var(--tf-diagram-ink)">mixer out</text>
-<rect x="54" y="332" width="420" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
-<rect x="54" y="332" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
-<text x="74" y="360.0" class="dg-label" fill="var(--tf-diagram-ink)">SwiGLU MLP</text>
-<text x="454" y="360.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp ×2</text>
-<path d="M201.0 291 L201.0 332" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="205.0" y="304.5" width="14.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="209.0" y="315.5" class="dg-edge" fill="var(--tf-diagram-ink)">h</text>
-<text x="54" y="404" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">x to the layer above, with the residual beside it</text>
-<path d="M18 44 V265.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M21 85.0 L54 85.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<path d="M21 265.0 L54 265.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<text x="6" y="38" class="dg-note" text-anchor="start" fill="var(--tf-diagram-ink)">residual</text>
+<rect x="56" y="64" width="396" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
+<rect x="56" y="64" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
+<text x="76" y="92.0" class="dg-label" fill="var(--tf-diagram-ink)">Fused add + RMSNorm</text>
+<text x="432" y="92.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">FusedAddRMSNormFwdOp</text>
+<path d="M174.8 32 V64" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<text x="184.8" y="34" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">x from the layer below</text>
+<rect x="56" y="154" width="396" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
+<rect x="56" y="154" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
+<text x="76" y="182.0" class="dg-label" fill="var(--tf-diagram-ink)">Token mixer</text>
+<text x="432" y="182.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">Gated DeltaNet or gated attention</text>
+<path d="M174.8 113 L174.8 154" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="178.8" y="126.5" width="14.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="182.8" y="137.5" class="dg-edge" fill="var(--tf-diagram-ink)">h</text>
+<rect x="56" y="244" width="396" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
+<rect x="56" y="244" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
+<text x="76" y="272.0" class="dg-label" fill="var(--tf-diagram-ink)">Fused add + RMSNorm</text>
+<text x="432" y="272.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">FusedAddRMSNormFwdOp</text>
+<path d="M174.8 203 L174.8 244" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="178.8" y="216.5" width="64.69999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="182.8" y="227.5" class="dg-edge" fill="var(--tf-diagram-ink)">mixer out</text>
+<rect x="56" y="334" width="396" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
+<rect x="56" y="334" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
+<text x="76" y="362.0" class="dg-label" fill="var(--tf-diagram-ink)">SwiGLU MLP</text>
+<text x="432" y="362.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp ×2</text>
+<path d="M174.8 293 L174.8 334" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="178.8" y="306.5" width="14.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="182.8" y="317.5" class="dg-edge" fill="var(--tf-diagram-ink)">h</text>
+<path d="M174.8 383 V410" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<text x="184.8" y="408" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">x to the layer above, residual beside it</text>
+<path d="M20 44 V267.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M23 87.0 L56 87.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<path d="M23 267.0 L56 267.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<text x="0" y="36" class="dg-note" text-anchor="start" fill="var(--tf-diagram-ink)">residual</text>
 </svg>
 <figcaption>Inside one layer. `GEMMFwdOp ×2` is the SwiGLU MLP's gate-up product and its down projection.</figcaption>
 </figure>
@@ -146,71 +148,73 @@ The ops the stack and its layers are made of, in the order a token meets them.
 16 of the layers mix this way. A single product yields q, k, v and an output gate at once — the gate's rows sit in the second half of each head's `q_proj` in the checkpoint, so they ride along at no extra cost.
 
 <figure class="diagram">
-<svg viewBox="0 0 700 671" width="700" height="671" role="img" aria-label="Gated attention layer as a dataflow: one projection splitting into q, k, v and a gate; q and k normalised and rotated in one fused kernel; k and v written to the paged cache the attention reads; the attention output multiplied by the sigmoid of the gate; and a projection back" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 700 697" width="700" height="697" role="img" aria-label="Gated attention layer as a dataflow: one projection splitting into q, k, v and a gate; q and k normalised and rotated in one fused kernel; k and v written to the paged cache the attention reads; the attention output multiplied by the sigmoid of the gate; and a projection back" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth"><path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="var(--tf-diagram-edge)"/></marker></defs>
 <text x="0" y="14" class="dg-head" text-anchor="start" fill="var(--tf-diagram-ink)">GATED ATTENTION LAYER · 16 OF THE 64</text>
-<rect x="0" y="62" width="364" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
-<rect x="0" y="62" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
-<text x="20" y="90.0" class="dg-label" fill="var(--tf-diagram-ink)">Project q, k, v, gate</text>
-<text x="344" y="90.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
-<path d="M101.92000000000002 30 V62" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<text x="111.92000000000002" y="34" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">x  [T, 5,120] bf16</text>
-<path d="M101.92000000000002 111 L101.92000000000002 154" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M54 154 H472" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M101.92000000000002 154 L101.92000000000002 154" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M54 154 V168" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="59" y="155" width="58.4" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="63" y="166" class="dg-edge" fill="var(--tf-diagram-ink)">q  6,144</text>
-<path d="M186 154 V168" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="191" y="172" width="58.4" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="195" y="183" class="dg-edge" fill="var(--tf-diagram-ink)">k  1,024</text>
-<path d="M396 154 V168" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="401" y="189" width="14.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="405" y="200" class="dg-edge" fill="var(--tf-diagram-ink)">v</text>
-<path d="M472 154 V168" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="477" y="206" width="33.2" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="481" y="217" class="dg-edge" fill="var(--tf-diagram-ink)">gate</text>
-<rect x="0" y="211" width="364" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
-<rect x="0" y="211" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
-<text x="20" y="239.0" class="dg-label" fill="var(--tf-diagram-ink)">Norm and rotate q, k</text>
-<text x="344" y="239.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">FusedQKNormRoPEFwdOp</text>
-<path d="M54 168 L54 211" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<path d="M186 168 L186 211" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="150" y="309" width="302.2" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
-<rect x="150" y="309" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
-<text x="170" y="337.0" class="dg-label" fill="var(--tf-diagram-ink)">Write k, v</text>
-<text x="432.2" y="337.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">PagedKVCacheWriteFwdOp</text>
-<path d="M200.20000000000002 260 L200.20000000000002 309" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="204.20000000000002" y="277.5" width="14.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="208.20000000000002" y="288.5" class="dg-edge" fill="var(--tf-diagram-ink)">k</text>
-<path d="M396 168 L396 309" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="0" y="407" width="390.3" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
-<rect x="0" y="407" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
-<text x="20" y="435.0" class="dg-label" fill="var(--tf-diagram-ink)">Causal grouped-query attention</text>
-<text x="370.3" y="435.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">GQAPagedFwdOp</text>
-<path d="M50.96000000000001 260 L50.96000000000001 407" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="54.96000000000001" y="326.5" width="83.6" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="58.96000000000001" y="337.5" class="dg-edge" fill="var(--tf-diagram-ink)">q  [24, 256]</text>
-<rect x="508" y="305.0" width="192" height="54" rx="7" fill="none" stroke="var(--tf-diagram-rule)" stroke-width="1.6" stroke-dasharray="6 4"/>
-<text x="604.0" y="327.0" class="dg-label" text-anchor="middle" fill="var(--tf-diagram-ink)">KV cache</text>
-<text x="604.0" y="344.0" class="dg-edge" text-anchor="middle" fill="var(--tf-diagram-ink)">bf16 [pages, 64, 4, 256]</text>
-<path d="M455.2 332.0 L508 332.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<path d="M601.0 359.0 V430.0 H390.3" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#fl-arrow)"/>
-<rect x="0" y="505" width="364" height="46" rx="6" fill="var(--tf-diagram-wash-4)" stroke="var(--tf-chart-s4)" stroke-width="1.4"/>
-<rect x="0" y="505" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s4)"/>
-<text x="20" y="533.0" class="dg-label" fill="var(--tf-diagram-ink)">Gate the output</text>
-<text x="344" y="533.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s4)">SigmoidFwdOp, MulFwdOp</text>
-<path d="M117.09 456 L117.09 505" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="121.09" y="473.5" width="89.89999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="125.09" y="484.5" class="dg-edge" fill="var(--tf-diagram-ink)">o  [T, 6,144]</text>
-<path d="M472 168 V528.0 H364" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="0" y="603" width="364" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
-<rect x="0" y="603" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
-<text x="20" y="631.0" class="dg-label" fill="var(--tf-diagram-ink)">Project back</text>
-<text x="344" y="631.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
-<path d="M109.2 554 L109.2 603" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="113.2" y="571.5" width="102.5" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="117.2" y="582.5" class="dg-edge" fill="var(--tf-diagram-ink)">out  [T, 5,120]</text>
+<rect x="0" y="64" width="364" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
+<rect x="0" y="64" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
+<text x="20" y="92.0" class="dg-label" fill="var(--tf-diagram-ink)">Project q, k, v, gate</text>
+<text x="344" y="92.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
+<path d="M109.2 32 V64" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<text x="119.2" y="34" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">x  [T, 5,120] bf16</text>
+<path d="M101.92000000000002 113 L101.92000000000002 156" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M54 156 H472" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M101.92000000000002 156 L101.92000000000002 156" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M54 156 V170" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="59" y="157" width="58.4" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="63" y="168" class="dg-edge" fill="var(--tf-diagram-ink)">q  6,144</text>
+<path d="M186 156 V170" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="191" y="174" width="58.4" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="195" y="185" class="dg-edge" fill="var(--tf-diagram-ink)">k  1,024</text>
+<path d="M396 156 V170" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="401" y="191" width="8.0" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="405" y="202" class="dg-edge" fill="var(--tf-diagram-ink)"></text>
+<path d="M472 156 V170" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="477" y="208" width="8.0" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="481" y="219" class="dg-edge" fill="var(--tf-diagram-ink)"></text>
+<rect x="0" y="213" width="364" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
+<rect x="0" y="213" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
+<text x="20" y="241.0" class="dg-label" fill="var(--tf-diagram-ink)">Norm and rotate q, k</text>
+<text x="344" y="241.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">FusedQKNormRoPEFwdOp</text>
+<path d="M54 170 L54 213" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<path d="M186 170 L186 213" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="150" y="311" width="302.2" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
+<rect x="150" y="311" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
+<text x="170" y="339.0" class="dg-label" fill="var(--tf-diagram-ink)">Write k, v</text>
+<text x="432.2" y="339.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">PagedKVCacheWriteFwdOp</text>
+<path d="M225.68 262 L225.68 311" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="229.68" y="279.5" width="77.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="233.68" y="290.5" class="dg-edge" fill="var(--tf-diagram-ink)">k  [4, 256]</text>
+<path d="M396 170 L396 311" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="346" y="233.5" width="58.4" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="350" y="244.5" class="dg-edge" fill="var(--tf-diagram-ink)">v  1,024</text>
+<rect x="0" y="409" width="390.3" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
+<rect x="0" y="409" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
+<text x="20" y="437.0" class="dg-label" fill="var(--tf-diagram-ink)">Causal grouped-query attention</text>
+<text x="370.3" y="437.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">GQAPagedFwdOp</text>
+<path d="M109.2 262 L109.2 409" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="508" y="307.0" width="192" height="54" rx="7" fill="none" stroke="var(--tf-diagram-rule)" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="604.0" y="329.0" class="dg-label" text-anchor="middle" fill="var(--tf-diagram-ink)">KV cache</text>
+<text x="604.0" y="346.0" class="dg-edge" text-anchor="middle" fill="var(--tf-diagram-ink)">bf16 [pages, 64, 4, 256]</text>
+<path d="M455.2 334.0 L508 334.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<path d="M601.0 361.0 V432.0 H390.3" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#fl-arrow)"/>
+<rect x="0" y="507" width="364" height="46" rx="6" fill="var(--tf-diagram-wash-4)" stroke="var(--tf-chart-s4)" stroke-width="1.4"/>
+<rect x="0" y="507" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s4)"/>
+<text x="20" y="535.0" class="dg-label" fill="var(--tf-diagram-ink)">Gate the output</text>
+<text x="344" y="535.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s4)">SigmoidFwdOp, MulFwdOp</text>
+<path d="M117.09 458 L117.09 507" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="121.09" y="475.5" width="89.89999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="125.09" y="486.5" class="dg-edge" fill="var(--tf-diagram-ink)">o  [T, 6,144]</text>
+<path d="M472 170 V530.0 H364" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="379.35" y="510.0" width="77.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="383.35" y="521.0" class="dg-edge" fill="var(--tf-diagram-ink)">gate  6,144</text>
+<rect x="0" y="605" width="364" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
+<rect x="0" y="605" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
+<text x="20" y="633.0" class="dg-label" fill="var(--tf-diagram-ink)">Project back</text>
+<text x="344" y="633.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
+<path d="M109.2 556 L109.2 605" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<path d="M109.2 654 V681" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<text x="119.2" y="679" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">out  [T, 5,120] bf16</text>
 </svg>
 <figcaption>A gated attention layer. Each box is one op; the table below gives what each computes. <a href="https://github.com/tile-ai/TileOPs/blob/main/src/tileops/models/_components/gated_attention.py"><code>gated_attention.py</code></a></figcaption>
 </figure>
@@ -234,63 +238,69 @@ checkpoint's weights, $\odot$ is elementwise, and $\sigma$ the logistic function
 The other 48. In place of a cache that grows with the sequence it keeps a recurrent state of fixed size, so what a token costs here does not depend on how far into the sequence it arrives.
 
 <figure class="diagram">
-<svg viewBox="0 0 700 581" width="700" height="581" role="img" aria-label="Gated DeltaNet layer as a dataflow: one projection splitting into the convolution input and the gates b, a and z; a causal depthwise convolution advancing a convolution state; the gated delta rule over a fixed-size recurrent state; a gated RMSNorm; and a projection back" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 700 635" width="700" height="635" role="img" aria-label="Gated DeltaNet layer as a dataflow: one projection splitting into the convolution input and the gates b, a and z; a causal depthwise convolution advancing a convolution state; the gated delta rule over a fixed-size recurrent state; a gated RMSNorm; and a projection back" xmlns="http://www.w3.org/2000/svg">
 <defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth"><path d="M0.6 0.8 L13.4 6 L0.6 11.2 Q4.2 6 0.6 0.8 Z" fill="var(--tf-diagram-edge)"/></marker></defs>
 <text x="0" y="14" class="dg-head" text-anchor="start" fill="var(--tf-diagram-ink)">GATED DELTANET LAYER · 48 OF THE 64</text>
-<rect x="0" y="62" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
-<rect x="0" y="62" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
-<text x="20" y="90.0" class="dg-label" fill="var(--tf-diagram-ink)">Project the mixer's inputs</text>
-<text x="380" y="90.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
-<path d="M112.00000000000001 30 V62" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<text x="122.00000000000001" y="34" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">x  [T, 5,120] bf16</text>
-<path d="M112.00000000000001 111 L112.00000000000001 154" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M54 154 H482" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M112.00000000000001 154 L112.00000000000001 154" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M54 154 V168" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="59" y="155" width="102.5" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="63" y="166" class="dg-edge" fill="var(--tf-diagram-ink)">conv in  10,240</text>
-<path d="M430 154 V168" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="435" y="172" width="14.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="439" y="183" class="dg-edge" fill="var(--tf-diagram-ink)">z</text>
-<path d="M456 154 V168" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="461" y="189" width="14.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="465" y="200" class="dg-edge" fill="var(--tf-diagram-ink)">b</text>
-<path d="M482 154 V168" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="487" y="206" width="14.3" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="491" y="217" class="dg-edge" fill="var(--tf-diagram-ink)">a</text>
-<rect x="0" y="215" width="403.5" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
-<rect x="0" y="215" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
-<text x="20" y="243.0" class="dg-label" fill="var(--tf-diagram-ink)">Causal depthwise convolution</text>
-<text x="383.5" y="243.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">CausalConv1dFwdOp</text>
-<path d="M54 168 L54 215" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="0" y="317" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
-<rect x="0" y="317" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
-<text x="20" y="345.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated delta rule</text>
-<text x="380" y="345.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">GDNFwdOp</text>
-<path d="M64.56 264 L64.56 317" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="68.56" y="283.5" width="178.1" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="72.56" y="294.5" class="dg-edge" fill="var(--tf-diagram-ink)">q 2,048 · k 2,048 · v 6,144</text>
-<path d="M453 165 V291 H270 V317" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<path d="M482 168 V291 H330 V317" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="518" y="313.0" width="182" height="54" rx="7" fill="none" stroke="var(--tf-diagram-rule)" stroke-width="1.6" stroke-dasharray="6 4"/>
-<text x="609.0" y="335.0" class="dg-label" text-anchor="middle" fill="var(--tf-diagram-ink)">Recurrent state</text>
-<text x="609.0" y="352.0" class="dg-edge" text-anchor="middle" fill="var(--tf-diagram-ink)">fp32 [48, 128, 128]</text>
-<path d="M403 340.0 L518 340.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="0" y="415" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
-<rect x="0" y="415" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
-<text x="20" y="443.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated RMSNorm</text>
-<text x="380" y="443.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">RMSNormGatedFwdOp</text>
-<path d="M120.0 366 L120.0 415" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="124.0" y="383.5" width="89.89999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="128.0" y="394.5" class="dg-edge" fill="var(--tf-diagram-ink)">o  [T, 6,144]</text>
-<path d="M430 168 V438.0 H400" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="0" y="513" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
-<rect x="0" y="513" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
-<text x="20" y="541.0" class="dg-label" fill="var(--tf-diagram-ink)">Project back</text>
-<text x="380" y="541.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
-<path d="M120.0 464 L120.0 513" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
-<rect x="124.0" y="481.5" width="102.5" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
-<text x="128.0" y="492.5" class="dg-edge" fill="var(--tf-diagram-ink)">out  [T, 5,120]</text>
+<rect x="0" y="64" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
+<rect x="0" y="64" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
+<text x="20" y="92.0" class="dg-label" fill="var(--tf-diagram-ink)">Project the mixer's inputs</text>
+<text x="380" y="92.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
+<path d="M120.0 32 V64" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<text x="130.0" y="34" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">x  [T, 5,120] bf16</text>
+<path d="M112.00000000000001 113 L112.00000000000001 156" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M54 156 H482" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M112.00000000000001 156 L112.00000000000001 156" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M54 156 V170" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="59" y="157" width="102.5" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="63" y="168" class="dg-edge" fill="var(--tf-diagram-ink)">conv in  10,240</text>
+<path d="M430 156 V170" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="435" y="174" width="8.0" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="439" y="185" class="dg-edge" fill="var(--tf-diagram-ink)"></text>
+<path d="M456 156 V170" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="461" y="191" width="8.0" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="465" y="202" class="dg-edge" fill="var(--tf-diagram-ink)"></text>
+<path d="M482 156 V170" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="487" y="208" width="8.0" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="491" y="219" class="dg-edge" fill="var(--tf-diagram-ink)"></text>
+<rect x="0" y="217" width="403.5" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
+<rect x="0" y="217" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
+<text x="20" y="245.0" class="dg-label" fill="var(--tf-diagram-ink)">Causal depthwise convolution</text>
+<text x="383.5" y="245.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">CausalConv1dFwdOp</text>
+<path d="M54 170 L54 217" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="0" y="347" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-2)" stroke="var(--tf-chart-s2)" stroke-width="1.4"/>
+<rect x="0" y="347" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s2)"/>
+<text x="20" y="375.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated delta rule</text>
+<text x="380" y="375.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s2)">GDNFwdOp</text>
+<path d="M121.05 266 L121.05 347" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="125.05000000000001" y="299.5" width="178.1" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="129.05" y="310.5" class="dg-edge" fill="var(--tf-diagram-ink)">q 2,048 · k 2,048 · v 6,144</text>
+<path d="M453 167 V301 H250 V347" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="331.75" y="281" width="39.5" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="335.75" y="292" class="dg-edge" fill="var(--tf-diagram-ink)">b  48</text>
+<path d="M482 170 V323 H320 V347" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="381.25" y="303" width="39.5" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="385.25" y="314" class="dg-edge" fill="var(--tf-diagram-ink)">a  48</text>
+<rect x="518" y="343.0" width="182" height="54" rx="7" fill="none" stroke="var(--tf-diagram-rule)" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="609.0" y="365.0" class="dg-label" text-anchor="middle" fill="var(--tf-diagram-ink)">Recurrent state</text>
+<text x="609.0" y="382.0" class="dg-edge" text-anchor="middle" fill="var(--tf-diagram-ink)">fp32 [48, 128, 128]</text>
+<path d="M403 370.0 L518 370.0" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="0" y="445" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-3)" stroke="var(--tf-chart-s3)" stroke-width="1.4"/>
+<rect x="0" y="445" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s3)"/>
+<text x="20" y="473.0" class="dg-label" fill="var(--tf-diagram-ink)">Gated RMSNorm</text>
+<text x="380" y="473.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s3)">RMSNormGatedFwdOp</text>
+<path d="M120.0 396 L120.0 445" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="124.0" y="413.5" width="89.89999999999999" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="128.0" y="424.5" class="dg-edge" fill="var(--tf-diagram-ink)">o  [T, 6,144]</text>
+<path d="M430 170 V468.0 H400" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<rect x="385.8" y="448.0" width="58.4" height="15" rx="3" fill="var(--tf-diagram-fill)" opacity="0.95"/>
+<text x="389.8" y="459.0" class="dg-edge" fill="var(--tf-diagram-ink)">z  6,144</text>
+<rect x="0" y="543" width="400" height="46" rx="6" fill="var(--tf-diagram-wash-1)" stroke="var(--tf-chart-s1)" stroke-width="1.4"/>
+<rect x="0" y="543" width="4.5" height="46" rx="2.25" fill="var(--tf-chart-s1)"/>
+<text x="20" y="571.0" class="dg-label" fill="var(--tf-diagram-ink)">Project back</text>
+<text x="380" y="571.0" class="dg-op" text-anchor="end" fill="var(--tf-chart-s1)">GEMMFwdOp</text>
+<path d="M120.0 494 L120.0 543" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<path d="M120.0 592 V619" fill="none" stroke="var(--tf-diagram-edge)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fl-arrow)"/>
+<text x="130.0" y="617" class="dg-edge" text-anchor="start" fill="var(--tf-diagram-ink)">out  [T, 5,120] bf16</text>
 </svg>
 <figcaption>A Gated DeltaNet layer. Each box is one op; the table below gives what each computes. <a href="https://github.com/tile-ai/TileOPs/blob/main/src/tileops/models/_components/gated_delta_net.py"><code>gated_delta_net.py</code></a></figcaption>
 </figure>
