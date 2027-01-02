@@ -69,7 +69,9 @@ An op passes through three stages in order:
 Figure 1 strings the key steps of the three stages together in time order, with the call
 stage split into running and ending.
 
-![The lifecycle of an op](img/lifecycle.svg)
+<div class="diagram-scroll" markdown>
+![The lifecycle of an op](img/lifecycle.svg){ style="--drawing-width: 98rem" }
+</div>
 
 **Figure 1** One op, from class definition to the end of a call.
 

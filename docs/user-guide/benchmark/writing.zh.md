@@ -138,7 +138,9 @@ vendor = bench.Implementation(
 
 ## compare() 的执行过程 {#compare}
 
-![compare() 的执行顺序](img/execution.svg)
+<div class="diagram-scroll" markdown>
+![compare() 的执行顺序](img/execution.svg){ style="--drawing-width: 66rem" }
+</div>
 
 `compare()` 首先通过 binder 得到 TileOPs 实现，并把每个对比对象转换为 `bench.Implementation`，然后依次进行正确性校验和计时，最后聚合样本、计算 roofline，并写入报告。
 
@@ -207,7 +209,9 @@ case 的数据在首次访问时才创建，在测试结束后释放。因此 py
 
 ## 各层的分工 {#layers}
 
-![Benchmark 公开接口及其关系](img/interfaces.svg)
+<div class="diagram-scroll" markdown>
+![Benchmark 公开接口及其关系](img/interfaces.svg){ style="--drawing-width: 78rem" }
+</div>
 
 benchmark 用到的信息分布在几个层次中，各层负责的内容如下：
 

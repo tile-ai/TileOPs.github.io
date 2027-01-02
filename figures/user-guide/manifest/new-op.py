@@ -12,10 +12,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from _svg import DEV, SYS, Drawing, main  # noqa: E402
 
-WIDTH = 900
-DEV_X, DEV_W, DEV_BOX = 20, 410, 370      # the developer's lane, and a step in it
-SYS_X, SYS_W, SYS_BOX = 470, 410, 370
-GAP = 16                                   # between one step and the next
+WIDTH = 1360
+DEV_X, DEV_W, DEV_BOX = 20, 640, 600      # the developer's lane, and a step in it
+SYS_X, SYS_W, SYS_BOX = 700, 640, 600
+GAP = 36                                   # between one step and the next,
+                                           # enough for an arrowhead at each end
 LANE_TOP = 56
 
 
@@ -45,7 +46,7 @@ class Steps:
         if abs(ax - bx) < 1:
             self.d.edge([(ax, a.y2), (bx, b.y)])
         else:                      # a lane change: down, across the gap, then down
-            mid = (a.y2 + b.y) / 2
+            mid = a.y2 + 16
             self.d.edge([(ax, a.y2), (ax, mid), (bx, mid), (bx, b.y)])
 
 
@@ -57,94 +58,93 @@ def draw(lang: str) -> str:
 
     s = Steps(d)
     start_x = DEV_X + 20 + DEV_BOX / 2
-    d.terminal(start_x, 70)
-    d.edge([(start_x, 78), (start_x, 90)])
+    d.terminal(start_x, 62)
+    d.edge([(start_x, 70), (start_x, 90)])
 
-    s.add("dev", [L("写 spec，status 为 spec-only", "Write the spec with status spec-only")])
+    s.add("dev", [L("写 spec，status 为 spec-only", "Write the spec, status spec-only")])
     s.add("sys", [
-        L("validator 静态检查签名，", "The validator checks the signature"),
-        L("并实例化每一条 workload 行", "statically and instantiates every"),
-        L("", "workload row"),
+        L("validator 静态检查签名，", "Validator: check the signature statically,"),
+        L("实例化每一条 workload 行", "instantiate every workload row"),
     ])
     s.add("dev", [
-        L("写 call spec、kernel 接口与它的实现：", "Write the call spec, the kernel interface"),
-        L("按需覆盖 entry_for，声明 devices、", "and its implementations: override entry_for"),
-        L("supported_archs、refusal、", "where needed, and declare devices,"),
-        L("preferred_over 或 general", "supported_archs, refusal, preferred_over"),
-        L("", "or general"),
+        L("写 call spec、kernel 接口与它的实现", "Write the call spec, the kernel interface"),
+        L("声明 devices、supported_archs、refusal、", "and its implementations; declare devices,"),
+        L("preferred_over 或 general，按需覆盖 entry_for",
+          "supported_archs, refusal, preferred_over or general"),
     ])
     s.add("dev", [
-        L("写 Op 类（__init__、interfaces、", "Write the Op class (__init__, interfaces,"),
-        L("forward 与 docstring），在实现包与", "forward and docstring), and export it"),
-        L("tileops.<family> 中导出", "from its package and tileops.<family>"),
+        L("写 Op 类：__init__、interfaces、forward、docstring",
+          "Write the Op class: __init__, interfaces, forward, docstring"),
+        L("在实现包与 tileops.<family> 中导出",
+          "Export it from its package and tileops.<family>"),
     ])
     s.add("dev", [
-        L("把实现注册到 kernel 包对应", "Register each implementation in the kernel"),
-        L("family 的 registry.py", "package's registry.py for the family"),
+        L("把实现注册到 kernel 包该 family 的 registry.py",
+          "Register the implementations in the kernel package's registry.py"),
     ])
     s.add("sys", [
-        L("由签名生成调用检查、shape 推导、", "Generate the call checks, shape inference,"),
-        L("dtype 检查与 eval_roofline；", "dtype checks and eval_roofline from the"),
-        L("类没有 composition 时，还生成", "signature, and for a class with no"),
-        L("编译边界算子与 fake/meta", "composition, the compile-boundary"),
-        L("", "operator and fake/meta"),
+        L("由签名生成：调用检查、shape 推导、dtype 检查、eval_roofline",
+          "From the signature: call checks, shape inference, dtype checks, eval_roofline"),
+        L("没有 composition 的类，还生成编译边界算子与 fake/meta",
+          "No composition: also the compile-boundary operator and fake/meta"),
     ])
     s.add("dev", [L("在 workloads/ 写 ref_program", "Write ref_program in workloads/")])
     s.add("dev", [
-        L("在 tests/ops/ 写正确性测试：", "Write correctness tests in tests/ops/:"),
-        L("默认 BUILTIN target，设备取自", "BUILTIN target by default, device from"),
-        L("run_device()，按需标记", "run_device(), marked in_tree_kernels"),
-        L("in_tree_kernels 或 cuda_only", "or cuda_only where needed"),
+        L("在 tests/ops/ 写正确性测试：BUILTIN target，设备取自 run_device()",
+          "Correctness tests in tests/ops/: BUILTIN target, device from run_device()"),
+        L("按需标记 in_tree_kernels 或 cuda_only",
+          "Mark in_tree_kernels or cuda_only where needed"),
     ])
     s.add("dev", [
-        L("在 benchmarks/ops/ 写 benchmark 函数：", "Write the benchmark function in"),
-        L("case 取自 bench.cases，给出对比实现，", "benchmarks/ops/: cases from bench.cases,"),
-        L("并在 workloads/calls/ 加一条", "and the implementations to compare,"),
-        L("call workload", "add a call workload in workloads/calls/"),
+        L("在 benchmarks/ops/ 写 benchmark 函数：case 取自 bench.cases",
+          "Benchmark function in benchmarks/ops/: cases from bench.cases"),
+        L("给出对比实现，在 workloads/calls/ 加一条 call workload",
+          "Add the implementations to compare, and a call workload"),
     ])
     s.add("dev", [L("把 status 改为 implemented", "Set status to implemented")])
     ci = s.add("sys", [
-        L("CI：validator 按 spec 检查代码，", "CI: the validator checks code against"),
-        L("然后在 GPU 上跑 manifest 测试", "the spec, then manifest tests and"),
-        L("与正确性测试", "correctness tests on a GPU"),
+        L("CI：validator 按 spec 检查代码", "CI: the validator checks code against the spec"),
+        L("在 GPU 上跑 manifest 测试与正确性测试",
+          "Manifest tests and correctness tests on a GPU"),
     ])
 
     # The loop: CI refuses, the developer fixes the implementation, CI runs again.
     dec_y = s.y + 4
-    dec = d.decision("check", SYS_X + 65, dec_y, 320, 82, L("检查通过？", "Checks pass?"))
+    dec = d.decision("check", ci.x + ci.w / 2 - 160, dec_y, 320, 82,
+                     L("检查通过？", "Checks pass?"))
     d.edge([(ci.x + ci.w / 2, ci.y2), (dec.x + dec.w / 2, dec.y)])
 
-    fix = d.node("fix", DEV_X + 20, dec.y2 + 30, DEV_BOX,
+    fix = d.node("fix", DEV_X + 20, dec.y2 + 40, DEV_BOX,
                  [L("修实现，不改 spec", "Fix the implementation, not the spec")],
                  fill=DEV, align="start")
-    again = d.node("again", SYS_X + 20, fix.y2 + 22, SYS_BOX,
+    again = d.node("again", SYS_X + 20, fix.y2 + 40, SYS_BOX,
                    [L("CI 再检查一次", "CI checks again")], fill=SYS, align="start")
     d.edge([(dec.x, dec.y + 41), (fix.x + fix.w / 2, dec.y + 41),
             (fix.x + fix.w / 2, fix.y)], label=L("否", "no"), at=0, dx=-16, dy=-8,
            anchor="end")
-    d.edge([(fix.x + fix.w / 2, fix.y2), (fix.x + fix.w / 2, fix.y2 + 11),
-            (again.x + again.w / 2, fix.y2 + 11), (again.x + again.w / 2, again.y)])
-    rail = WIDTH - 24
-    d.edge([(again.x2, again.y + 22), (rail, again.y + 22), (rail, ci.y - 13),
-            (ci.x + ci.w / 2, ci.y - 13), (ci.x + ci.w / 2, ci.y)])
+    d.edge([(fix.x + fix.w / 2, fix.y2), (fix.x + fix.w / 2, fix.y2 + 18),
+            (again.x + again.w / 2, fix.y2 + 18), (again.x + again.w / 2, again.y)])
+    rail = WIDTH - 14
+    d.edge([(again.x2, again.y + 22), (rail, again.y + 22),
+            (rail, ci.y + ci.h / 2), (ci.x2, ci.y + ci.h / 2)])
 
     # And the path a passing change takes, down the gap between the lanes.
     lane_gap = (DEV_X + DEV_W + SYS_X) / 2
-    merge_y = again.y2 + 32
-    d.edge([(dec.x + dec.w / 2, dec.y2), (dec.x + dec.w / 2, dec.y2 + 15),
-            (lane_gap, dec.y2 + 15), (lane_gap, merge_y - 10),
-            (SYS_X + 20 + SYS_BOX / 2, merge_y - 10),
-            (SYS_X + 20 + SYS_BOX / 2, merge_y)], label=L("是", "yes"), at=0, dx=8, dy=-4)
+    merge_y = again.y2 + 46
+    d.edge([(dec.x + dec.w / 2, dec.y2), (dec.x + dec.w / 2, dec.y2 + 20),
+            (lane_gap, dec.y2 + 20), (lane_gap, merge_y - 24),
+            (SYS_X + 20 + SYS_BOX / 2, merge_y - 24),
+            (SYS_X + 20 + SYS_BOX / 2, merge_y)], label=L("是", "yes"), at=0, dx=8, dy=-6)
 
     s.y, s.last = merge_y, None
     s.add("sys", [L("合入 main", "Merge into main")])
     s.add("sys", [
-        L("nightly 按 case id 跑 benchmark，", "Nightly runs the benchmarks by case id"),
-        L("并检查每个调用都被测到", "and checks every call is measured"),
+        L("nightly 按 case id 跑 benchmark，检查每个调用都被测到",
+          "Nightly runs the benchmarks by case id, every call measured"),
     ])
     last = s.add("sys", [
-        L("roofline 工具算出效率，", "The roofline tool computes efficiency,"),
-        L("文档站随之更新", "and the docs site updates"),
+        L("roofline 工具算出效率，文档站随之更新",
+          "The roofline tool computes efficiency; the docs site updates"),
     ])
     d.edge([(last.x + last.w / 2, last.y2), (last.x + last.w / 2, last.y2 + 22)])
     d.terminal(last.x + last.w / 2, last.y2 + 34, stop=True)

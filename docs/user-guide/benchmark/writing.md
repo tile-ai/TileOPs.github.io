@@ -169,7 +169,9 @@ is a failed check, not a semantic difference.
 
 ## Inside compare() {#compare}
 
-![The order bench.Runner.compare() runs in](img/execution.svg)
+<div class="diagram-scroll" markdown>
+![The order bench.Runner.compare() runs in](img/execution.svg){ style="--drawing-width: 66rem" }
+</div>
 
 `compare()` gets the TileOPs implementation from the binder and converts each comparison
 implementation to a `bench.Implementation`. It then checks correctness, times the
@@ -267,7 +269,9 @@ correspond to the same case.
 
 ## Who owns what {#layers}
 
-![Benchmark public interfaces and their relations](img/interfaces.svg)
+<div class="diagram-scroll" markdown>
+![Benchmark public interfaces and their relations](img/interfaces.svg){ style="--drawing-width: 78rem" }
+</div>
 
 The information used by a benchmark comes from several layers:
 

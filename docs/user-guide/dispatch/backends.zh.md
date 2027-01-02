@@ -4,7 +4,9 @@
 
 ## 1. target 与 in-tree 实现各自服务的范围 {#choose}
 
-![target 与 in-tree 实现服务的范围](img/extension.svg)
+<div class="diagram-scroll" markdown>
+![target 与 in-tree 实现服务的范围](img/extension.svg){ style="--drawing-width: 35rem" }
+</div>
 
 **图 1** target 与 in-tree 实现各自服务的范围。青色为系统提供的部分，紫色为 TileOPs 开发者编写的部分，绿色为 backend 提供的部分。
 

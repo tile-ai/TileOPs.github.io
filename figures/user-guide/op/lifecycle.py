@@ -1,9 +1,7 @@
 """Draw lifecycle.svg: one op from class definition to the end of a call.
 
-A sequence figure. Participants are columns; messages run down the page in order, and
-a frame (alt, opt, break) is a box drawn behind the messages it covers. The four phase
-dividers are the figure's spine. Run it as ``lifecycle.py <zh|en> <out.svg>``; render.sh
-does both.
+A sequence figure drawn with the primitives in _svg.py. Run it as
+``lifecycle.py <zh|en> <out.svg>``; render.sh does both.
 """
 
 import sys
@@ -11,164 +9,23 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from _svg import (  # noqa: E402
-    KERNEL,
-    LINE,
-    OP,
-    PLAN,
-    SUB,
-    TITLE_INK,
-    Drawing,
-    esc,
-    main,
-    text_width,
-)
+from _svg import KERNEL, OP, PLAN, Drawing, Seq, main  # noqa: E402
 
 WIDTH = 1960
-TOP = 70                 # below the title, where the participant heads sit
-HEAD_H = 46
-ROW = 18                 # a line of message text
-MSG_GAP = 16             # between one message and the next
-FRAME_PAD = 12
-SELF_W = 34              # how far a self-message loops out to the right
 
 COLS = [
-    # key, x, fill, label lines
-    ("caller", 70, None, ("Caller",)),
-    ("sub", 250, OP, ("op subclass",)),
-    ("base", 520, OP, ("Op base class",)),
-    ("plan", 800, PLAN, ("_SignaturePlan",)),
-    ("cb", 1010, PLAN, ("_CompileBoundary",)),
-    ("cop", 1200, PLAN, ("custom op",)),
-    ("child", 1380, OP, ("sub-op",)),
-    ("kern", 1600, KERNEL, ("kernel implementation", "class · entry")),
-    ("tk", 1860, KERNEL, ("target's kernel",)),
+    # key, x, fill, label lines; the Chinese labels are beside them
+    ("caller", 70, None, ("Caller",), ("调用方",)),
+    ("sub", 250, OP, ("op subclass",), ("op 子类",)),
+    ("base", 520, OP, ("Op base class",), ("Op 基类",)),
+    ("plan", 800, PLAN, ("_SignaturePlan",), ("_SignaturePlan",)),
+    ("cb", 1010, PLAN, ("_CompileBoundary",), ("_CompileBoundary",)),
+    ("cop", 1200, PLAN, ("custom op",), ("custom op",)),
+    ("child", 1380, OP, ("sub-op",), ("子 op",)),
+    ("kern", 1600, KERNEL, ("kernel implementation", "class · entry"),
+     ("kernel 实现类 · entry",)),
+    ("tk", 1860, KERNEL, ("target's kernel",), ("target 的 kernel",)),
 ]
-ZH = {
-    "caller": ("调用方",), "sub": ("op 子类",), "base": ("Op 基类",),
-    "plan": ("_SignaturePlan",), "cb": ("_CompileBoundary",), "cop": ("custom op",),
-    "child": ("子 op",), "kern": ("kernel 实现类 · entry",), "tk": ("target 的 kernel",),
-}
-
-
-class Seq:
-    """Places messages down the page, and the frames that group them."""
-
-    def __init__(self, d):
-        self.d = d
-        self.x = {key: x for key, x, _, _ in COLS}
-        self.y = TOP + HEAD_H + 26
-        self.frames: list[str] = []
-        self.stack: list[dict] = []
-
-    # --- messages -------------------------------------------------------
-
-    def msg(self, a, b, lines=(), *, dashed=False):
-        lines = [ln for ln in lines if ln]
-        x1, x2 = self.x[a], self.x[b]
-        self.y += ROW * len(lines)
-        for i, ln in enumerate(lines):
-            self.d.text(min(x1, x2) + 10, self.y - ROW * (len(lines) - i) + 4, ln,
-                        size=13, fill=SUB)
-        dash = ' stroke-dasharray="6,4"' if dashed else ""
-        self.d.parts.append(
-            f'<path d="M{x1:.1f},{self.y + 8:.1f} L{x2:.1f},{self.y + 8:.1f}" '
-            f'stroke="{LINE}" stroke-width="1.3"{dash} marker-end="url(#arrow)"/>'
-        )
-        self.y += MSG_GAP + 8
-
-    def self_msg(self, a, lines):
-        """A message an object sends itself: a small loop, text to its right."""
-        lines = [ln for ln in lines if ln]
-        x = self.x[a]
-        top = self.y + 4
-        bottom = top + max(18, ROW * len(lines) - 4)
-        self.d.parts.append(
-            f'<path d="M{x:.1f},{top:.1f} L{x + SELF_W:.1f},{top:.1f} '
-            f'L{x + SELF_W:.1f},{bottom:.1f} L{x + 2:.1f},{bottom:.1f}" fill="none" '
-            f'stroke="{LINE}" stroke-width="1.3" marker-end="url(#arrow)"/>'
-        )
-        for i, ln in enumerate(lines):
-            tx = x + SELF_W + 10
-            # The mask hides the lifelines the text crosses. text_width is an upper
-            # bound, so it is taken in a little; a few pixels of dotted line showing
-            # beats a white bar stretching past the words on a frame's grey.
-            w = text_width(ln, 13) * 0.92
-            self.d.parts.append(
-                f'<rect x="{tx - 3:.1f}" y="{top + ROW * i - 9:.1f}" width="{w + 6:.1f}" '
-                f'height="17" fill="#FFFFFF" fill-opacity="0.92"/>'
-            )
-            self.d.text(tx, top + ROW * i + 4, ln, size=13, fill=SUB)
-        self.y = max(bottom, top + ROW * len(lines)) + MSG_GAP
-
-    def note(self, a, lines):
-        """A note pinned beside a participant."""
-        x = self.x[a] + 16
-        w = max(text_width(ln, 12) for ln in lines) + 20
-        h = ROW * len(lines) + 12
-        self.d.parts.append(
-            f'<path d="M{x:.1f},{self.y:.1f} h{w - 10:.1f} l10,10 v{h - 10:.1f} '
-            f'H{x:.1f} Z" fill="#FFFDF2" stroke="#D9C68A" stroke-width="1.1"/>'
-        )
-        for i, ln in enumerate(lines):
-            self.d.text(x + 10, self.y + 17 + ROW * i, ln, size=12, fill=SUB)
-        self.y += h + MSG_GAP
-
-    def divider(self, label):
-        self.y += 14
-        w = text_width(label, 16, bold=True) + 40
-        x = (WIDTH - w) / 2
-        self.d.parts.append(
-            f'<line x1="30" y1="{self.y + 12:.1f}" x2="{WIDTH - 30}" '
-            f'y2="{self.y + 12:.1f}" stroke="{LINE}" stroke-width="1.2"/>'
-            f'<rect x="{x:.1f}" y="{self.y:.1f}" width="{w:.1f}" height="26" rx="4" '
-            f'fill="#CBD5E6" stroke="{LINE}" stroke-width="1.2"/>'
-        )
-        self.d.text(WIDTH / 2, self.y + 18, label, size=15, weight="bold",
-                    fill=TITLE_INK, anchor="middle")
-        self.y += 26 + 20
-
-    # --- frames ---------------------------------------------------------
-
-    def open(self, kind, label, left=None, right=None):
-        self.y += 6
-        self.stack.append({"kind": kind, "label": label, "top": self.y,
-                           "left": left, "right": right, "else_ys": []})
-        self.y += 24
-
-    def alt_else(self, label):
-        f = self.stack[-1]
-        self.y += 6
-        f["else_ys"].append((self.y, label))
-        self.y += 22
-
-    def close(self):
-        f = self.stack.pop()
-        self.y += FRAME_PAD
-        x1 = self.x.get(f["left"], 0) - 40 if f["left"] else 40
-        x2 = self.x.get(f["right"], 0) + 40 if f["right"] else WIDTH - 40
-        top, bottom = f["top"], self.y
-        tab_w = text_width(f["label"], 12) + text_width(f["kind"], 12, True) + 30
-        parts = [
-            f'<rect x="{x1:.1f}" y="{top:.1f}" width="{x2 - x1:.1f}" '
-            f'height="{bottom - top:.1f}" rx="3" fill="#F1F5F9" fill-opacity="0.55" '
-            f'stroke="#94A3B8" stroke-width="1.1"/>',
-            f'<path d="M{x1:.1f},{top:.1f} h{tab_w:.1f} l8,16 v2 H{x1:.1f} Z" '
-            f'fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.1"/>',
-            f'<text x="{x1 + 9:.1f}" y="{top + 14:.1f}" font-size="12" '
-            f'font-weight="bold" fill="{TITLE_INK}">{esc(f["kind"])}</text>',
-            f'<text x="{x1 + 13 + text_width(f["kind"], 12, True):.1f}" '
-            f'y="{top + 14:.1f}" font-size="12" fill="{SUB}">{esc(f["label"])}</text>',
-        ]
-        for ey, elabel in f["else_ys"]:
-            parts.append(
-                f'<line x1="{x1:.1f}" y1="{ey:.1f}" x2="{x2:.1f}" y2="{ey:.1f}" '
-                f'stroke="#94A3B8" stroke-width="1.1" stroke-dasharray="5,4"/>'
-                f'<text x="{x1 + 9:.1f}" y="{ey + 16:.1f}" font-size="12" '
-                f'fill="{SUB}">[{esc(elabel)}]</text>'
-            )
-        self.frames.extend(parts)
-        self.y += 6
 
 
 def body(s, d):
@@ -384,30 +241,10 @@ def draw(lang: str) -> str:
     d = Drawing(WIDTH, lang)
     d.title(d.L("一个 op：从类定义到一次调用结束",
                 "One op from class definition to the end of a call"))
-    s = Seq(d)
+    cols = [(k, x, fill, zh if lang == "zh" else en) for k, x, fill, en, zh in COLS]
+    s = Seq(d, cols)
     body(s, d)
-    height = s.y + 40
-
-    heads = []
-    for key, x, fill, label in COLS:
-        lines = ZH[key] if lang == "zh" else label
-        w = max(text_width(ln, 14, bold=True) for ln in lines) + 32
-        hx, hy = x - w / 2, TOP
-        heads.append(
-            f'<line x1="{x}" y1="{hy + HEAD_H}" x2="{x}" y2="{height - 24:.0f}" '
-            f'stroke="#94A3B8" stroke-width="1.1" stroke-dasharray="4,5"/>'
-            f'<rect x="{hx:.1f}" y="{hy}" width="{w:.1f}" height="{HEAD_H}" rx="4" '
-            f'fill="{fill or "#FFFFFF"}" stroke="#64748B" stroke-width="1.4"/>'
-        )
-        for i, ln in enumerate(lines):
-            ty = hy + (28 if len(lines) == 1 else 20 + 17 * i)
-            heads.append(
-                f'<text x="{x}" y="{ty}" font-size="14" font-weight="bold" '
-                f'fill="{TITLE_INK}" text-anchor="middle">{esc(ln)}</text>'
-            )
-    d.parts[:0] = s.frames
-    d.parts[:0] = heads
-    return d.render(height)
+    return s.finish()
 
 
 if __name__ == "__main__":

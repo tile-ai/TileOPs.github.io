@@ -2458,7 +2458,14 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   overflow-x: auto;
 }
 
-.md-typeset .diagram-scroll > svg {
+.md-typeset .diagram-scroll > p {
+  margin: 0;
+}
+
+/* A Markdown image inside the scroller arrives wrapped in a paragraph, so this
+ * reaches the img by descent rather than as a direct child. */
+.md-typeset .diagram-scroll > svg,
+.md-typeset .diagram-scroll img {
   display: block;
   width: var(--drawing-width);
   max-width: none;

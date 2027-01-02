@@ -29,6 +29,7 @@ LINE = "#64748B"
 ACCENT = "#6B5FA0"
 GENERATED = "#2563EB"
 ABSTRACT = "#DC2626"
+USED = "#B4232C"      # a member a benchmark file names directly
 
 # A box's fill names what kind of thing it is; the border is the fill two steps darker.
 # The first four are the class figures'; the last three say who wrote the thing drawn,
@@ -40,8 +41,12 @@ KERNEL = "#EEF2E6"
 DEV = "#EFE9FA"       # written by a TileOPs developer
 SYS = "#E2F6F8"       # provided by the system
 EXT = "#E8F6EA"       # provided by a backend, or published
+API = "#EEF1FC"       # the public benchmark API
+INTERNAL = "#F5F7FB"  # a framework-internal type
+DOMAIN = "#F2FAFB"    # a TileOPs op
 BORDER = {OP: "#64748B", PLAN: "#7C92AE", DATA: "#C89B55", KERNEL: "#8AA06A",
-          DEV: "#8E6CCF", SYS: "#3AA9B8", EXT: "#6DBA7A"}
+          DEV: "#8E6CCF", SYS: "#3AA9B8", EXT: "#6DBA7A",
+          API: "#7C8AC4", INTERNAL: "#7381A6", DOMAIN: "#4D8793"}
 GROUP_FILL = "#FBFAFE"
 GROUP_LINE = "#CFC6E6"
 GROUP_INK = "#4A2C8F"
@@ -50,6 +55,7 @@ ROW = 19          # a line of text inside a box
 PAD_X = 12        # from a box's border to its text
 HEAD = 27         # the title row of a box
 SECTION = 24      # a section heading row inside a box
+MIN_SEGMENT = 16  # the shortest run an edge may have at either end
 
 
 def text_width(s: str, size: float, bold: bool = False) -> float:
@@ -312,6 +318,19 @@ class Drawing:
                 if p.x < q.x2 and q.x < p.x2 and p.y < q.y2 and q.y < p.y2:
                     bad.append(f"boxes {a!r} and {b!r} overlap")
 
+        # An arrowhead is about 9 units long. A final segment shorter than that puts
+        # the head back inside the bend before it, and the two read as one smear.
+        for pts in self.edges:
+            if len(pts) >= 2:
+                (x1, y1), (x2, y2) = pts[-2], pts[-1]
+                if abs(x2 - x1) + abs(y2 - y1) < MIN_SEGMENT:
+                    bad.append(f"the arrow of the edge ending at {pts[-1]} has only "
+                               f"{abs(x2 - x1) + abs(y2 - y1):.0f} units to itself")
+                (x1, y1), (x2, y2) = pts[0], pts[1]
+                if abs(x2 - x1) + abs(y2 - y1) < MIN_SEGMENT:
+                    bad.append(f"the edge from {pts[0]} turns after "
+                               f"{abs(x2 - x1) + abs(y2 - y1):.0f} units")
+
         for pts in self.edges:
             ends = [pts[0], pts[-1]]
             for key, b in self.boxes.items():
@@ -352,6 +371,236 @@ class Drawing:
             f'{defs}<rect width="{self.width}" height="{height:g}" fill="#FFFFFF"/>'
         )
         return head + "".join(self.parts) + "</svg>\n"
+
+
+MSG_ROW = 18        # a line of message text in a sequence figure
+MSG_GAP = 16        # between one message and the next
+SELF_W = 34         # how far a self-message loops out to the right
+HEAD_H = 46         # a participant's head
+SEQ_TOP = 74        # where the heads sit, below the title
+
+
+class Seq:
+    """A sequence figure: participant columns, messages down the page, frames.
+
+    ``cols`` is ``(key, x, fill, lines)`` per participant, already in the language
+    being drawn. Everything a figure places is in page order, so a script reads like
+    the exchange it draws; the heads, the frames and the activation bars are collected
+    and put behind the messages by ``finish``.
+    """
+
+    def __init__(self, d: Drawing, cols, *, top=SEQ_TOP):
+        self.d = d
+        self.cols = list(cols)
+        self.x = {key: x for key, x, _, _ in self.cols}
+        self.top = top
+        self.y = top + HEAD_H + 26
+        self.frames: list[str] = []
+        self.bands: list[str] = []
+        self.acts: list[str] = []
+        self.stack: list[dict] = []
+        self.active: dict[str, float] = {}
+
+    # --- messages -----------------------------------------------------------
+
+    def msg(self, a, b, lines=(), *, dashed=False):
+        lines = [ln for ln in lines if ln]
+        x1, x2 = self.x[a], self.x[b]
+        self.y += MSG_ROW * len(lines)
+        for i, ln in enumerate(lines):
+            self.d.text(min(x1, x2) + 10, self.y - MSG_ROW * (len(lines) - i) + 4, ln,
+                        size=13, fill=SUB)
+        dash = ' stroke-dasharray="6,4"' if dashed else ""
+        self.d.parts.append(
+            f'<path d="M{x1:.1f},{self.y + 8:.1f} L{x2:.1f},{self.y + 8:.1f}" '
+            f'stroke="{LINE}" stroke-width="1.3"{dash} marker-end="url(#arrow)"/>'
+        )
+        self.y += MSG_GAP + 8
+
+    def self_msg(self, a, lines):
+        """A message an object sends itself: a small loop, text to its right."""
+        lines = [ln for ln in lines if ln]
+        x = self.x[a]
+        top = self.y + 4
+        bottom = top + max(18, MSG_ROW * len(lines) - 4)
+        self.d.parts.append(
+            f'<path d="M{x:.1f},{top:.1f} L{x + SELF_W:.1f},{top:.1f} '
+            f'L{x + SELF_W:.1f},{bottom:.1f} L{x + 2:.1f},{bottom:.1f}" fill="none" '
+            f'stroke="{LINE}" stroke-width="1.3" marker-end="url(#arrow)"/>'
+        )
+        for i, ln in enumerate(lines):
+            tx = x + SELF_W + 10
+            # The mask hides the lifelines the text crosses. text_width is an upper
+            # bound, so it is taken in a little; a few pixels of dotted line showing
+            # beats a white bar stretching past the words on a frame's grey.
+            w = text_width(ln, 13) * 0.92
+            self.d.parts.append(
+                f'<rect x="{tx - 3:.1f}" y="{top + MSG_ROW * i - 9:.1f}" '
+                f'width="{w + 6:.1f}" height="17" fill="#FFFFFF" fill-opacity="0.92"/>'
+            )
+            self.d.text(tx, top + MSG_ROW * i + 4, ln, size=13, fill=SUB)
+        self.y = max(bottom, top + MSG_ROW * len(lines)) + MSG_GAP
+
+    def enter(self, b, lines=(), *, leave=False):
+        """A message from outside the figure, or back out to it."""
+        lines = [ln for ln in lines if ln]
+        x2 = self.x[b]
+        x1 = x2 - 90 if not leave else x2
+        if leave:
+            x1, x2 = x2, x2 + 90
+        self.y += MSG_ROW * len(lines)
+        for i, ln in enumerate(lines):
+            self.d.text(min(x1, x2) + 8, self.y - MSG_ROW * (len(lines) - i) + 4, ln,
+                        size=13, fill=SUB)
+        dash = ' stroke-dasharray="6,4"' if leave else ""
+        self.d.parts.append(
+            f'<path d="M{x1:.1f},{self.y + 8:.1f} L{x2:.1f},{self.y + 8:.1f}" '
+            f'stroke="{LINE}" stroke-width="1.3"{dash} marker-end="url(#arrow)"/>'
+            f'<line x1="{(x1 if not leave else x2):.1f}" y1="{self.y:.1f}" '
+            f'x2="{(x1 if not leave else x2):.1f}" y2="{self.y + 16:.1f}" '
+            f'stroke="{LINE}" stroke-width="1.6"/>'
+        )
+        self.y += MSG_GAP + 8
+
+    def note(self, a, lines):
+        """A note pinned beside a participant."""
+        x = self.x[a] + 16
+        w = max(text_width(ln, 12) for ln in lines) + 20
+        h = MSG_ROW * len(lines) + 12
+        self.d.parts.append(
+            f'<path d="M{x:.1f},{self.y:.1f} h{w - 10:.1f} l10,10 v{h - 10:.1f} '
+            f'H{x:.1f} Z" fill="#FFFDF2" stroke="#D9C68A" stroke-width="1.1"/>'
+        )
+        for i, ln in enumerate(lines):
+            self.d.text(x + 10, self.y + 17 + MSG_ROW * i, ln, size=12, fill=SUB)
+        self.y += h + MSG_GAP
+
+    def note_over(self, a, b, lines):
+        """A note spanning from one participant to another."""
+        x1, x2 = self.x[a] - 60, self.x[b] + 60
+        h = MSG_ROW * len(lines) + 14
+        self.d.parts.append(
+            f'<path d="M{x1:.1f},{self.y:.1f} h{x2 - x1 - 12:.1f} l12,12 '
+            f'v{h - 12:.1f} H{x1:.1f} Z" fill="#FBFAFE" stroke="#94A3B8" '
+            f'stroke-width="1.1"/>'
+        )
+        for i, ln in enumerate(lines):
+            self.d.text(x1 + 14, self.y + 18 + MSG_ROW * i, ln, size=12, fill=SUB)
+        self.y += h + MSG_GAP
+
+    def divider(self, label):
+        self.y += 14
+        w = text_width(label, 16, bold=True) + 40
+        x = (self.d.width - w) / 2
+        self.d.parts.append(
+            f'<line x1="30" y1="{self.y + 12:.1f}" x2="{self.d.width - 30}" '
+            f'y2="{self.y + 12:.1f}" stroke="{LINE}" stroke-width="1.2"/>'
+            f'<rect x="{x:.1f}" y="{self.y:.1f}" width="{w:.1f}" height="26" rx="4" '
+            f'fill="#CBD5E6" stroke="{LINE}" stroke-width="1.2"/>'
+        )
+        self.d.text(self.d.width / 2, self.y + 18, label, size=15, weight="bold",
+                    fill=TITLE_INK, anchor="middle")
+        self.y += 26 + 20
+
+    # --- activation ---------------------------------------------------------
+
+    def activate(self, key):
+        self.active[key] = self.y
+
+    def deactivate(self, key):
+        top = self.active.pop(key, None)
+        if top is None:
+            return
+        x = self.x[key]
+        self.acts.append(
+            f'<rect x="{x - 5:.1f}" y="{top:.1f}" width="10" '
+            f'height="{self.y - top:.1f}" fill="#FFFFFF" stroke="{LINE}" '
+            f'stroke-width="1.2"/>'
+        )
+
+    # --- frames -------------------------------------------------------------
+
+    def open(self, kind, label, left=None, right=None):
+        self.y += 6
+        self.stack.append({"kind": kind, "label": label, "top": self.y,
+                           "left": left, "right": right, "else_ys": []})
+        self.y += 24
+
+    def alt_else(self, label):
+        f = self.stack[-1]
+        self.y += 6
+        f["else_ys"].append((self.y, label))
+        self.y += 22
+
+    def close(self):
+        f = self.stack.pop()
+        self.y += 12
+        x1 = self.x.get(f["left"], 0) - 40 if f["left"] else 40
+        x2 = self.x.get(f["right"], 0) + 40 if f["right"] else self.d.width - 40
+        top, bottom = f["top"], self.y
+        tab_w = text_width(f["label"], 12) + text_width(f["kind"], 12, True) + 30
+        parts = [
+            f'<rect x="{x1:.1f}" y="{top:.1f}" width="{x2 - x1:.1f}" '
+            f'height="{bottom - top:.1f}" rx="3" fill="#F1F5F9" fill-opacity="0.55" '
+            f'stroke="#94A3B8" stroke-width="1.1"/>',
+            f'<path d="M{x1:.1f},{top:.1f} h{tab_w:.1f} l8,16 v2 H{x1:.1f} Z" '
+            f'fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.1"/>',
+            f'<text x="{x1 + 9:.1f}" y="{top + 14:.1f}" font-size="12" '
+            f'font-weight="bold" fill="{TITLE_INK}">{esc(f["kind"])}</text>',
+            f'<text x="{x1 + 13 + text_width(f["kind"], 12, True):.1f}" '
+            f'y="{top + 14:.1f}" font-size="12" fill="{SUB}">{esc(f["label"])}</text>',
+        ]
+        for ey, elabel in f["else_ys"]:
+            parts.append(
+                f'<line x1="{x1:.1f}" y1="{ey:.1f}" x2="{x2:.1f}" y2="{ey:.1f}" '
+                f'stroke="#94A3B8" stroke-width="1.1" stroke-dasharray="5,4"/>'
+                f'<text x="{x1 + 9:.1f}" y="{ey + 16:.1f}" font-size="12" '
+                f'fill="{SUB}">[{esc(elabel)}]</text>'
+            )
+        self.frames.extend(parts)
+        self.y += 6
+
+    # --- the heads, and the finished drawing --------------------------------
+
+    def band(self, keys, label, *, fill=GROUP_FILL):
+        """A band over the heads of `keys`, naming what they have in common."""
+        xs = [self.x[k] for k in keys]
+        x1, x2 = min(xs) - 78, max(xs) + 78
+        self.bands.append(
+            f'<rect x="{x1:.1f}" y="{self.top - 26:.1f}" width="{x2 - x1:.1f}" '
+            f'height="{HEAD_H + 34:.1f}" rx="6" fill="{fill}" stroke="{GROUP_LINE}" '
+            f'stroke-width="1.2"/>'
+            f'<text x="{(x1 + x2) / 2:.1f}" y="{self.top - 11:.1f}" font-size="12" '
+            f'font-weight="bold" fill="{GROUP_INK}" text-anchor="middle">'
+            f'{esc(label)}</text>'
+        )
+
+    def finish(self, pad=40) -> str:
+        height = self.y + pad
+        heads = []
+        for _key, x, fill, lines in self.cols:
+            w = max(text_width(ln, 14, bold=True) for ln in lines) + 32
+            heads.append(
+                f'<line x1="{x}" y1="{self.top + HEAD_H}" x2="{x}" '
+                f'y2="{height - 24:.0f}" stroke="#94A3B8" stroke-width="1.1" '
+                f'stroke-dasharray="4,5"/>'
+                f'<rect x="{x - w / 2:.1f}" y="{self.top}" width="{w:.1f}" '
+                f'height="{HEAD_H}" rx="4" fill="{fill or "#FFFFFF"}" '
+                f'stroke="#64748B" stroke-width="1.4"/>'
+            )
+            for i, ln in enumerate(lines):
+                ty = self.top + (28 if len(lines) == 1 else 20 + 17 * i)
+                heads.append(
+                    f'<text x="{x}" y="{ty}" font-size="14" font-weight="bold" '
+                    f'fill="{TITLE_INK}" text-anchor="middle">{esc(ln)}</text>'
+                )
+        # Bottom to top: the bands behind the heads, the heads and their lifelines,
+        # the frames, the activation bars, then the messages already in parts.
+        self.d.parts[:0] = self.acts
+        self.d.parts[:0] = self.frames
+        self.d.parts[:0] = heads
+        self.d.parts[:0] = self.bands
+        return self.d.render(height)
 
 
 def _on_border(p, b: Box, tol: float = 1.5) -> bool:

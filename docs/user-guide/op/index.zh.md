@@ -59,7 +59,9 @@ op 实例构造一次，调用多次：
 
 图 1 把三个阶段的关键步骤按时间顺序串起来，调用阶段分为执行与结束两段。
 
-![op 的生命周期时序](img/lifecycle.svg)
+<div class="diagram-scroll" markdown>
+![op 的生命周期时序](img/lifecycle.svg){ style="--drawing-width: 98rem" }
+</div>
 
 **图 1** 一个 op 从类定义到调用结束的时序。
 

@@ -28,7 +28,7 @@ from _svg import (  # noqa: E402
 WIDTH = 1580
 LEFT_X, LEFT_W = 30, 460        # the generated plan and the record of a call
 MID_X, MID_W = 530, 640         # Op
-RIGHT_X, RIGHT_W = 1210, 330    # one kernel and the interfaces it inherits
+RIGHT_X, RIGHT_W = 1222, 330    # one kernel and the interfaces it inherits
 CHANNEL = 1198                  # the gap the kernel's inheritance edge runs in
 
 
