@@ -33,6 +33,8 @@ TileOPs 的组件分为四层：
 ![TileOPs 的组件与调用关系](img/overview.svg){ style="--drawing-width: 35rem" }
 </div>
 
+**图 1** TileOPs 的组件与调用关系。紫色为开发者编写，青色为系统提供，绿色为发布。
+
 **表 1** 开发者编写的部分
 
 | No. | 部分 | 位置 | 内容 |
@@ -77,6 +79,8 @@ manifest 测试与 benchmark 所用的调用，包括形状、dtype 与输入张
 ![一次 op 调用的执行路径](img/call.svg){ style="--drawing-width: 78rem" }
 </div>
 
+**图 2** 一次 op 调用的执行路径，从构造到检查过的输出。
+
 - 构造阶段，生成的检查按 `type` 检查参数，并完成构造时已经可以求值的检查。
 - 调用阶段，生成的检查先确定输入、选择分支并推断 index，然后才调用开发者编写的实现；实现返回之后，再检查输出的数量、形状、dtype、设备与内存布局，并核对 `out` 与 `alias` 输出是否就是对应的张量对象。因此实现中不需要重复 spec 已经声明的检查。
 - 实现通过 `kernel_for(interface, call)` 取得要调用的 entry，其中 `call` 是返回 call spec 的函数；entry 通常就是一个 kernel。同一个 call spec 再次出现时，Op 基类只做一次查找；首次出现时，Op 基类在该 kernel 接口的实现中选出唯一一个，由它的 `entry_for(call)` 返回 build identity 与构建函数，在同一个 kernel 接口内，实现类、build identity 与 build target 都相同的 entry 只构造一次。选择规则见[调用与校验 2](calls.md#selection)。
@@ -93,6 +97,8 @@ manifest 测试与 benchmark 所用的调用，包括形状、dtype 与输入张
 <div class="diagram-scroll" markdown>
 ![新增一个 op 的流程](img/new-op.svg){ style="--drawing-width: 68rem" }
 </div>
+
+**图 3** 新增一个 op：开发者写什么，系统生成与检查什么，以及 CI 让未通过的改动走的回路。
 
 1. spec 以 `status: spec-only` 提交。此时 validator 只做静态检查，不要求代码存在。
 2. 开发者编写 kernel 与 op 类，并在实现所在的包（例如 `src/tileops/_ops/reduction/__init__.py`）与公开模块 `src/tileops/<family>.py` 中导出 op，两处的 `__all__` 都要包含它。op 类一旦存在，由签名生成的方法就会加入这个类。

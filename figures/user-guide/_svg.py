@@ -51,10 +51,10 @@ GROUP_FILL = "#FBFAFE"
 GROUP_LINE = "#CFC6E6"
 GROUP_INK = "#4A2C8F"
 
-ROW = 19          # a line of text inside a box
+ROW = 18          # a line of text inside a box
 PAD_X = 12        # from a box's border to its text
 HEAD = 27         # the title row of a box
-SECTION = 24      # a section heading row inside a box
+SECTION = 23      # a section heading row inside a box
 MIN_SEGMENT = 16  # the shortest run an edge may have at either end
 
 
@@ -457,8 +457,8 @@ class Drawing:
         return head + "".join(self.parts) + "</svg>\n"
 
 
-MSG_ROW = 18        # a line of message text in a sequence figure
-MSG_GAP = 16        # between one message and the next
+MSG_ROW = 17        # a line of message text in a sequence figure
+MSG_GAP = 11        # between one message and the next
 SELF_W = 34         # how far a self-message loops out to the right
 HEAD_H = 46         # a participant's head
 SEQ_TOP = 74        # where the heads sit, below the title
@@ -524,7 +524,7 @@ class Seq:
                          min(self.cap, self.d.width - (x + SELF_W + 10) - 16), 13)
         lines = [ln for ln in lines if ln]
         top = self.y + 4
-        bottom = top + max(18, MSG_ROW * len(lines) - 4)
+        bottom = top + max(16, MSG_ROW * len(lines) - 4)
         self.d.parts.append(
             f'<path d="M{x:.1f},{top:.1f} L{x + SELF_W:.1f},{top:.1f} '
             f'L{x + SELF_W:.1f},{bottom:.1f} L{x + 2:.1f},{bottom:.1f}" fill="none" '
@@ -595,7 +595,7 @@ class Seq:
         self.y += h + MSG_GAP
 
     def divider(self, label):
-        self.y += 14
+        self.y += 10
         w = text_width(label, 16, bold=True) + 40
         x = (self.d.width - w) / 2
         self.d.parts.append(
@@ -606,7 +606,7 @@ class Seq:
         )
         self.d.text(self.d.width / 2, self.y + 18, label, size=15, weight="bold",
                     fill=TITLE_INK, anchor="middle")
-        self.y += 26 + 20
+        self.y += 26 + 14
 
     # --- activation ---------------------------------------------------------
 
@@ -627,20 +627,20 @@ class Seq:
     # --- frames -------------------------------------------------------------
 
     def open(self, kind, label, left=None, right=None):
-        self.y += 6
+        self.y += 4
         self.stack.append({"kind": kind, "label": label, "top": self.y,
                            "left": left, "right": right, "else_ys": []})
-        self.y += 24
+        self.y += 21
 
     def alt_else(self, label):
         f = self.stack[-1]
-        self.y += 6
+        self.y += 4
         f["else_ys"].append((self.y, label))
-        self.y += 22
+        self.y += 20
 
     def close(self):
         f = self.stack.pop()
-        self.y += 12
+        self.y += 9
         x1 = self.x.get(f["left"], 0) - 40 if f["left"] else 40
         x2 = self.x.get(f["right"], 0) + 40 if f["right"] else self.d.width - 40
         top, bottom = f["top"], self.y
@@ -671,7 +671,7 @@ class Seq:
                 f'<text x="{x1 + 11:.1f}" y="{ey + 16:.1f}" font-size="12" '
                 f'fill="{SUB}">{esc(elabel)}</text>'
             )
-        self.y += 6
+        self.y += 4
 
     # --- the heads, and the finished drawing --------------------------------
 

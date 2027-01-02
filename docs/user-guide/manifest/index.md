@@ -33,6 +33,8 @@ In the figure below, purple components are written by the developer, cyan compon
 ![Components of TileOPs and how they call each other](img/overview.svg){ style="--drawing-width: 35rem" }
 </div>
 
+**Figure 1** The components of TileOPs and how they call each other. Purple is written by the developer, cyan is provided by the system, and green is published.
+
 **Table 1** Parts written by the developer
 
 | No. | Part | Location | Contents |
@@ -77,6 +79,8 @@ An op call has two phases: construction and call. In the figure below, cyan part
 ![The execution path of one op call](img/call.svg){ style="--drawing-width: 78rem" }
 </div>
 
+**Figure 2** The path of one op call, from the constructor to the checked outputs.
+
 - In the construction phase, the generated checks check the parameters against their `type`, and run the checks that can already be evaluated at construction.
 - In the call phase, the generated checks first determine the inputs, select the branch and infer the indices, and only then call the implementation written by the developer. After the implementation returns, they check the number, shape, dtype, device and memory layout of the outputs, and verify that `out` and `alias` outputs are the corresponding tensor objects. The implementation therefore does not repeat checks the spec already declares.
 - The implementation obtains the entry to call through `kernel_for(interface, call)`, where `call` is a function that returns the call spec; the entry is usually a single kernel. The Op base class looks up each distinct call spec only once. When a call spec first appears, the Op base class selects exactly one of the kernel interface's implementations, whose `entry_for(call)` returns the build identity and the factory. Within one kernel interface, an entry with the same implementation class, build identity and build target is constructed only once. The selection rules are in [Calls and validation § 2](calls.md#selection).
@@ -93,6 +97,8 @@ The left side of the figure below shows the developer's steps; the right side sh
 <div class="diagram-scroll" markdown>
 ![Workflow for adding an op](img/new-op.svg){ style="--drawing-width: 68rem" }
 </div>
+
+**Figure 3** Adding an op: what the developer writes, what the system generates and checks, and the loop CI puts a failing change through.
 
 1. The spec is committed with `status: spec-only`. At this point the validator runs only static checks and does not require the code to exist.
 2. The developer writes the kernel and the op class, and exports the op from the package that holds the implementation (for example `src/tileops/_ops/reduction/__init__.py`) and from the public module `src/tileops/<family>.py`; the `__all__` of both must include it. As soon as the op class exists, the methods generated from the signature are added to it.

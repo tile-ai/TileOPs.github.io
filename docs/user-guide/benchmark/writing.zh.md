@@ -14,6 +14,8 @@ bench.Runner(op, case).compare(implementations)
 
 `compare()` 会先按 workload 声明的规则校验每个实现，校验通过之后才开始计时，最后为每个实现在报告中写一行结果。这里涉及的四个公开接口都定义在 [`benchmarks/api.py`](https://github.com/tile-ai/TileOPs/blob/main/benchmarks/api.py) 中：
 
+**表 1** benchmark 的公开接口
+
 | 接口 | 类型 | 作用 |
 | --- | --- | --- |
 | `bench.cases(Op)` | 函数 | 把 op 的 manifest workload 行展开为一组 `bench.Case` |
@@ -76,6 +78,8 @@ WORKLOADS = {
 ```
 
 benchmark 默认以 workload 的 `gen_inputs()` 调用 op。需要更多设置的 op 在 [`benchmarks/_cases.py`](https://github.com/tile-ai/TileOPs/blob/main/benchmarks/_cases.py) 的 `ENTRIES` 中添加一个 `Entry`：
+
+**表 2** case `Entry` 的参数
 
 | 参数 | 默认 | 何时需要填写 |
 | --- | --- | --- |
@@ -142,6 +146,8 @@ vendor = bench.Implementation(
 ![compare() 的执行顺序](img/execution.svg){ style="--drawing-width: 66rem" }
 </div>
 
+**图 1** `bench.Runner.compare()` 的执行顺序：先校验每个实现，再计时。
+
 `compare()` 首先通过 binder 得到 TileOPs 实现，并把每个对比对象转换为 `bench.Implementation`，然后依次进行正确性校验和计时，最后聚合样本、计算 roofline，并写入报告。
 
 ### 正确性校验 {#verify}
@@ -157,6 +163,8 @@ cuBLAS      ↔ case.reference
 每个实现执行之前先调用它的 `reset`，执行之后还会检查共享输入是否被改写。任何一个实现校验失败，都会抛出异常，这次比较不再进入计时。
 
 比较的方式由 workload 的 `verification()` 声明，定义在 [`workloads/numerics.py`](https://github.com/tile-ai/TileOPs/blob/main/workloads/numerics.py) 中。并不是每个 case 都能做数值比较，校验的结果会体现在报告上：
+
+**表 3** 各 verification 声明在报告中的含义
 
 | 声明 | 校验方式 | 报告 |
 | --- | --- | --- |
@@ -194,6 +202,8 @@ reset → flush L2 → timed run(*args)
 
 一个 `bench.Case` 完整描述了一次 benchmark：
 
+**表 4** `bench.Case` 的属性
+
 | 属性 | 含义 |
 | --- | --- |
 | `id` | 稳定的用例标识，用于 pytest 与报告 |
@@ -213,7 +223,11 @@ case 的数据在首次访问时才创建，在测试结束后释放。因此 py
 ![Benchmark 公开接口及其关系](img/interfaces.svg){ style="--drawing-width: 78rem" }
 </div>
 
+**图 2** benchmark 公开接口及其关系。红色成员由 benchmark 文件直接使用。
+
 benchmark 用到的信息分布在几个层次中，各层负责的内容如下：
+
+**表 5** benchmark 的信息来自哪一层
 
 | 层 | 负责的内容 |
 | --- | --- |

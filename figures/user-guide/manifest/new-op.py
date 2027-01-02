@@ -15,7 +15,7 @@ from _svg import DEV, SYS, Drawing, main  # noqa: E402
 WIDTH = 700
 DEV_X, DEV_W, DEV_BOX = 10, 320, 292      # the developer's lane, and a step in it
 SYS_X, SYS_W, SYS_BOX = 360, 320, 292
-GAP = 36                                   # between one step and the next,
+GAP = 32                                   # between one step and the next,
                                            # enough for an arrowhead at each end
 LANE_TOP = 56
 
@@ -33,7 +33,7 @@ class Steps:
         x, w = (DEV_X + 20, DEV_BOX) if lane == "dev" else (SYS_X + 20, SYS_BOX)
         self.n += 1
         key = key or f"s{self.n}"
-        box = self.d.node(key, x, self.y, w, lines,
+        box = self.d.node(key, x, self.y, w, lines, pad=12,
                           fill=DEV if lane == "dev" else SYS, align="start")
         if self.last is not None:
             self.join(self.last, box)
@@ -90,23 +90,24 @@ def draw(lang: str) -> str:
                      L("检查通过？", "Checks pass?"))
     d.edge([(ci.x + ci.w / 2, ci.y2), (dec.x + dec.w / 2, dec.y)])
 
-    fix = d.node("fix", DEV_X + 20, dec.y2 + 40, DEV_BOX,
+    fix = d.node("fix", DEV_X + 20, dec.y2 + 32, DEV_BOX,
                  L("修实现，不改 spec", "Fix the implementation, not the spec"),
-                 fill=DEV, align="start")
-    again = d.node("again", SYS_X + 20, fix.y2 + 40, SYS_BOX,
-                   L("CI 再检查一次", "CI checks again"), fill=SYS, align="start")
+                 fill=DEV, pad=12, align="start")
+    again = d.node("again", SYS_X + 20, fix.y2 + 32, SYS_BOX,
+                   L("CI 再检查一次", "CI checks again"), fill=SYS, pad=12,
+                   align="start")
     d.edge([(dec.x, dec.y + 38), (fix.x + fix.w / 2, dec.y + 38),
             (fix.x + fix.w / 2, fix.y)], label=L("否", "no"), at=0, dx=-16, dy=-8,
            anchor="end")
-    d.edge([(fix.x + fix.w / 2, fix.y2), (fix.x + fix.w / 2, fix.y2 + 18),
-            (again.x + again.w / 2, fix.y2 + 18), (again.x + again.w / 2, again.y)])
+    d.edge([(fix.x + fix.w / 2, fix.y2), (fix.x + fix.w / 2, fix.y2 + 16),
+            (again.x + again.w / 2, fix.y2 + 16), (again.x + again.w / 2, again.y)])
     rail = WIDTH - 8
     d.edge([(again.x2, again.y + 22), (rail, again.y + 22),
             (rail, ci.y + ci.h / 2), (ci.x2, ci.y + ci.h / 2)])
 
     # And the path a passing change takes, down the gap between the lanes.
     lane_gap = (DEV_X + DEV_W + SYS_X) / 2
-    merge_y = again.y2 + 46
+    merge_y = again.y2 + 40
     d.edge([(dec.x + dec.w / 2, dec.y2), (dec.x + dec.w / 2, dec.y2 + 20),
             (lane_gap, dec.y2 + 20), (lane_gap, merge_y - 24),
             (SYS_X + 20 + SYS_BOX / 2, merge_y - 24),

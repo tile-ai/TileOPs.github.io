@@ -75,6 +75,8 @@ The call device is determined as shown below. At workload instantiation, tensors
 ![Call device](img/device.svg){ style="--drawing-width: 50rem" }
 </div>
 
+**Figure 1** How the call device is chosen. Workload instantiation places its tensors by the same rule.
+
 - A tensor that declares `device: cpu` is always on the CPU and does not take part in deciding the call device. Every element of a tensor sequence takes part.
 - A call with no tensor that takes part, such as one passing only empty sequences, is rejected. Every op takes a required tensor input that declares no `device: cpu`, so a valid call always has one.
 - `out` and each output are on the call device.
