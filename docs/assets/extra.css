@@ -2096,6 +2096,10 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   height: auto;
 }
 
+.md-typeset figure.perf-chart {
+  width: 100%;
+}
+
 /* The figure is centred in the column and its caption sits centred under it,
  * but the caption's own text stays flush left: three lines centred line by
  * line is a shape, not a paragraph.
@@ -2116,18 +2120,18 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 }
 
 .md-typeset .perf-chart-legend {
-  font-size: 0.6rem;
+  font-size: 12px;
   opacity: 0.8;
 }
 
 .md-typeset .perf-chart-label {
   font-family: var(--tf-mono);
-  font-size: 0.6rem;
+  font-size: 12px;
   opacity: 0.85;
 }
 
 .md-typeset .perf-chart-value {
-  font-size: 0.6rem;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
 }
@@ -2137,7 +2141,7 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
  */
 .md-typeset .perf-chart-badge {
   fill: var(--tf-chart-badge);
-  font-size: 0.6rem;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -2441,10 +2445,25 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   counter-increment: perf-fig;
 }
 
-.md-typeset figure.diagram svg {
+/* The drawing keeps its own width — in rem, so it tracks the reader's font
+ * size — and pans inside the column when that is wider than the article.
+ * Shrinking it instead would take the edge labels below legibility.
+ */
+.md-typeset figure.diagram {
+  width: 100%;
+}
+
+.md-typeset .diagram-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.md-typeset .diagram-scroll > svg {
   display: block;
-  max-width: 100%;
+  width: var(--drawing-width);
+  max-width: none;
   height: auto;
+  margin-inline: auto;
 }
 
 .md-typeset figure.diagram figcaption {
@@ -2462,28 +2481,35 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   font-weight: 700;
 }
 
+/* Type inside a figure is sized in px, not rem: a rem length resolves against
+ * the root font size and then lands in the SVG's user coordinate system, so
+ * Material raising the root to 22px on a wide viewport grew the text ~10%
+ * while the generator's rects — fixed user units — did not, and the two runs
+ * in a node collided. The drawing answers the reader's font size through its
+ * own width instead, which is in rem, so everything in it scales together.
+ */
 .md-typeset .dg-head {
-  font-size: 0.68rem;
+  font-size: 13.6px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .md-typeset .dg-label {
-  font-size: 0.68rem;
+  font-size: 13.6px;
   font-weight: 600;
 }
 
 .md-typeset .dg-sub {
   font-family: var(--tf-mono);
-  font-size: 0.56rem;
+  font-size: 11.2px;
   opacity: 0.75;
 }
 
 /* The op that computes a node, under its name and in the node's own colour. */
 .md-typeset .dg-op {
   font-family: var(--tf-mono);
-  font-size: 0.58rem;
+  font-size: 11.6px;
   font-weight: 600;
   opacity: 0.92;
 }
@@ -2511,17 +2537,17 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
 /* A tensor on an edge. */
 .md-typeset .dg-edge {
   font-family: var(--tf-mono);
-  font-size: 0.56rem;
+  font-size: 11.2px;
   opacity: 0.85;
 }
 
 .md-typeset .dg-note {
-  font-size: 0.62rem;
+  font-size: 12.4px;
   opacity: 0.8;
 }
 
 .md-typeset .dg-mult {
-  font-size: 0.7rem;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -2549,21 +2575,3 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   font-variant-numeric: tabular-nums;
 }
 
-/* Below the width the mixer figures were drawn for, shrinking them further
- * takes the edge labels under 6px. The drawing scrolls instead, at a floor it
- * stays legible at; the caption wraps as normal underneath.
- */
-@media screen and (max-width: 46em) {
-  .md-typeset figure.diagram {
-    align-items: stretch;
-    overflow-x: auto;
-  }
-
-  .md-typeset figure.diagram > svg {
-    min-width: 560px;
-  }
-
-  .md-typeset figure.diagram figcaption {
-    align-self: flex-start;
-  }
-}

@@ -281,8 +281,12 @@ class Flow:
             raise SystemExit("\n".join(dict.fromkeys(bad)))
 
     def render(self, height, label):
+        # The drawing's width is given in rem so the whole figure grows with
+        # the reader's font size; the type inside it is in px, locked to the
+        # same user units as the boxes. See the diagram section of extra.css.
         return "\n".join([
             f'<svg viewBox="0 0 {self.w} {height}" width="{self.w}" height="{height}" '
+            f'style="--drawing-width: {self.w / 20:g}rem" '
             f'role="img" aria-label="{esc(label)}" xmlns="http://www.w3.org/2000/svg">',
             '<defs><marker id="fl-arrow" viewBox="0 0 14 12" refX="12.4" refY="6" '
             'markerWidth="6.4" markerHeight="5.5" orient="auto" markerUnits="strokeWidth">'
