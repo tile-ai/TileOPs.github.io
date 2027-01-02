@@ -33,7 +33,8 @@ this class takes one of its own.
 
 The calls above run one request. To serve several at once — a `RequestCache` of slots,
 `prefill_batch` and `decode_batch` — see the
-[DeepSeek-V4-Flash API](../api/models/deepseek-v4-flash.md).
+[DeepSeek-V4-Flash API](../api/models/deepseek-v4-flash.md). SGLang serves this model over
+those calls; the flags it needs are in [Serving](serving.md).
 
 ## Model architecture
 

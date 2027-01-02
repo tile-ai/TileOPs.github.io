@@ -2458,12 +2458,31 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   overflow-x: auto;
 }
 
-.md-typeset .diagram-scroll > svg {
+.md-typeset .diagram-scroll > p {
+  margin: 0;
+}
+
+/* A Markdown image inside the scroller arrives wrapped in a paragraph, so this
+ * reaches the img by descent rather than as a direct child. */
+.md-typeset .diagram-scroll > svg,
+.md-typeset .diagram-scroll img {
   display: block;
   width: var(--drawing-width);
   max-width: none;
   height: auto;
   margin-inline: auto;
+}
+
+/* On a narrow viewport — a phone, or a display turned portrait — a drawing wider
+ * than the column would have to be panned, and panning a figure on a touch screen
+ * fights the page's own scroll. There it is fitted to the column instead: smaller
+ * type, but the whole figure at once. The wide viewport keeps it at its own size.
+ */
+@media screen and (max-width: 60rem) {
+  .md-typeset .diagram-scroll > svg,
+  .md-typeset .diagram-scroll img {
+    width: min(var(--drawing-width), 100%);
+  }
 }
 
 .md-typeset figure.diagram figcaption {

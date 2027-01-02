@@ -15,6 +15,8 @@ reference. It then writes one report row for each implementation. The four publi
 interfaces are defined in
 [`benchmarks/api.py`](https://github.com/tile-ai/TileOPs/blob/main/benchmarks/api.py):
 
+**Table 1** The public benchmark interfaces
+
 | Interface | Kind | What it does |
 | --- | --- | --- |
 | `bench.cases(Op)` | function | Creates a list of `bench.Case` objects from the op's manifest workload rows. |
@@ -89,6 +91,8 @@ WORKLOADS = {
 
 By default the benchmark calls the op on the workload's `gen_inputs()`. An op that needs
 more adds an `Entry` to `ENTRIES` in [`benchmarks/_cases.py`](https://github.com/tile-ai/TileOPs/blob/main/benchmarks/_cases.py):
+
+**Table 2** The arguments of a case `Entry`
 
 | Argument | Default | When to set it |
 | --- | --- | --- |
@@ -169,7 +173,11 @@ is a failed check, not a semantic difference.
 
 ## Inside compare() {#compare}
 
-![The order bench.Runner.compare() runs in](img/execution.svg)
+<div class="diagram-scroll" markdown>
+![The order bench.Runner.compare() runs in](img/execution.svg){ style="--drawing-width: 39rem" }
+</div>
+
+**Figure 1** The order `bench.Runner.compare()` runs in: every implementation is checked before any is timed.
 
 `compare()` gets the TileOPs implementation from the binder and converts each comparison
 implementation to a `bench.Implementation`. It then checks correctness, times the
@@ -194,6 +202,8 @@ The workload determines how outputs are compared. Its `verification()` returns o
 the declarations in
 [`workloads/numerics.py`](https://github.com/tile-ai/TileOPs/blob/main/workloads/numerics.py).
 Some cases cannot be checked numerically, and the report shows which rows were:
+
+**Table 3** What a verification declaration means in the report
 
 | Declaration | What is checked | In the report |
 | --- | --- | --- |
@@ -249,6 +259,8 @@ of each measurement.
 
 A `bench.Case` holds the information needed for one benchmark:
 
+**Table 4** The attributes of a `bench.Case`
+
 | Attribute | Meaning |
 | --- | --- |
 | `id` | A stable identifier used by pytest and the report. |
@@ -267,9 +279,15 @@ correspond to the same case.
 
 ## Who owns what {#layers}
 
-![Benchmark public interfaces and their relations](img/interfaces.svg)
+<div class="diagram-scroll" markdown>
+![Benchmark public interfaces and their relations](img/interfaces.svg){ style="--drawing-width: 45rem" }
+</div>
+
+**Figure 2** The benchmark API's public types and how they relate. A member in red is named directly by a benchmark file.
 
 The information used by a benchmark comes from several layers:
+
+**Table 5** Where a benchmark's information comes from
 
 | Layer | Responsibility |
 | --- | --- |

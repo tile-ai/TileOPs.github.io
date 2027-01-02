@@ -41,6 +41,8 @@ pip install -e . -e ./targets/nvidia/h200 --no-deps --no-build-isolation
 Two more tags of the same package carry an inference engine, with TileOPs installed editable
 at `/workspace/TileOPs`:
 
+**Table 1** The development images and what they are for
+
 | Engine | Tag prefix | Commands |
 | --- | --- | --- |
 | SGLang | `sglang<version>-` | [SGLang dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image) |
@@ -87,6 +89,8 @@ The design docs and the manifest define the constraints on ops, kernels and
 tests. When a change to the implementation affects those constraints, the same PR
 updates the spec.
 
+**Table 2** Which documents a change has to keep in step
+
 | Change | Documents |
 | --- | --- |
 | Adding an op | [Adding a new op](../new-op.md) |
@@ -113,6 +117,8 @@ d = op(a, b)   # the same call: reuses the cache
   again.
 
 ## Running the tests { #tests }
+
+**Table 3** What each test command covers
 
 | Command | Tests included |
 | --- | --- |
@@ -174,6 +180,8 @@ python -m pytest -q <bench-file>
 ## Opening a PR { #pr }
 
 ### Title { #pr-title }
+
+**Table 4** The title format of a pull request
 
 | Format | Example |
 | --- | --- |

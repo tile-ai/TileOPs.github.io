@@ -35,6 +35,6 @@ methods every model shares are in the [Models API](../api/models/index.md).
 
 ## In this section
 
-- [Serving](serving.md): running a model's text decoder inside [SGLang](https://github.com/sgl-project/sglang) or [vLLM](https://github.com/vllm-project/vllm), and where the measured results come from.
+- [Serving](serving.md): running a model inside [SGLang](https://github.com/sgl-project/sglang) or [vLLM](https://github.com/vllm-project/vllm), what each plugin serves, and where the measured results come from.
 - [Models API](../api/models/index.md): the constructor options, the methods and the config classes.
 - [Serving benchmark results](../benchmarks/models/index.md): what the nightly run measured against the engine's own implementation.

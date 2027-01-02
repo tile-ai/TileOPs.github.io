@@ -4,7 +4,9 @@ A third-party backend joins through a target: it registers a builder for an op a
 
 ## 1. What a target serves and what the in-tree implementations serve {#choose}
 
-![The ranges served by a target and by the in-tree implementations](img/extension.svg)
+<div class="diagram-scroll" markdown>
+![The ranges served by a target and by the in-tree implementations](img/extension.svg){ style="--drawing-width: 35rem" }
+</div>
 
 **Figure 1** The range a target serves and the range the in-tree implementations serve. Teal marks the parts provided by the system, purple the parts written by TileOPs developers, and green the parts provided by the backend.
 

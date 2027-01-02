@@ -12,7 +12,9 @@ It is written for developers who change the `Op` base class, `_signature_codegen
 
 ## 1. Class structure {#structure}
 
-![Op class structure](img/structure.svg)
+<div class="diagram-scroll" markdown>
+![Op class structure](img/structure.svg){ style="--drawing-width: 62rem" }
+</div>
 
 **Figure 1** The structure of `Op` and the classes around it, with some of their members.
 

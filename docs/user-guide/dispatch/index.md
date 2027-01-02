@@ -36,7 +36,9 @@ kernel = self.kernel_for(
 return kernel(x, *operands)
 ```
 
-![The path of one kernel_for call](img/call.svg)
+<div class="diagram-scroll" markdown>
+![The path of one kernel_for call](img/call.svg){ style="--drawing-width: 43rem" }
+</div>
 
 **Figure 1** The hit and miss paths of one `kernel_for` call. Purple marks the parts written by the developer; teal marks the parts provided by the system.
 

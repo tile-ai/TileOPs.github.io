@@ -71,7 +71,11 @@ op 在 `interfaces` 中声明它调用 kernel 的位置，每个位置对应一�
 
 调用设备按下图确定。workload 实例化时，张量也按同样的规则放置。
 
-![调用设备](img/device.svg)
+<div class="diagram-scroll" markdown>
+![调用设备](img/device.svg){ style="--drawing-width: 45rem" }
+</div>
+
+**图 1** 调用设备的确定方式。workload 实例化按同一规则放置张量。
 
 - 声明了 `device: cpu` 的张量始终位于 CPU，不参与调用设备的判定。张量序列的每个元素都参与判定。
 - 没有任何参与判定的张量时（例如只传了空的张量序列），调用被拒绝。每个 op 都有一个未声明 `device: cpu` 的必填张量输入，因此合法的调用总有这样的张量。

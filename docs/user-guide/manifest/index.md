@@ -29,7 +29,11 @@ The components of TileOPs fall into four layers:
 
 In the figure below, purple components are written by the developer, cyan components are provided by the system, and light green components belong to the publishing layer.
 
-![Components of TileOPs and how they call each other](img/overview.svg)
+<div class="diagram-scroll" markdown>
+![Components of TileOPs and how they call each other](img/overview.svg){ style="--drawing-width: 35rem" }
+</div>
+
+**Figure 1** The components of TileOPs and how they call each other. Purple is written by the developer, cyan is provided by the system, and green is published.
 
 **Table 1** Parts written by the developer
 
@@ -71,7 +75,11 @@ The calls used by the manifest tests and the benchmarks, including shapes, dtype
 
 An op call has two phases: construction and call. In the figure below, cyan participants are generated from the signature or provided by the Op base class, and purple participants are written by the developer.
 
-![The execution path of one op call](img/call.svg)
+<div class="diagram-scroll" markdown>
+![The execution path of one op call](img/call.svg){ style="--drawing-width: 41rem" }
+</div>
+
+**Figure 2** The path of one op call, from the constructor to the checked outputs.
 
 - In the construction phase, the generated checks check the parameters against their `type`, and run the checks that can already be evaluated at construction.
 - In the call phase, the generated checks first determine the inputs, select the branch and infer the indices, and only then call the implementation written by the developer. After the implementation returns, they check the number, shape, dtype, device and memory layout of the outputs, and verify that `out` and `alias` outputs are the corresponding tensor objects. The implementation therefore does not repeat checks the spec already declares.
@@ -86,7 +94,11 @@ The details of each check are in [Calls and validation § 1](calls.md#call).
 
 The left side of the figure below shows the developer's steps; the right side shows the generation and checks the system runs after each step.
 
-![Workflow for adding an op](img/new-op.svg)
+<div class="diagram-scroll" markdown>
+![Workflow for adding an op](img/new-op.svg){ style="--drawing-width: 32.5rem" }
+</div>
+
+**Figure 3** Adding an op: what the developer writes, what the system generates and checks, and the loop CI puts a failing change through.
 
 1. The spec is committed with `status: spec-only`. At this point the validator runs only static checks and does not require the code to exist.
 2. The developer writes the kernel and the op class, and exports the op from the package that holds the implementation (for example `src/tileops/_ops/reduction/__init__.py`) and from the public module `src/tileops/<family>.py`; the `__all__` of both must include it. As soon as the op class exists, the methods generated from the signature are added to it.

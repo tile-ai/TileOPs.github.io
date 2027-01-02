@@ -29,7 +29,11 @@ TileOPs 的组件分为四层：
 
 下图中紫色的组件由开发者编写，青色的组件由系统提供，浅绿色的组件属于发布层。
 
-![TileOPs 的组件与调用关系](img/overview.svg)
+<div class="diagram-scroll" markdown>
+![TileOPs 的组件与调用关系](img/overview.svg){ style="--drawing-width: 35rem" }
+</div>
+
+**图 1** TileOPs 的组件与调用关系。紫色为开发者编写，青色为系统提供，绿色为发布。
 
 **表 1** 开发者编写的部分
 
@@ -71,7 +75,11 @@ manifest 测试与 benchmark 所用的调用，包括形状、dtype 与输入张
 
 一次 op 调用分为构造与调用两个阶段。下图中青色的参与者由签名生成或由 Op 基类提供，紫色的参与者由开发者编写。
 
-![一次 op 调用的执行路径](img/call.svg)
+<div class="diagram-scroll" markdown>
+![一次 op 调用的执行路径](img/call.svg){ style="--drawing-width: 41rem" }
+</div>
+
+**图 2** 一次 op 调用的执行路径，从构造到检查过的输出。
 
 - 构造阶段，生成的检查按 `type` 检查参数，并完成构造时已经可以求值的检查。
 - 调用阶段，生成的检查先确定输入、选择分支并推断 index，然后才调用开发者编写的实现；实现返回之后，再检查输出的数量、形状、dtype、设备与内存布局，并核对 `out` 与 `alias` 输出是否就是对应的张量对象。因此实现中不需要重复 spec 已经声明的检查。
@@ -86,7 +94,11 @@ manifest 测试与 benchmark 所用的调用，包括形状、dtype 与输入张
 
 下图左侧是开发者的步骤，右侧是系统在各步骤之后执行的生成与检查。
 
-![新增一个 op 的流程](img/new-op.svg)
+<div class="diagram-scroll" markdown>
+![新增一个 op 的流程](img/new-op.svg){ style="--drawing-width: 32.5rem" }
+</div>
+
+**图 3** 新增一个 op：开发者写什么，系统生成与检查什么，以及 CI 让未通过的改动走的回路。
 
 1. spec 以 `status: spec-only` 提交。此时 validator 只做静态检查，不要求代码存在。
 2. 开发者编写 kernel 与 op 类，并在实现所在的包（例如 `src/tileops/_ops/reduction/__init__.py`）与公开模块 `src/tileops/<family>.py` 中导出 op，两处的 `__all__` 都要包含它。op 类一旦存在，由签名生成的方法就会加入这个类。

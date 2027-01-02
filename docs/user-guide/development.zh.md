@@ -33,6 +33,8 @@ pip install -e . -e ./targets/nvidia/h200 --no-deps --no-build-isolation
 
 同一个包中另有两个 tag 包含推理引擎，TileOPs 以 editable 方式安装在 `/workspace/TileOPs`：
 
+**表 1** 开发镜像及其用途
+
 | 引擎 | tag 前缀 | 命令 |
 | --- | --- | --- |
 | SGLang | `sglang<版本>-` | [SGLang dev image](https://github.com/tile-ai/TileOPs/blob/main/docs/development.md#sglang-dev-image) |
@@ -71,6 +73,8 @@ python -m pytest -q tests -m smoke
 
 设计文档与 manifest 定义 op、kernel 与测试的约束。实现的变更影响这些约束时，同一个 PR 同步更新对应的 spec。
 
+**表 2** 一次改动需要同步的文档
+
 | 改动内容 | 相关文档 |
 | --- | --- |
 | 新增 op | [添加新 op](../new-op.md) |
@@ -92,6 +96,8 @@ d = op(a, b)   # 相同的调用：复用缓存
 - editable 安装下，Python 源码的改动直接生效；依赖或构建配置变更后，需要重新执行安装命令。
 
 ## 运行测试 { #tests }
+
+**表 3** 各测试命令覆盖的范围
 
 | 命令 | 包含的测试 |
 | --- | --- |
@@ -143,6 +149,8 @@ python -m pytest -q <bench-file>
 ## 提交 PR { #pr }
 
 ### 标题 { #pr-title }
+
+**表 4** PR 标题的格式
 
 | 格式 | 例子 |
 | --- | --- |
