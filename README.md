@@ -5,92 +5,76 @@ LLM operators across backends, built on TileLang.
 
 **Live site**: [tile-ai.github.io/TileOPs.github.io](https://tile-ai.github.io/TileOPs.github.io/)
 
-MkDocs + Material. GitHub Actions deploys to `gh-pages` on every push to `main`,
-and re-renders the Benchmarks pages and the Live Rounds page nightly.
+MkDocs + Material. Every push to `main` deploys to `gh-pages`; a nightly workflow
+re-renders the Benchmarks pages, the models' serving results and the Live Rounds page.
 
 ## Local development
 
 ```bash
-bash scripts/dev.sh serve     # or: build, bench, rounds
+bash scripts/dev.sh serve     # serve on 127.0.0.1:8000
+bash scripts/dev.sh build     # mkdocs build; any warning not from griffe fails
+bash scripts/dev.sh bench     # real numbers on the Benchmarks pages
+bash scripts/dev.sh rounds    # the published traces on the Live Rounds page
 ```
 
-It creates `.venv`, installs `requirements-docs.txt` into it, clones the TileOPs
-checkout the pages read, and serves. Later runs reuse both: reinstalling only
-when `requirements-docs.txt` changed, and keeping the checkout at the revision
-it was cloned at. CI checks out upstream fresh every run, so `--update` before
-trusting a local build is the difference. `--no-venv` uses the interpreter
-already on `PATH`, `--port` moves the server.
+The first run creates `.venv`, installs `requirements-docs.txt` and clones TileOPs to
+`./TileOPs`. Later runs reuse both; `--update` pulls the checkout, which CI does every
+run. `--no-venv` uses the interpreter on `PATH`, `--port` moves the server.
 
-By hand: `pip install -r requirements-docs.txt`, clone TileOPs to `./TileOPs`
-(a symlink to a clone you already have works, and the path is gitignored), then
-`mkdocs serve`.
+By hand: install `requirements-docs.txt`, clone TileOPs to `./TileOPs` (a symlink to a
+clone works; the path is gitignored), then `mkdocs serve`.
 
-Two things to know before the first run.
+Two things that catch the first run:
 
-- **The URL carries a subpath.** `site_url` ends in `/TileOPs.github.io/`, so
-  that, not `/`, is the page `mkdocs serve` prints.
-- **The checkout is not optional.** Without it, mkdocstrings cannot import
-  `tileops`, and the build aborts rather than warns.
+- **The URL carries a subpath.** The site lives at `/TileOPs.github.io/`, not `/`.
+- **The checkout is not optional.** Without it mkdocstrings cannot import `tileops`,
+  and the build aborts rather than warns.
 
-`bash scripts/dev.sh bench` puts real numbers on the Benchmarks pages. The op pages are
-written in whole by the renderer — change the renderer, never the page. The pages under
-`docs/benchmarks/models/` are committed prose holding a marker, and only the fragment
-the marker takes is generated.
+## What is written and what is generated
 
-`bash scripts/dev.sh rounds` puts the rounds on the Live Rounds page: it collects the
-published traces on the `traces` branch into `docs/live/rounds.json`, which is gitignored.
-The deploys do the same, so to add a round is to push one file to `traces`; it shows after
-the next deploy, and `gh workflow run render-benchmarks.yml` starts one.
+Pages live under `docs/`; `mkdocs.yml` holds the nav, theme and plugins.
 
-## Layout
+| Path | Written by hand | Generated |
+| --- | --- | --- |
+| `docs/api/` | the introductions, `index.md`, the pages under `models/` | each op entry, from TileOPs docstrings by mkdocstrings |
+| `docs/design/` | — | mirrored from TileOPs' `docs/design/` at build time |
+| `docs/benchmarks/` | the pages under `models/` | the op pages, from the nightly snapshot at deploy time |
+| `docs/live/` | `index.html`, a page outside the theme | `rounds.json`, collected from the `traces` branch |
 
-Pages live under `docs/`. `mkdocs.yml` holds the nav, theme and plugins, and its
-nav is the current page list.
+An op benchmark page is written in whole by the renderer — change
+`scripts/gen_bench_pages.py`, never the page. A model benchmark page is committed prose
+holding a marker; `scripts/gen_serving_pages.py` writes the fragment the marker takes
+into `_serving/`.
 
-Three groups of pages are generated, in whole or in part:
-
-- `docs/api/` — the op entries are generated from TileOPs docstrings by mkdocstrings;
-  the introductions, `index.md` and the pages under `models/` are written by hand.
-- `docs/design/` — mirrored from that repo's `docs/design/` at build time.
-- `docs/benchmarks/` — the op pages are rendered from the nightly snapshot at deploy
-  time; the pages under `models/` are written by hand and take their numbers from the
-  serving snapshot through a marker.
-
-`hooks.py` cleans up after the first two and stands in for the third: it rewrites
-the repo-relative paths mirrored content arrives with, expands the single Benchmarks
-nav entry, since the op pages do not exist until the renderer has run, and substitutes
-each serving fragment into the model page that carries its marker.
+`hooks.py` ties the three together: it rewrites the repo-relative paths mirrored content
+arrives with, expands the Benchmarks nav entry once the renderer has run, and substitutes
+each serving fragment into the page carrying its marker.
 
 ## Checks
 
-CI (`.github/workflows/checks.yml`) runs these on every push and pull request:
+`.github/workflows/checks.yml` runs these on every push and pull request:
 
 ```bash
 pip install -r requirements-dev.txt
 ruff check scripts hooks.py tests
-pytest -rs                              # the renderer, and tests/golden/ byte for byte
+pytest -rs                              # the renderers, and the golden pages byte for byte
 python scripts/check_api_pages.py       # every op the API pages name is exported
+shellcheck scripts/*.sh figures/user-guide/render.sh
 npx stylelint "docs/assets/**/*.css"
-bash scripts/dev.sh build               # mkdocs build; any warning not from griffe fails
+bash scripts/dev.sh build
 ```
 
-`tests/golden/` holds the Benchmarks pages the trimmed snapshot in `tests/fixtures/`
-must produce. After an intended change to what they say, review the diff, then run
+`tests/golden/` and `tests/golden-serving/` hold what the fixtures in `tests/fixtures/`
+must render to. After an intended change, review the diff, then run
 `python tests/refresh_golden.py`.
-
-Which ops a `docs/api/` page names is written by hand. When TileOPs adds or removes
-an op, `scripts/check_api_pages.py` reports it.
 
 ## Bilingual pages
 
-English lives at the site root, Chinese under `/zh/`. A Chinese page is a
-`<name>.zh.md` beside the English `<name>.md`, written as prose rather than as an
-include shell. Some pages are drafted in Chinese and translated into English, so
-a page's two versions are kept in step by hand.
-
-A page with no translation falls back to English at the same URL, with a notice
-prepended by `hooks.py` — so the Chinese nav is never sparse.
+English at the site root, Chinese under `/zh/`. A Chinese page is `<name>.zh.md` beside
+`<name>.md`, written as prose, not as an include shell; the two are kept in step by hand.
+A page with no translation falls back to English at the same URL, with a notice `hooks.py`
+prepends.
 
 A figure with text has one SVG per language, `img/<name>.svg` and `img/<name>.zh.svg`.
-The user-guide figures are drawn from sources under `figures/user-guide/`: edit the
-source, then run `figures/user-guide/render.sh`.
+The user-guide figures are drawn by the scripts under `figures/user-guide/`; edit the
+script, then run `figures/user-guide/render.sh`.
