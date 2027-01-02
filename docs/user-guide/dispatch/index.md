@@ -57,7 +57,7 @@ To add a kernel to an existing kernel interface, a TileOPs developer does the fo
 
 | No. | Step | What to write | Described in |
 | --- | --- | --- | --- |
-| 1 | Register the implementation | the class subclasses the kernel interface and is added to the op's `kernel_types` | [Adding a kernel to an op § 1](writing.md#register) |
+| 1 | Register the implementation | the class subclasses the kernel interface and is registered under the op's name in the kernel package's `registry.py`; an op defined outside `tileops` adds it to its own `kernel_types` | [Adding a kernel to an op § 1](writing.md#register) |
 | 2 | Declare which calls the implementation serves | write `refusal`; write `preferred_over` only when it overlaps another non-general implementation | [Adding a kernel to an op § 2](writing.md#rule) |
 
 An implementation that declares none of `devices`, `supported_archs`, `refusal`, `general`, and `preferred_over` is available on CUDA devices of every architecture, serves every call, and has no precedence relation with other implementations. An interface with a single implementation therefore only needs the class to subclass the interface.

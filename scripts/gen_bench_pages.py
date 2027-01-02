@@ -1068,8 +1068,8 @@ def index_page(args, meta: dict, rows: list[tuple],
         lines.append(f"| [{title}]({slug}.md) | {len(page_rows)} | {n_w} |")
 
     lines += ["", "## Models", "",
-              "A model's request time against another engine serving the same "
-              "checkpoint, from a separate nightly run: "
+              "A model's request time against the serving engine's own "
+              "implementation of it, from a separate nightly run: "
               "[Models](models/index.md).", ""]
     return "\n".join(lines) + "\n"
 

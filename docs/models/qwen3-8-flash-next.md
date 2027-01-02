@@ -36,4 +36,4 @@ this class takes one of its own.
 
 ## Performance
 
-The nightly run against a serving engine — latency, accuracy checks and generated text — is in [Benchmarks](../benchmarks/models/qwen3-8-flash-next.md).
+[Serving benchmark results](../benchmarks/models/qwen3-8-flash-next.md): latency, accuracy checks and generated text, from the latest nightly run that published.

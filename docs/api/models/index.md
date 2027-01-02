@@ -2,11 +2,10 @@
 
 The classes under [`tileops.models`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/models)
 share one interface: construct or load a model, run tokens through it, and end the request.
-This page is that interface and the config classes. A model with an API of its own has a page
-of its own beside this one.
+This page is that interface. Each model below has a page of its own: its classes, its
+config, and the calls only it offers.
 
-What each model computes, and which checkpoints it loads, is under
-[Models](../../models/index.md).
+What each model computes, and which checkpoints it loads, is in the [Models Guide](../../models/index.md).
 
 ## The model interface
 

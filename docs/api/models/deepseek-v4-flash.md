@@ -14,9 +14,13 @@ cache = RequestCache(model.config, slots=8, max_seq_len=4096, device=model.devic
 slots = [cache.allocate() for _ in prompts]
 
 logits = model.prefill_batch(prompts, [0] * len(prompts), slots, cache)
-while running:
+positions = [len(p) for p in prompts]          # the next position of each request
+for _ in range(max_new_tokens):
+    next_ids = logits[:, -1].argmax(-1).tolist()
     logits = model.decode_batch(next_ids, positions, slots, cache)
-cache.free(slots[0])
+    positions = [p + 1 for p in positions]
+for slot in slots:
+    cache.free(slot)
 ```
 
 A prompt may be split into chunks of any size; `decode_batch` continues wherever the chunks

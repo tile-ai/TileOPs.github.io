@@ -1,4 +1,4 @@
-The speedup spans the scenarios of the run it is taken from.
+The speedup spans the eligible scenarios of the run it is taken from.
 
 | Model | Engine | Run | Checks | Request speedup |
 | --- | --- | --- | ---: | ---: |

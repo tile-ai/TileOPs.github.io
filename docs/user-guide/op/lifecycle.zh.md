@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | 1 | 加载 backend 注册表 | • 必须在任何被 trace 的代码之前完成<br>• 实例的第一次调用可能已在 `torch.compile` 中，dynamo 无法 trace 模块导入与注册<br>• 构造按约定在编译之外进行 |
 | 2 | 按 manifest 检查参数取值，把求出的值保存为 `_construction_indices` | • 构造参数的错误在构造时报出<br>• 调用复用求出的值；plan 未命中时按当时的参数重新求 |
-| 3 | 安装实现表并检查契约，见[第 4 节](#target)；同时建立两个 entry 缓存 `_entries_by_call` 与 `_built_entries`，均为空 | • 结果由 kernel 包与注册表决定，对一个实例不变<br>• 只解析类，不需要设备 |
+| 3 | 安装实现表并检查契约，见[第 4 节](#target)；同时建立两个 entry 缓存 `_entries_by_call` 与 `_built_entries`，均为空 | • 结果由 kernel 包与注册表决定；只有选定 target 时进程默认包已变，才会重新安装<br>• 只解析类，不需要设备 |
 | 4 | 登记实例为 `_instance_identity`，由它得到 `_instance_key`；有编译边界的 op，key 还包含各 manifest 参数的值 | • 编译边界的 custom op 按这个字符串 key 找回实例<br>• key 必须在 trace 之前存在，作为编译期常量；不会分给其他实例<br>• 有编译边界的 op 在 manifest 参数被赋值时重新计算它 |
 | 5 | 建立绑定组的 `_target_kernels`、构造组的锁 `_building`，以及运行组的 `_delegates`、`_delegate_stages`、`_effect_branches`、`_plans`，全部为空，见[类结构与实例状态 § 实例状态](structure.md#state) | 基类读写这些字段时不判断字段是否存在 |
 

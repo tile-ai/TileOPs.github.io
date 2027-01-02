@@ -39,8 +39,7 @@ d = op(a, b)                         # the first call builds the kernel
 
 | Page | What it covers |
 | --- | --- |
-| [Models](models/index.md) | the interface every published model shares, and the config classes |
-| [DeepSeek-V4-Flash](models/deepseek-v4-flash.md) | its request cache and batched calls |
+| [Models](models/index.md) | the interface every published model shares, and a page per model: its classes, its config, and the calls only it offers |
 
 ## Tools
 

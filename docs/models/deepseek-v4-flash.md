@@ -43,13 +43,15 @@ attention and a mixture of experts, each wrapped in its own Hyper-Connection.
 
 **Attention** is multi-query over a 128-token sliding window. Queries come from a low-rank
 projection; key and value share one 512-wide row whose trailing 64 dimensions carry
-interleaved RoPE, scaled by YaRN past the checkpoint's 65,536 trained positions. The output
+interleaved RoPE. A compressed layer's frequencies are YaRN-interpolated against the
+checkpoint's 65,536 trained positions, at every position; a window-only layer rotates by
+ordinary RoPE. The output
 is projected per group and mixed back.
 
 **Compressed entries.** `compress_ratios[i]` says what layer `i` attends to beyond its
 window: 0 is the window alone, 4 adds overlapping compressed entries chosen by the lightning
 indexer, and any other ratio attends to every closed entry. A compressor pools every `ratio`
-tokens of the KV into one entry — 21 layers compress at 4, 20 at 128, 3 use the window alone.
+tokens of the KV into one entry. Of the 43 decoder layers, 21 compress at 4, 20 at 128 and 2 use the window alone; the MTP layer is window-only, which the model requires.
 
 **The lightning indexer** selects each query's top 512 compressed entries of an indexed layer.
 It keeps its entries as FP8 rows with power-of-two scales, the layout `FP8LightningIndexerFwdOp`
@@ -65,4 +67,4 @@ with a clamped SwiGLU. The first three layers route by a token-id table; the res
 
 ## Performance
 
-The nightly run against a serving engine — latency, accuracy checks and generated text — is in [Benchmarks](../benchmarks/models/deepseek-v4-flash.md).
+[Serving benchmark results](../benchmarks/models/deepseek-v4-flash.md): latency, accuracy checks and generated text, from the latest nightly run that published.

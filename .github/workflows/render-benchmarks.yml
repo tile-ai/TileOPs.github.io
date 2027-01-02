@@ -1,6 +1,6 @@
 name: Daily refresh
 
-# Daily refresh of the whole site: the Benchmarks op pages and the model pages' serving
+# Daily refresh of the whole site: the Benchmarks op pages and the serving
 # sections from the newest snapshot in
 # tile-ai/TileOPs-nightly, the Live Rounds page from the `traces` branch, and every page that reads the TileOPs
 # checkout — the API reference from its docstrings, the mirrored design docs — since this

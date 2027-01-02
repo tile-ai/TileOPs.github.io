@@ -10,8 +10,8 @@ untranslated-page notice.
   `mkdocs.yml`; `on_config` expands that one nav entry to an Operators group
   holding whatever the renderer produced, beside the page the models' results
   land on.
-* A benchmark page's prose is source and its numbers are not;
-  `on_page_markdown` substitutes the marker the page carries with the fragment
+* A page under docs/benchmarks/models/ is prose in git and numbers that are
+  not; `on_page_markdown` substitutes the marker it carries with the fragment
   `scripts/gen_serving_pages.py` wrote for it, or with the line that says the
   renderer has not run.
 * mkdocs-static-i18n serves the default-language page where a locale has no
@@ -117,7 +117,7 @@ def _insert_serving(markdown, src):
 def on_page_markdown(markdown, page, config, files):
     src = page.file.src_path.replace("\\", "/")
 
-    if src.startswith("models/") or src.startswith("benchmarks/"):
+    if src.startswith("benchmarks/models/"):
         markdown = _insert_serving(markdown, src)
 
     if src.startswith("design/"):

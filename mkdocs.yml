@@ -98,7 +98,7 @@ nav:
       - Indexing: api/indexing.md
       - Hyper-Connections: api/hyper-connection.md
       - N-gram Hash: api/ngram-hash.md
-    # One page per model, in the Models section's order.
+    # One page per model, in the Models Guide's order.
     - Models:
       - api/models/index.md
       - Qwen3.8: api/models/qwen3-8.md
@@ -189,7 +189,7 @@ hooks:
 watch:
   - TileOPs/src/tileops
   # The serving fragments scripts/render_serving.sh writes, which hooks.py
-  # substitutes into the Models pages. Outside docs/ so mkdocs does not build
+  # substitutes into Benchmarks > Models. Outside docs/ so mkdocs does not build
   # them as pages; watched so a re-render reaches an open `mkdocs serve`.
   - _serving
 

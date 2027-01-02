@@ -52,4 +52,4 @@ tokens = model.generate(prompt_ids, max_new_tokens=128,
 
 ## Performance
 
-The nightly run against a serving engine — latency, accuracy checks and generated text — is in [Benchmarks](../benchmarks/models/glm5-next.md).
+[Serving benchmark results](../benchmarks/models/glm5-next.md): latency, accuracy checks and generated text, from the latest nightly run that published.

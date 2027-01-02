@@ -4,23 +4,31 @@
 
 ## 1. 第一步：把实现登记到 op {#register}
 
-实现是同时继承 `Kernel`（或它的子类）与一个 kernel 接口的类。TileOPs 开发者把它加入 op 的 `kernel_types`，key 使用 snake_case。
+实现是同时继承 `Kernel`（或它的子类）与一个 kernel 接口的类。op 声明自己运行的接口；实现由 kernel 包在对应 family 的 `registry.py` 中注册，key 使用 snake_case。
 
 ```python
 # src/tileops/_ops/norm/batch_norm.py
 class BatchNormFwdOp(Op):
-    kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
-        "fwd_train_whole": BatchNormFwdTrainWholeKernel,
-        "fwd_train_wide": BatchNormFwdTrainWideKernel,
-        "fwd_train_split": BatchNormFwdTrainSplitKernel,
-        "fwd_train_kernel": BatchNormFwdTrainKernel,
-        "fwd_infer_kernel": BatchNormFwdInferKernel,
-    }
     interfaces: ClassVar[Mapping[str, type[KernelInterface]]] = {
         "batch_norm_fwd_train": BatchNormTrainFwdInterface,
         "batch_norm_fwd_infer": BatchNormInferFwdInterface,
     }
 ```
+
+```python
+# targets/nvidia/h200/tileops_nvidia_h200/norm/registry.py
+KERNELS = {
+    "BatchNormFwdOp": {
+        "fwd_train_whole": BatchNormFwdTrainWholeKernel,
+        "fwd_train_wide": BatchNormFwdTrainWideKernel,
+        "fwd_train_split": BatchNormFwdTrainSplitKernel,
+        "fwd_train_kernel": BatchNormFwdTrainKernel,
+        "fwd_infer_kernel": BatchNormFwdInferKernel,
+    },
+}
+```
+
+在 `tileops` 之外定义的 op 不走 kernel 包，仍在类上用 `kernel_types` 声明自己的实现。
 
 一个 key 属于它的类所继承的接口，不需要另写映射。实现类还要满足：
 

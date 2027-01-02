@@ -57,7 +57,7 @@ TileOPs 开发者为已有的 kernel 接口新增一个 kernel，做以下两件
 
 | No. | 步骤 | 做法 | 说明所在 |
 | --- | --- | --- | --- |
-| 1 | 登记实现 | 类继承 kernel 接口，加入 op 的 `kernel_types` | [新增 kernel 1](writing.md#register) |
+| 1 | 登记实现 | 类继承 kernel 接口，以 op 名为 key 注册在 kernel 包的 `registry.py` 中；在 `tileops` 之外定义的 op 仍加入自己的 `kernel_types` | [新增 kernel 1](writing.md#register) |
 | 2 | 声明实现服务哪些调用 | 写 `refusal`；只在与另一个非 general 实现重叠时写 `preferred_over` | [新增 kernel 2](writing.md#rule) |
 
 实现不声明 `devices`、`supported_archs`、`refusal`、`general` 与 `preferred_over` 时，默认在所有架构的 CUDA 设备上可用，服务全部调用，与其他实现没有优先关系。只有一个实现的接口因此只需继承接口。

@@ -1,8 +1,9 @@
 # Models
 
 [`tileops.models`](https://github.com/tile-ai/TileOPs/tree/main/src/tileops/models) holds
-published models composed from the public ops. Each model runs on one device and advances
-one request at a time.
+published models composed from the public ops. Each runs on one device. The shared
+interface advances one request at a time; DeepSeek-V4-Flash also
+[prefills and decodes a batch](../api/models/deepseek-v4-flash.md).
 
 The models are installed from TileOPs `main`. The `models` extra adds
 [`safetensors`](https://github.com/huggingface/safetensors), used to load a checkpoint:
@@ -36,4 +37,4 @@ methods every model shares are in the [Models API](../api/models/index.md).
 
 - [Serving](serving.md): running a model's text decoder inside [SGLang](https://github.com/sgl-project/sglang) or [vLLM](https://github.com/vllm-project/vllm), and where the measured results come from.
 - [Models API](../api/models/index.md): the constructor options, the methods and the config classes.
-- [Model benchmarks](../benchmarks/models/index.md): what the nightly run measured against a serving engine.
+- [Serving benchmark results](../benchmarks/models/index.md): what the nightly run measured against the engine's own implementation.

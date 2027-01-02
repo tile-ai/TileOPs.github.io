@@ -671,7 +671,7 @@ def run_block(result):
 # --- the fragments ----------------------------------------------------------
 
 def model_fragment(model, results, broken=None):
-    """A model page's serving section: every run that covers one of its checkpoints.
+    """A model's benchmark page: every run that covers one of its checkpoints.
 
     A run the renderer cannot describe is reported and left out, rather than
     taking the deploy with it: the rest of the site is not wrong because one
@@ -747,7 +747,7 @@ def summary_fragment(by_slug):
                 checks_passed(r["summary"]), speedup_span(r),
             ])
             page = ""  # a second run of the same model does not repeat its name
-    head = "The speedup spans the scenarios of the run it is taken from."
+    head = "The speedup spans the eligible scenarios of the run it is taken from."
     return head + "\n\n" + table(
         ["Model", "Engine", "Run", "Checks", "Request speedup"], rows, "lllrr") + "\n"
 

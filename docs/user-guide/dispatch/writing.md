@@ -4,23 +4,31 @@ This page describes the two steps of adding a kernel to an existing op, the defa
 
 ## 1. Step 1: register the implementation with the op {#register}
 
-An implementation is a class that subclasses both `Kernel` (or one of its subclasses) and a kernel interface. A TileOPs developer adds it to the op's `kernel_types` under a snake_case key.
+An implementation is a class that subclasses both `Kernel` (or one of its subclasses) and a kernel interface. The op names the interfaces it runs; the kernel package registers the implementations of them, in its family's `registry.py`, under a snake_case key.
 
 ```python
 # src/tileops/_ops/norm/batch_norm.py
 class BatchNormFwdOp(Op):
-    kernel_types: ClassVar[Mapping[str, type[Kernel]]] = {
-        "fwd_train_whole": BatchNormFwdTrainWholeKernel,
-        "fwd_train_wide": BatchNormFwdTrainWideKernel,
-        "fwd_train_split": BatchNormFwdTrainSplitKernel,
-        "fwd_train_kernel": BatchNormFwdTrainKernel,
-        "fwd_infer_kernel": BatchNormFwdInferKernel,
-    }
     interfaces: ClassVar[Mapping[str, type[KernelInterface]]] = {
         "batch_norm_fwd_train": BatchNormTrainFwdInterface,
         "batch_norm_fwd_infer": BatchNormInferFwdInterface,
     }
 ```
+
+```python
+# targets/nvidia/h200/tileops_nvidia_h200/norm/registry.py
+KERNELS = {
+    "BatchNormFwdOp": {
+        "fwd_train_whole": BatchNormFwdTrainWholeKernel,
+        "fwd_train_wide": BatchNormFwdTrainWideKernel,
+        "fwd_train_split": BatchNormFwdTrainSplitKernel,
+        "fwd_train_kernel": BatchNormFwdTrainKernel,
+        "fwd_infer_kernel": BatchNormFwdInferKernel,
+    },
+}
+```
+
+An op defined outside `tileops` declares its implementations on the class, in `kernel_types`, instead of registering them in a package.
 
 A key belongs to the interface its class subclasses; no separate mapping is written. The implementation class also satisfies the following:
 

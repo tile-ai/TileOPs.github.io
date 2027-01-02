@@ -96,7 +96,7 @@ the selected target, so they belong to the binding group.
 
 | No. | Group | Written | On undoing the target selection | Fields |
 | --- | --- | --- | --- | --- |
-| 1 | construction | at construction, never after | kept | `target`, `_layers`, `_kernel_package`, `_instance_identity`, `_building` |
+| 1 | construction | at construction; `_layers` and `_kernel_package` again at target selection, if the process default package has changed since | kept | `target`, `_layers`, `_kernel_package`, `_instance_identity`, `_building` |
 | 2 | binding | when a target is selected and kernels are built | reset to initial values | `_target_builder`, `_serving_target`, `_entries_by_call`, `_built_entries`, `_target_kernels` |
 | 3 | running | still written after construction | kept | manifest parameters, `_construction_indices`, `_instance_key`, `_tune_requested`, `_delegates`, `_delegate_stages`, `_effect_branches`, `_plans`, `_last_call`, `_tune_warned` |
 

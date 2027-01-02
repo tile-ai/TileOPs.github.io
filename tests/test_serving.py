@@ -242,7 +242,7 @@ def _bench_model_pages():
                   if f.endswith(".md"))
 
 
-def test_every_model_has_a_page_to_land_on():
+def test_every_model_in_the_registry_has_a_benchmark_page():
     """A fragment with no page is rendered and never read."""
     assert _bench_model_pages() == sorted([f"{m['slug']}.md" for m in g.MODELS] + ["index.md"])
 
@@ -253,6 +253,55 @@ def test_each_page_carries_the_marker_its_fragment_needs():
                     encoding="utf-8").read()
         marker = "<!-- serving-summary -->" if name == "index.md" else "<!-- serving-results -->"
         assert marker in text, f"{name} carries no {marker}"
+
+
+class _Page:
+    """What on_page_markdown reads off a page: its source path and its locale."""
+
+    def __init__(self, src):
+        self.file = type("F", (), {"src_path": src, "locale": None})()
+
+
+def _render_page(hooks, src, markdown):
+    return hooks.on_page_markdown(markdown, _Page(src), {}, [])
+
+
+def test_the_hook_substitutes_each_fragment_into_its_page(tmp_path, monkeypatch):
+    """The fragments reach the pages: the renderer and the hook, end to end.
+
+    Through on_page_markdown, not the substitution alone, so the path it tests
+    for is tested too — a hook that stopped matching these pages fails here.
+    """
+    sys.path.insert(0, REPO)
+    import hooks
+    render(str(tmp_path))
+    monkeypatch.setattr(hooks, "_SERVING_DIR", str(tmp_path))
+
+    for name in _bench_model_pages():
+        src = f"benchmarks/models/{name}"
+        page = open(os.path.join(REPO, "docs", "benchmarks", "models", name),
+                    encoding="utf-8").read()
+        out = _render_page(hooks, src, page)
+        assert "<!-- serving-" not in out, f"{src} kept its marker"
+        assert hooks._NO_SERVING not in out, f"{src} fell back to the no-run line"
+        fragment = "summary" if name == "index.md" else name.removesuffix(".md")
+        expected = open(os.path.join(tmp_path, f"{fragment}.md"), encoding="utf-8").read()
+        assert expected.strip() in out, f"{src} did not take {fragment}.md"
+
+    # Only the pages under benchmarks/models/ take a fragment. A marker written
+    # anywhere else survives verbatim, so a predicate that widened fails here.
+    marked = "# A page\n\n<!-- serving-results -->\n<!-- serving-summary -->\n"
+    for elsewhere in ("models/qwen3-8.md", "benchmarks/gemm.md", "index.md"):
+        assert _render_page(hooks, elsewhere, marked) == marked, elsewhere
+
+
+def test_a_page_with_no_fragment_says_so(tmp_path, monkeypatch):
+    sys.path.insert(0, REPO)
+    import hooks
+    monkeypatch.setattr(hooks, "_SERVING_DIR", str(tmp_path))
+    out = _render_page(hooks, "benchmarks/models/qwen3-8.md",
+                       "# Qwen3.8\n\n<!-- serving-results -->\n")
+    assert hooks._NO_SERVING in out
 
 
 def test_the_nav_lists_the_models_in_the_registry_order():
