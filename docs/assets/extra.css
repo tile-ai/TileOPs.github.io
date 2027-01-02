@@ -17,6 +17,16 @@
   --tf-chart-s3: #0d9488;
   --tf-chart-s4: #d97706;
   --tf-chart-badge: #ffffff;
+  /* The architecture diagrams' ground and rules; their accents are the chart
+     series above. */
+  --tf-diagram-ink: #273442;
+  --tf-diagram-rule: #9a96a8;
+  --tf-diagram-edge: #6d6880;
+  --tf-diagram-fill: #fbf8f0;
+  --tf-diagram-wash-1: #ecebfa;
+  --tf-diagram-wash-2: #fceaee;
+  --tf-diagram-wash-3: #e2f2ef;
+  --tf-diagram-wash-4: #fbf0de;
   --tf-paper: #f5f3f8;
   --tf-paper-2: #e9e5f1;
   --tf-ink: #1a1720;
@@ -286,9 +296,9 @@ body,
   color: var(--md-default-fg-color);
   font-size: 0.78rem;
   line-height: 1.65;
-  /* The serving charts number themselves off this counter; see the chart
-     section near the end of the sheet. */
-  counter-reset: perf-fig;
+  /* The serving charts and the tables beside them number themselves off these;
+     see the chart section near the end of the sheet. */
+  counter-reset: perf-fig perf-tbl;
 }
 
 /* Selection in the accent, strong enough to read against the tinted table
@@ -2060,6 +2070,14 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   --tf-chart-s3: #109c82;
   --tf-chart-s4: #c07712;
   --tf-chart-badge: #12141a;
+  --tf-diagram-ink: #d6d5dd;
+  --tf-diagram-rule: #6e6a7b;
+  --tf-diagram-edge: #9e99ad;
+  --tf-diagram-fill: #21202a;
+  --tf-diagram-wash-1: #232145;
+  --tf-diagram-wash-2: #38212a;
+  --tf-diagram-wash-3: #16302c;
+  --tf-diagram-wash-4: #332716;
 }
 
 /* The figures are numbered by the stylesheet, not by the renderer: a fragment
@@ -2067,11 +2085,6 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
  * and the counter carries across the runs a model page may hold. The counter
  * is reset on `.md-typeset` where the body type is set.
  */
-.md-typeset figure.perf-chart {
-  margin: 1.1em 0 1.5em;
-  counter-increment: perf-fig;
-}
-
 /* Drawn at its own size rather than stretched to the column: the bars are the
  * figure, and a column twice their natural width does not make them read
  * better. `height: auto` keeps the proportions when a narrow screen does have
@@ -2083,12 +2096,12 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   height: auto;
 }
 
-/* Flush with the left edge of the drawing it describes: the theme centres a
- * figcaption under its figure, which leaves the caption starting in from the
- * first bar and reading as though it belonged to something else.
+/* The figure is centred in the column and its caption sits centred under it,
+ * but the caption's own text stays flush left: three lines centred line by
+ * line is a shape, not a paragraph.
  */
 .md-typeset figure.perf-chart figcaption {
-  margin: 0.7em 0 0;
+  margin: 0.8em auto 0;
   max-width: 34em;
   color: var(--tf-muted);
   font-size: 0.66rem;
@@ -2409,4 +2422,148 @@ html[lang="zh"] .md-typeset .home-post .home-post__title {
   overflow-y: auto;
   font-family: var(--tf-mono);
   font-size: 0.64rem;
+}
+
+/* Architecture diagrams: SVG written by hand into the Models pages, not by a
+ * toolchain the build has to carry. The palette is the charts' first two
+ * series plus a neutral ground, so a diagram and a chart on the same page
+ * belong to each other.
+ */
+/* Flex rather than `margin: 0 auto` on the svg: the theme's own figure rules
+ * win over the margin, and centring the items is not something they contest.
+ */
+.md-typeset figure.diagram,
+.md-typeset figure.perf-chart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 1.3em auto 1.6em;
+  counter-increment: perf-fig;
+}
+
+.md-typeset figure.diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.md-typeset figure.diagram figcaption {
+  margin: 0.9em auto 0;
+  max-width: 34em;
+  color: var(--tf-muted);
+  font-size: 0.66rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.md-typeset figure.diagram figcaption::before {
+  color: var(--tf-ink);
+  content: "Fig. " counter(perf-fig) " — ";
+  font-weight: 700;
+}
+
+.md-typeset .dg-head {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.md-typeset .dg-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.md-typeset .dg-sub {
+  font-family: var(--tf-mono);
+  font-size: 0.56rem;
+  opacity: 0.75;
+}
+
+/* The op that computes a node, under its name and in the node's own colour. */
+.md-typeset .dg-op {
+  font-family: var(--tf-mono);
+  font-size: 0.58rem;
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+/* What a node computes, written out. Monospace because it is an expression
+ * over named tensors, and the alignment of the shapes beside it matters.
+ */
+.md-typeset .dg-math {
+  font-family: var(--tf-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.01em;
+}
+
+/* The steps one kernel does in one pass — the boundary a fusion pass would
+ * have to reproduce, so it is stated rather than implied by the node's name.
+ */
+.md-typeset .dg-fused {
+  font-family: var(--tf-mono);
+  font-size: 0.54rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.95;
+}
+
+/* A tensor on an edge. */
+.md-typeset .dg-edge {
+  font-family: var(--tf-mono);
+  font-size: 0.56rem;
+  opacity: 0.85;
+}
+
+.md-typeset .dg-note {
+  font-size: 0.62rem;
+  opacity: 0.8;
+}
+
+.md-typeset .dg-mult {
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* A table's caption: a paragraph above it marked `{ .table-caption }`, so the
+ * caption is Markdown — its maths typesets — while still being numbered and
+ * set like the figure captions it sits among.
+ */
+.md-typeset p.table-caption {
+  margin: 1.4em auto 0.7em;
+  max-width: 40em;
+  counter-increment: perf-tbl;
+  color: var(--tf-muted);
+  font-size: 0.66rem;
+  line-height: 1.55;
+}
+
+.md-typeset p.table-caption::before {
+  color: var(--tf-ink);
+  content: "Table " counter(perf-tbl) " — ";
+  font-weight: 700;
+}
+
+/* The op tables: a numbered first column, narrow, and the op names beside it. */
+.md-typeset table:not([class]) td:first-child {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Below the width the mixer figures were drawn for, shrinking them further
+ * takes the edge labels under 6px. The drawing scrolls instead, at a floor it
+ * stays legible at; the caption wraps as normal underneath.
+ */
+@media screen and (max-width: 46em) {
+  .md-typeset figure.diagram {
+    align-items: stretch;
+    overflow-x: auto;
+  }
+
+  .md-typeset figure.diagram > svg {
+    min-width: 560px;
+  }
+
+  .md-typeset figure.diagram figcaption {
+    align-self: flex-start;
+  }
 }
